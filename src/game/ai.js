@@ -1,0 +1,221 @@
+// ---------------------------------------------------------------------------
+// Raidbound TCG — AI opponent
+// Returns the next action for the AI to take given the current state.
+// ---------------------------------------------------------------------------
+
+import { getCard, TYPES } from '../data/cards.js';
+import {
+  AI,
+  PLAYER,
+  otherSide,
+  effectiveHp,
+  previewAttack,
+  canAttackNow,
+  maxAttackCost,
+} from './engine.js';
+
+function bestAttackDamage(card) {
+  return Math.max(...card.attacks.map((a) => a.damage));
+}
+
+function bossScore(card, might = 0) {
+  return card.hp + bestAttackDamage(card) * 0.5 + might * 4;
+}
+
+function teamBosses(playerState) {
+  return [playerState.active, ...playerState.bench].filter(Boolean);
+}
+
+function typeBonus(card, defenderCard) {
+  return defenderCard && TYPES[card.type].strong === defenderCard.type ? 20 : 0;
+}
+
+// ---------------------------------------------------------------------------
+// Setup
+// ---------------------------------------------------------------------------
+
+export function chooseAiStarter(state, side = AI) {
+  const me = state.players[side];
+  const foe = state.players[otherSide(side)];
+  const foeCard = foe.active ? getCard(foe.active.cardId) : null;
+  const candidates = me.hand.filter((c) => getCard(c.cardId).kind === 'boss');
+  let best = candidates[0];
+  let bestScore = -Infinity;
+  for (const c of candidates) {
+    const card = getCard(c.cardId);
+    const score = bossScore(card) + typeBonus(card, foeCard);
+    if (score > bestScore) {
+      bestScore = score;
+      best = c;
+    }
+  }
+  return best ? best.uid : null;
+}
+
+export function chooseAiPromotion(state, side = AI) {
+  const me = state.players[side];
+  const foe = state.players[otherSide(side)];
+  const foeCard = foe.active ? getCard(foe.active.cardId) : null;
+  let bestUid = null;
+  let bestScore = -Infinity;
+  for (const b of me.bench) {
+    const card = getCard(b.cardId);
+    // Prefer bosses that can attack right away and hit the opponent's weakness.
+    const affordable = card.attacks.filter((a) => a.cost <= b.might);
+    const immediate = affordable.length ? Math.max(...affordable.map((a) => a.damage)) : 0;
+    const score =
+      effectiveHp(b) +
+      bossScore(card) * 0.4 +
+      immediate +
+      typeBonus(card, foeCard);
+    if (score > bestScore) {
+      bestScore = score;
+      bestUid = b.uid;
+    }
+  }
+  return bestUid;
+}
+
+// ---------------------------------------------------------------------------
+// Next action
+// ---------------------------------------------------------------------------
+
+export function nextAiAction(state, side = AI) {
+  if (state.phase !== 'battle' || state.winner) return null;
+
+  if (state.pending) {
+    if (state.pending.type === 'promotion' && state.pending.player === side) {
+      const uid = chooseAiPromotion(state, side);
+      return uid == null ? null : { type: 'promote', side, uid };
+    }
+    return null;
+  }
+
+  if (state.activePlayer !== side) return null;
+
+  const ai = state.players[side];
+  const foe = state.players[otherSide(side)];
+  const hand = ai.hand;
+  const bossCards = hand.filter((c) => getCard(c.cardId).kind === 'boss');
+  const spellCards = hand.filter((c) => getCard(c.cardId).kind === 'spell');
+
+  const active = ai.active;
+  const activeCard = active ? getCard(active.cardId) : null;
+
+  // 1. No active boss: send out the best boss in hand.
+  if (!active) {
+    if (!bossCards.length) return { type: 'endTurn', side };
+    const pick = bossCards
+      .map((c) => ({ c, card: getCard(c.cardId) }))
+      .sort((a, b) => bossScore(b.card) - bossScore(a.card))[0];
+    return { type: 'playBoss', side, uid: pick.c.uid };
+  }
+
+  // 2. Channel Might once per turn.
+  if (!ai.mightAttached) {
+    const maxCost = maxAttackCost(activeCard);
+    if (active.might < maxCost) {
+      return { type: 'attach', side, bossUid: active.uid };
+    }
+    // Active boss is fully charged: power up a benched boss instead.
+    const benchNeeding = ai.bench
+      .filter((b) => b.might < maxAttackCost(getCard(b.cardId)))
+      .map((b) => ({ b, card: getCard(b.cardId) }))
+      .sort((a, b) => bestAttackDamage(b.card) - bestAttackDamage(a.card));
+    if (benchNeeding.length) {
+      return { type: 'attach', side, bossUid: benchNeeding[0].b.uid };
+    }
+    return { type: 'attach', side, bossUid: active.uid };
+  }
+
+  // 3. Fill the bench with bosses.
+  if (ai.bench.length < 3 && bossCards.length > 0) {
+    const pick = bossCards
+      .map((c) => ({ c, card: getCard(c.cardId) }))
+      .sort((a, b) => bossScore(b.card) - bossScore(a.card))[0];
+    return { type: 'playBoss', side, uid: pick.c.uid };
+  }
+
+  const affordable = activeCard.attacks
+    .map((atk, index) => ({ ...atk, index }))
+    .filter((atk) => atk.cost <= active.might)
+    .map((atk) => ({ ...atk, ...previewAttack(state, side, atk.index) }));
+
+  const foeActiveHp = foe.active ? effectiveHp(foe.active) : Infinity;
+  const hasLethalOnActive = affordable.some((a) => a.damage >= foeActiveHp);
+
+  const healthiestBench = [...ai.bench].sort((a, b) => effectiveHp(b) - effectiveHp(a))[0];
+  const willRetreat =
+    !ai.retreated &&
+    ai.bench.length > 0 &&
+    active.might >= 1 &&
+    effectiveHp(active) <= 25 &&
+    !hasLethalOnActive &&
+    healthiestBench &&
+    effectiveHp(healthiestBench) >= 50 &&
+    effectiveHp(healthiestBench) > effectiveHp(active) + 20;
+
+  // 4. Cast one spell.
+  if (!ai.spellPlayed && spellCards.length > 0) {
+    const findSpell = (effect) =>
+      spellCards.find((c) => getCard(c.cardId).effect === effect);
+
+    // 4a. Heal the most damaged boss if it has taken serious damage.
+    const potion = findSpell('heal');
+    if (potion) {
+      const own = teamBosses(ai)
+        .map((b) => ({ b, card: getCard(b.cardId), dmg: b.damage }))
+        .filter((x) => x.dmg >= 30)
+        .sort((a, b) => b.dmg - a.dmg);
+      if (own.length) {
+        return { type: 'spell', side, uid: potion.uid, targetUid: own[0].b.uid };
+      }
+    }
+
+    // 4b. Shadow Bolt to finish off the enemy active boss.
+    const bolt = findSpell('damage');
+    if (bolt) {
+      if (foe.active && effectiveHp(foe.active) <= 20) {
+        return { type: 'spell', side, uid: bolt.uid, targetUid: foe.active.uid };
+      }
+      const weakBench = foe.bench.find((b) => effectiveHp(b) <= 20);
+      if (!willRetreat && weakBench) {
+        return { type: 'spell', side, uid: bolt.uid, targetUid: weakBench.uid };
+      }
+    }
+
+    // 4c. Shadowstep out of danger.
+    const step = findSpell('switch');
+    if (step && willRetreat) {
+      return { type: 'spell', side, uid: step.uid, targetUid: healthiestBench.uid };
+    }
+
+    // 4d. Bloodlust before attacking.
+    const lust = findSpell('buff');
+    const canAtk = canAttackNow(state, side);
+    if (lust && canAtk && !willRetreat && affordable.length > 0) {
+      return { type: 'spell', side, uid: lust.uid };
+    }
+
+    // 4e. Arcane Intellect — always fine if nothing better to do.
+    const intellect = findSpell('draw');
+    if (intellect) {
+      return { type: 'spell', side, uid: intellect.uid };
+    }
+  }
+
+  // 5. Retreat a wounded active boss.
+  if (willRetreat) {
+    return { type: 'retreat', side, benchUid: healthiestBench.uid };
+  }
+
+  // 6. Attack with the strongest affordable attack.
+  if (canAttackNow(state, side) && affordable.length > 0) {
+    const best = [...affordable].sort((a, b) => b.damage - a.damage || a.cost - b.cost)[0];
+    return { type: 'attack', side, attackIndex: best.index };
+  }
+
+  // 7. Nothing else to do.
+  return { type: 'endTurn', side };
+}
+

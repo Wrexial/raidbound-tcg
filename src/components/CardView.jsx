@@ -1,0 +1,128 @@
+import { TYPES } from '../data/cards.js';
+import { Emblem, MightIcon, TypeIcon } from './icons.jsx';
+
+export function CostPips({ cost, size = 10 }) {
+  return (
+    <span className="pips">
+      {Array.from({ length: cost }, (_, i) => (
+        <MightIcon key={i} size={size} />
+      ))}
+    </span>
+  );
+}
+
+const SPELL_VISUALS = {
+  potion: { emblem: 'potion', label: 'Potion' },
+  intellect: { emblem: 'star', label: 'Arcane' },
+  shadowbolt: { emblem: 'shadowbolt', label: 'Shadow' },
+  bloodlust: { emblem: 'storm', label: 'Shout' },
+  shadowstep: { emblem: 'void', label: 'Shadow' },
+};
+
+/**
+ * Full card view used in hand, deck previews and overlay prompts.
+ */
+export function HandCard({
+  card,
+  playable = false,
+  selected = false,
+  dimmed = false,
+  onClick,
+  onMouseEnter,
+  style,
+}) {
+  const isBoss = card.kind === 'boss';
+  const className = [
+    'card',
+    isBoss ? 'card--boss' : 'card--spell',
+    playable ? 'card--playable' : '',
+    selected ? 'card--selected' : '',
+    dimmed ? 'card--dimmed' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  if (!isBoss) {
+    const visual = SPELL_VISUALS[card.id] || { emblem: 'star', label: 'Spell' };
+    return (
+      <button
+        type="button"
+        className={className}
+        style={style}
+        onClick={onClick}
+        onMouseEnter={onMouseEnter}
+        title={`${card.name} — ${card.text}`}
+      >
+        <div className="card__head">
+          <div>
+            <div className="card__name">{card.name}</div>
+            <div className="card__title">{visual.label}</div>
+          </div>
+          <span className="card__kind">Spell</span>
+        </div>
+        <div className="card__art card__art--spell">
+          <Emblem name={visual.emblem} className="card__emblem" />
+        </div>
+        <div className="card__text">{card.text}</div>
+        <div className="card__foot">
+          <span className="card__weak">Limit · 1 per turn</span>
+          <span className="card__raid">{card.flavor}</span>
+        </div>
+      </button>
+    );
+  }
+
+  const type = TYPES[card.type];
+  const weak = TYPES[type.weak];
+  return (
+    <button
+      type="button"
+      className={className}
+      style={{
+        '--tc': type.color,
+        '--tc2': type.color2,
+        '--tglow': type.glow,
+        '--weak-color': weak.color,
+        ...style,
+      }}
+      onClick={onClick}
+      onMouseEnter={onMouseEnter}
+      title={`${card.name}, ${card.title} — ${card.raid}. Weak to ${weak.name}. "${card.flavor}"`}
+    >
+      <div className="card__head">
+        <div className="card__names">
+          <div className="card__name">{card.name}</div>
+          <div className="card__title">{card.title}</div>
+        </div>
+        <div className="card__hp">
+          <b>{card.hp}</b>
+          <span>HP</span>
+        </div>
+      </div>
+
+      <div className="card__art">
+        <Emblem name={card.emblem} className="card__emblem" />
+        <div className="card__type">
+          <TypeIcon type={card.type} size={9} /> {type.name}
+        </div>
+      </div>
+
+      <div className="card__attacks">
+        {card.attacks.map((atk) => (
+          <div className="attack-row" key={atk.name}>
+            <CostPips cost={atk.cost} size={10} />
+            <span className="atk-name">{atk.name}</span>
+            <span className="atk-dmg">{atk.damage}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="card__foot">
+        <span className="card__weak">
+          <TypeIcon type={type.weak} size={9} /> Weak · {weak.name}
+        </span>
+        <span className="card__raid">{card.raid}</span>
+      </div>
+    </button>
+  );
+}

@@ -1,0 +1,505 @@
+// ---------------------------------------------------------------------------
+// Raidbound TCG — game engine (pure functions over a JSON-serializable state)
+// ---------------------------------------------------------------------------
+
+import { getCard, TYPES } from '../data/cards.js';
+
+export const PLAYER = 'player';
+export const AI = 'ai';
+export const BENCH_MAX = 3;
+export const HAND_SIZE = 5;
+export const LOG_LIMIT = 80;
+
+export function otherSide(side) {
+  return side === PLAYER ? AI : PLAYER;
+}
+
+const LABEL = { player: 'You', ai: 'Enemy' };
+
+function label(side) {
+  return LABEL[side];
+}
+
+function clone(state) {
+  return structuredClone(state);
+}
+
+// ---------------------------------------------------------------------------
+// Logging
+// ---------------------------------------------------------------------------
+
+function addLog(s, text, kind = 'info') {
+  s.logSeq += 1;
+  s.log.push({ id: s.logSeq, text, kind });
+  if (s.log.length > LOG_LIMIT) s.log.splice(0, s.log.length - LOG_LIMIT);
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+export function effectiveHp(boss) {
+  const card = getCard(boss.cardId);
+  return Math.max(0, card.hp - boss.damage);
+}
+
+export function findOwnBoss(playerState, uid) {
+  if (playerState.active && playerState.active.uid === uid) {
+    return { boss: playerState.active, zone: 'active' };
+  }
+  const b = playerState.bench.find((x) => x.uid === uid);
+  if (b) return { boss: b, zone: 'bench' };
+  return null;
+}
+
+export function maxAttackCost(card) {
+  return Math.max(...card.attacks.map((a) => a.cost));
+}
+
+export function canAttackNow(state, side = state.activePlayer) {
+  if (state.phase !== 'battle' || state.winner || state.pending) return false;
+  if (state.activePlayer !== side) return false;
+  if (state.turn === 1 && side === state.firstPlayer) return false;
+  const p = state.players[side];
+  if (!p.active || !state.players[otherSide(side)].active) return false;
+  if (p.attacked) return false;
+  return true;
+}
+
+/**
+ * Damage an attack would deal right now, including Bloodlust and weakness.
+ */
+export function previewAttack(state, side = state.activePlayer, attackIndex = 0) {
+  const p = state.players[side];
+  const foe = state.players[otherSide(side)];
+  const attacker = getCard(p.active.cardId);
+  const atk = attacker.attacks[attackIndex];
+  if (!atk) return { base: 0, damage: 0, strong: false, bonus: 0 };
+  const bonus = p.bloodlust ? 20 : 0;
+  const base = atk.damage + bonus;
+  const defender = foe.active ? getCard(foe.active.cardId) : null;
+  const strong = !!defender && TYPES[attacker.type].strong === defender.type;
+  return { base, damage: strong ? base * 2 : base, strong, bonus };
+}
+
+// ---------------------------------------------------------------------------
+// Setup
+// ---------------------------------------------------------------------------
+
+function shuffleInPlace(arr, rng) {
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function makePlayerState(deckIds, rng, nextUid) {
+  const deck = shuffleInPlace(
+    deckIds.map((cardId) => ({ uid: nextUid(), cardId })),
+    rng,
+  );
+
+  let hand = deck.splice(0, HAND_SIZE);
+  // Mulligan until the opening hand has a boss (guaranteed with 6 bosses / 5 spells).
+  while (!hand.some((c) => getCard(c.cardId).kind === 'boss')) {
+    deck.push(...hand);
+    shuffleInPlace(deck, rng);
+    hand = deck.splice(0, HAND_SIZE);
+  }
+
+  return {
+    hand,
+    deck,
+    discard: [],
+    active: null,
+    bench: [],
+    mightAttached: false,
+    attacked: false,
+    spellPlayed: false,
+    retreated: false,
+    bloodlust: false,
+  };
+}
+
+export function createGame({ playerDeck, aiDeck, rng = Math.random }) {
+  let uidCounter = 0;
+  const nextUid = () => {
+    uidCounter += 1;
+    return uidCounter;
+  };
+
+  return {
+    phase: 'setup',
+    turn: 1,
+    activePlayer: null,
+    firstPlayer: PLAYER,
+    winner: null,
+    pending: null,
+    lastHit: null,
+    hitSeq: 0,
+    logSeq: 0,
+    log: [],
+    players: {
+      [PLAYER]: makePlayerState(playerDeck, rng, nextUid),
+      [AI]: makePlayerState(aiDeck, rng, nextUid),
+    },
+  };
+}
+
+function beginTurn(s, side, { first = false } = {}) {
+  const p = s.players[side];
+  s.activePlayer = side;
+  for (const key of [PLAYER, AI]) {
+    s.players[key].bloodlust = false;
+  }
+  p.mightAttached = false;
+  p.attacked = false;
+  p.spellPlayed = false;
+  p.retreated = false;
+
+  if (!first) {
+    // Every turn (including the very first turn after setup) draws 1.
+  }
+  const drawn = drawCards(s, side, 1, { silent: true });
+  addLog(s, `— ${side === PLAYER ? 'Your' : "Enemy's"} turn —`, 'turn');
+  if (drawn === 0) addLog(s, `${label(side)}'s deck is empty.`, 'draw');
+}
+
+export function chooseStarter(state, side, uid) {
+  const s = clone(state);
+  if (s.phase !== 'setup') throw new Error('The battle has already started.');
+  const p = s.players[side];
+  if (p.active) throw new Error('You already chose a starting boss.');
+  const idx = p.hand.findIndex((c) => c.uid === uid);
+  if (idx < 0) throw new Error('That card is not in your hand.');
+  const card = getCard(p.hand[idx].cardId);
+  if (card.kind !== 'boss') throw new Error('Choose a boss as your starting boss.');
+
+  const [instance] = p.hand.splice(idx, 1);
+  p.active = { ...instance, damage: 0, might: 0 };
+  addLog(s, `${label(side)} lead${side === PLAYER ? '' : 's'} with ${card.name}.`, 'setup');
+
+  if (s.players[PLAYER].active && s.players[AI].active) {
+    s.phase = 'battle';
+    beginTurn(s, s.firstPlayer, { first: true });
+  }
+  return s;
+}
+
+// ---------------------------------------------------------------------------
+// Core helpers
+// ---------------------------------------------------------------------------
+
+function drawCards(s, side, count, { silent = false } = {}) {
+  const p = s.players[side];
+  let drawn = 0;
+  for (let i = 0; i < count; i += 1) {
+    if (p.deck.length === 0) break;
+    p.hand.push(p.deck.shift());
+    drawn += 1;
+  }
+  if (!silent && drawn > 0) {
+    addLog(s, `${label(side)} draw${side === PLAYER ? '' : 's'} ${drawn} card${drawn === 1 ? '' : 's'}.`, 'draw');
+  }
+  if (drawn === 0 && !silent) {
+    addLog(s, `${label(side)}'s deck is empty.`, 'draw');
+  }
+  return drawn;
+}
+
+function assertActiveTurn(s, side) {
+  if (s.phase !== 'battle') throw new Error('The battle has not started yet.');
+  if (s.winner) throw new Error('The game is over.');
+  if (s.pending) throw new Error('Resolve the current prompt first.');
+  if (s.activePlayer !== side) throw new Error('It is not your turn.');
+}
+
+/**
+ * Apply damage to a boss. Handles KO, discard, promotion pending and win.
+ * Returns { ko, activeKo, winner }.
+ */
+function dealDamage(s, targetSide, targetUid, amount, strong = false) {
+  const tp = s.players[targetSide];
+  const found = findOwnBoss(tp, targetUid);
+  if (!found) throw new Error('Target boss is not in play.');
+  const { boss, zone } = found;
+  const card = getCard(boss.cardId);
+
+  boss.damage += amount;
+  if (boss.damage > card.hp) boss.damage = card.hp;
+  s.hitSeq += 1;
+  s.lastHit = { seq: s.hitSeq, uid: targetUid, targetSide, amount, strong };
+
+  const remaining = card.hp - boss.damage;
+  if (remaining > 0) {
+    return { ko: false, activeKo: false, winner: null };
+  }
+
+  // Knockout
+  if (zone === 'active') {
+    tp.active = null;
+  } else {
+    tp.bench = tp.bench.filter((b) => b.uid !== targetUid);
+  }
+  tp.discard.push({ uid: boss.uid, cardId: boss.cardId });
+  addLog(s, `${card.name} is defeated!`, 'ko');
+
+  if (!tp.active && tp.bench.length === 0) {
+    s.winner = otherSide(targetSide);
+    addLog(s, `${label(s.winner)} win${s.winner === PLAYER ? '' : 's'} the battle!`, 'win');
+    return { ko: true, activeKo: zone === 'active', winner: s.winner };
+  }
+
+  if (zone === 'active') {
+    s.pending = { type: 'promotion', player: targetSide, thenEndTurn: false };
+    return { ko: true, activeKo: true, winner: null };
+  }
+  return { ko: true, activeKo: false, winner: null };
+}
+
+function endTurnInternal(s) {
+  if (s.winner) return s;
+  if (s.pending) throw new Error('Resolve the current prompt first.');
+  const next = otherSide(s.activePlayer);
+  s.turn += 1;
+  beginTurn(s, next);
+  return s;
+}
+
+// ---------------------------------------------------------------------------
+// Actions
+// ---------------------------------------------------------------------------
+
+export function attachMight(state, side, bossUid) {
+  const s = clone(state);
+  assertActiveTurn(s, side);
+  const p = s.players[side];
+  if (p.mightAttached) throw new Error('You can only channel Might once per turn.');
+  const found = findOwnBoss(p, bossUid);
+  if (!found) throw new Error('Choose one of your bosses.');
+  found.boss.might += 1;
+  p.mightAttached = true;
+  addLog(s, `${label(side)} channel${side === PLAYER ? '' : 's'} Might into ${getCard(found.boss.cardId).name}.`, 'attach');
+  return s;
+}
+
+export function playBoss(state, side, handUid) {
+  const s = clone(state);
+  assertActiveTurn(s, side);
+  const p = s.players[side];
+  const idx = p.hand.findIndex((c) => c.uid === handUid);
+  if (idx < 0) throw new Error('That card is not in your hand.');
+  const card = getCard(p.hand[idx].cardId);
+  if (card.kind !== 'boss') throw new Error('That is not a boss card.');
+
+  if (!p.active) {
+    const [instance] = p.hand.splice(idx, 1);
+    p.active = { ...instance, damage: 0, might: 0 };
+    addLog(s, `${label(side)} send${side === PLAYER ? '' : 's'} out ${card.name}.`, 'play');
+    return s;
+  }
+  if (p.bench.length >= BENCH_MAX) throw new Error('Your bench is full (max 3 bosses).');
+  const [instance] = p.hand.splice(idx, 1);
+  p.bench.push({ ...instance, damage: 0, might: 0 });
+  addLog(s, `${label(side)} place${side === PLAYER ? '' : 's'} ${card.name} on the bench.`, 'play');
+  return s;
+}
+
+export function playSpell(state, side, handUid, targetUid = null) {
+  const s = clone(state);
+  assertActiveTurn(s, side);
+  const p = s.players[side];
+  const foeSide = otherSide(side);
+  const foe = s.players[foeSide];
+
+  if (p.spellPlayed) throw new Error('You can only cast one spell per turn.');
+  const idx = p.hand.findIndex((c) => c.uid === handUid);
+  if (idx < 0) throw new Error('That card is not in your hand.');
+  const card = getCard(p.hand[idx].cardId);
+  if (card.kind !== 'spell') throw new Error('That is not a spell card.');
+
+  switch (card.effect) {
+    case 'heal': {
+      if (targetUid == null) throw new Error('Choose one of your bosses to heal.');
+      const found = findOwnBoss(p, targetUid);
+      if (!found) throw new Error('Choose one of your bosses to heal.');
+      const boss = found.boss;
+      if (boss.damage <= 0) throw new Error('That boss is already at full health.');
+      const healed = Math.min(card.amount, boss.damage);
+      boss.damage -= healed;
+      addLog(s, `${label(side)} use${side === PLAYER ? '' : 's'} Healing Potion on ${getCard(boss.cardId).name} (+${healed} HP).`, 'spell');
+      break;
+    }
+    case 'draw': {
+      drawCards(s, side, card.amount);
+      addLog(s, `${label(side)} cast${side === PLAYER ? '' : 's'} Arcane Intellect.`, 'spell');
+      break;
+    }
+    case 'damage': {
+      if (targetUid == null) throw new Error("Choose one of your opponent's bosses.");
+      const found = findOwnBoss(foe, targetUid);
+      if (!found) throw new Error("Choose one of your opponent's bosses.");
+      addLog(s, `${label(side)} cast${side === PLAYER ? '' : 's'} Shadow Bolt on ${getCard(found.boss.cardId).name}.`, 'spell');
+      // Consume the card before damage so the state is consistent even on KO.
+      const [instance] = p.hand.splice(idx, 1);
+      p.discard.push({ uid: instance.uid, cardId: instance.cardId });
+      p.spellPlayed = true;
+      dealDamage(s, foeSide, targetUid, card.amount);
+      return s;
+    }
+    case 'buff': {
+      p.bloodlust = true;
+      addLog(s, `${label(side)} cast${side === PLAYER ? '' : 's'} Bloodlust! (+20 damage to the next attack this turn)`, 'spell');
+      break;
+    }
+    case 'switch': {
+      if (targetUid == null) throw new Error('Choose a benched boss to switch in.');
+      if (!p.active) throw new Error('You have no active boss.');
+      const benchIdx = p.bench.findIndex((b) => b.uid === targetUid);
+      if (benchIdx < 0) throw new Error('Choose a benched boss to switch in.');
+      const [incoming] = p.bench.splice(benchIdx, 1);
+      const outgoing = p.active;
+      p.active = incoming;
+      p.bench.push(outgoing);
+      addLog(s, `${label(side)} use${side === PLAYER ? '' : 's'} Shadowstep: ${getCard(incoming.cardId).name} takes the field.`, 'spell');
+      break;
+    }
+    default:
+      throw new Error('Unknown spell effect.');
+  }
+
+  const [instance] = p.hand.splice(idx, 1);
+  p.discard.push({ uid: instance.uid, cardId: instance.cardId });
+  p.spellPlayed = true;
+  return s;
+}
+
+export function retreat(state, side, benchUid) {
+  const s = clone(state);
+  assertActiveTurn(s, side);
+  const p = s.players[side];
+  if (p.retreated) throw new Error('You can only retreat once per turn.');
+  if (!p.active) throw new Error('You have no active boss.');
+  if (p.bench.length === 0) throw new Error('You have no benched boss to switch in.');
+  if (p.active.might < 1) throw new Error('Your active boss needs at least 1 Might to retreat.');
+  const benchIdx = p.bench.findIndex((b) => b.uid === benchUid);
+  if (benchIdx < 0) throw new Error('Choose a benched boss to switch in.');
+
+  const activeCard = getCard(p.active.cardId);
+  const [incoming] = p.bench.splice(benchIdx, 1);
+  const outgoing = p.active;
+  outgoing.might -= 1;
+  p.active = incoming;
+  p.bench.push(outgoing);
+  p.retreated = true;
+  addLog(
+    s,
+    `${label(side)} retreat${side === PLAYER ? '' : 's'} ${activeCard.name} and send${side === PLAYER ? '' : 's'} in ${getCard(incoming.cardId).name}.`,
+    'retreat',
+  );
+  return s;
+}
+
+export function attack(state, side, attackIndex) {
+  const s = clone(state);
+  assertActiveTurn(s, side);
+  const p = s.players[side];
+  const foeSide = otherSide(side);
+  const foe = s.players[foeSide];
+
+  if (p.attacked) throw new Error('You already attacked this turn.');
+  if (state.turn === 1 && side === state.firstPlayer) {
+    throw new Error('The first player cannot attack on turn 1.');
+  }
+  if (!p.active) throw new Error('You have no active boss.');
+  if (!foe.active) throw new Error('The opponent has no active boss.');
+  const attacker = getCard(p.active.cardId);
+  const atk = attacker.attacks[attackIndex];
+  if (!atk) throw new Error('Unknown attack.');
+  if (p.active.might < atk.cost) throw new Error('Not enough Might for that attack.');
+
+  const preview = previewAttack(s, side, attackIndex);
+  const defenderUid = foe.active.uid;
+  const defenderName = getCard(foe.active.cardId).name;
+
+  p.attacked = true;
+  p.bloodlust = false;
+  addLog(
+    s,
+    `${attacker.name} uses ${atk.name} on ${defenderName} for ${preview.damage} damage${preview.strong ? ' — super effective!' : ''}`,
+    'attack',
+  );
+
+  const result = dealDamage(s, foeSide, defenderUid, preview.damage, preview.strong);
+
+  if (result.winner) return s;
+  if (s.pending) {
+    s.pending.thenEndTurn = true;
+    return s;
+  }
+  endTurnInternal(s);
+  return s;
+}
+
+export function endTurn(state, side) {
+  const s = clone(state);
+  assertActiveTurn(s, side);
+  return endTurnInternal(s);
+}
+
+export function promote(state, side, benchUid) {
+  const s = clone(state);
+  if (!s.pending || s.pending.type !== 'promotion' || s.pending.player !== side) {
+    throw new Error('No promotion is pending.');
+  }
+  const p = s.players[side];
+  const idx = p.bench.findIndex((b) => b.uid === benchUid);
+  if (idx < 0) throw new Error('Choose a benched boss.');
+  const [incoming] = p.bench.splice(idx, 1);
+  const thenEndTurn = s.pending.thenEndTurn;
+  p.active = incoming;
+  s.pending = null;
+  addLog(s, `${label(side)} send${side === PLAYER ? '' : 's'} in ${getCard(incoming.cardId).name}.`, 'promote');
+  if (thenEndTurn) endTurnInternal(s);
+  return s;
+}
+
+// ---------------------------------------------------------------------------
+// Action router (used by UI + AI)
+// ---------------------------------------------------------------------------
+
+/**
+ * Routes an action object:
+ *  { type: 'attach', side, bossUid }
+ *  { type: 'playBoss', side, uid }
+ *  { type: 'spell', side, uid, targetUid }
+ *  { type: 'retreat', side, benchUid }
+ *  { type: 'attack', side, attackIndex }
+ *  { type: 'endTurn', side }
+ *  { type: 'promote', side, uid }
+ *  { type: 'chooseStarter', side, uid }
+ */
+export function applyAction(state, action) {
+  const { side } = action;
+  switch (action.type) {
+    case 'chooseStarter':
+      return chooseStarter(state, side, action.uid);
+    case 'attach':
+      return attachMight(state, side, action.bossUid);
+    case 'playBoss':
+      return playBoss(state, side, action.uid);
+    case 'spell':
+      return playSpell(state, side, action.uid, action.targetUid ?? null);
+    case 'retreat':
+      return retreat(state, side, action.benchUid);
+    case 'attack':
+      return attack(state, side, action.attackIndex);
+    case 'endTurn':
+      return endTurn(state, side);
+    case 'promote':
+      return promote(state, side, action.uid);
+    default:
+      throw new Error(`Unknown action: ${action.type}`);
+  }
+}

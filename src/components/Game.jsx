@@ -1,0 +1,674 @@
+import { useEffect, useRef, useState } from 'react';
+import { getCard } from '../data/cards.js';
+import { deckList } from '../data/decks.js';
+import {
+  PLAYER,
+  AI,
+  createGame,
+  applyAction,
+  effectiveHp,
+  canAttackNow,
+  previewAttack,
+} from '../game/engine.js';
+import { nextAiAction, chooseAiStarter } from '../game/ai.js';
+import { HandCard } from './CardView.jsx';
+import { BossUnit } from './BossUnit.jsx';
+import { RulesModal } from './RulesModal.jsx';
+import { MightIcon } from './icons.jsx';
+
+function buildGame(playerDeck, aiDeck) {
+  return createGame({
+    playerDeck: deckList(playerDeck),
+    aiDeck: deckList(aiDeck),
+  });
+}
+
+export default function Game({ playerDeck, aiDeck, onExit }) {
+  const [game, setGame] = useState(() => buildGame(playerDeck, aiDeck));
+  const [mode, setMode] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [showRules, setShowRules] = useState(false);
+  const logRef = useRef(null);
+
+  const player = game.players[PLAYER];
+  const ai = game.players[AI];
+
+  const choosingStarter = game.phase === 'setup' && !player.active;
+  const isMyTurn =
+    game.phase === 'battle' && !game.winner && !game.pending && game.activePlayer === PLAYER;
+  const pendingForPlayer =
+    game.pending && game.pending.type === 'promotion' && game.pending.player === PLAYER;
+
+  // -------------------------------------------------------------------------
+  // Effects
+  // -------------------------------------------------------------------------
+
+  // Auto-hide the error toast.
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), 2800);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  // Escape cancels the current targeting mode.
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMode(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Keep the battle log scrolled to the newest entry.
+  useEffect(() => {
+    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+  }, [game.log.length]);
+
+  // AI picks its starting boss right after the player picks theirs.
+  useEffect(() => {
+    if (game.phase === 'setup' && player.active && !ai.active) {
+      const uid = chooseAiStarter(game);
+      if (uid == null) return;
+      setGame((g) => {
+        if (g.phase !== 'setup' || !g.players[PLAYER].active || g.players[AI].active) return g;
+        return applyAction(g, { type: 'chooseStarter', side: AI, uid });
+      });
+    }
+  }, [game, player.active, ai.active]);
+
+  // Drive the AI's turn one action at a time.
+  useEffect(() => {
+    if (game.phase !== 'battle' || game.winner) return undefined;
+    if (game.pending && game.pending.player !== AI) return undefined;
+    if (!game.pending && game.activePlayer !== AI) return undefined;
+
+    const action = nextAiAction(game);
+    if (!action) return undefined;
+
+    const delay =
+      action.type === 'endTurn' ? 380 : action.type === 'attack' ? 780 : 580;
+
+    const timer = setTimeout(() => {
+      setGame((current) => {
+        try {
+          return applyAction(current, action);
+        } catch (err) {
+          console.error('AI action failed:', action, err);
+          // Safety net so the game can never wedge on the AI's turn.
+          try {
+            if (current.pending && current.pending.player === AI && current.players[AI].bench.length) {
+              return applyAction(current, {
+                type: 'promote',
+                side: AI,
+                uid: current.players[AI].bench[0].uid,
+              });
+            }
+            if (!current.pending && current.activePlayer === AI) {
+              return applyAction(current, { type: 'endTurn', side: AI });
+            }
+          } catch (err2) {
+            console.error('AI recovery failed:', err2);
+          }
+          return current;
+        }
+      });
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [game]);
+
+  // -------------------------------------------------------------------------
+  // Helpers
+  // -------------------------------------------------------------------------
+
+  function tryRun(action) {
+    try {
+      const next = applyAction(game, action);
+      setGame(next);
+      setToast(null);
+      return next;
+    } catch (err) {
+      setToast(err.message);
+      return null;
+    }
+  }
+
+  function restart() {
+    setGame(buildGame(playerDeck, aiDeck));
+    setMode(null);
+    setToast(null);
+  }
+
+  // -------------------------------------------------------------------------
+  // Player interaction handlers
+  // -------------------------------------------------------------------------
+
+  function handleHandClick(cardInst) {
+    if (!isMyTurn) {
+      setToast(game.phase === 'setup' ? 'Choose your starting boss first.' : "It's not your turn.");
+      return;
+    }
+    const card = getCard(cardInst.cardId);
+
+    if (mode && mode.kind === 'spell' && mode.uid === cardInst.uid) {
+      setMode(null);
+      return;
+    }
+
+    if (card.kind === 'boss') {
+      setMode(null);
+      tryRun({ type: 'playBoss', side: PLAYER, uid: cardInst.uid });
+      return;
+    }
+
+    if (player.spellPlayed) {
+      setToast('You can only cast one spell per turn.');
+      return;
+    }
+
+    if (card.targeting) {
+      if (card.effect === 'heal') {
+        const anyDamaged =
+          (player.active && player.active.damage > 0) ||
+          player.bench.some((b) => b.damage > 0);
+        if (!anyDamaged) {
+          setToast('No damaged boss to heal.');
+          return;
+        }
+      }
+      if (card.effect === 'switch' && (!player.active || player.bench.length === 0)) {
+        setToast('You need an active boss and a benched boss to switch.');
+        return;
+      }
+      setMode({ kind: 'spell', uid: cardInst.uid, targeting: card.targeting });
+      return;
+    }
+
+    setMode(null);
+    tryRun({ type: 'spell', side: PLAYER, uid: cardInst.uid });
+  }
+
+  function handleUnitClick(side, zone, boss) {
+    if (!mode) return;
+
+    if (mode.kind === 'attach') {
+      if (side !== PLAYER) {
+        setToast('Choose one of your bosses.');
+        return;
+      }
+      if (tryRun({ type: 'attach', side: PLAYER, bossUid: boss.uid })) setMode(null);
+      return;
+    }
+
+    if (mode.kind === 'retreat') {
+      if (side !== PLAYER) return;
+      if (zone !== 'bench') {
+        setToast('Choose a benched boss to switch in.');
+        return;
+      }
+      if (tryRun({ type: 'retreat', side: PLAYER, benchUid: boss.uid })) setMode(null);
+      return;
+    }
+
+    if (mode.kind === 'spell') {
+      const { targeting } = mode;
+      if (targeting === 'enemy' && side !== AI) return;
+      if ((targeting === 'own' || targeting === 'ownBench') && side !== PLAYER) return;
+      if (targeting === 'ownBench' && zone !== 'bench') return;
+      if (tryRun({ type: 'spell', side: PLAYER, uid: mode.uid, targetUid: boss.uid })) {
+        setMode(null);
+      }
+    }
+  }
+
+  function isHighlighted(side, zone, boss) {
+    if (!mode) return false;
+    if (mode.kind === 'attach') return side === PLAYER;
+    if (mode.kind === 'retreat') return side === PLAYER && zone === 'bench';
+    if (mode.kind === 'spell') {
+      if (mode.targeting === 'enemy') return side === AI;
+      if (mode.targeting === 'own') return side === PLAYER && boss.damage > 0;
+      if (mode.targeting === 'ownBench') return side === PLAYER && zone === 'bench';
+    }
+    return false;
+  }
+
+  function toggleAttach() {
+    if (mode && mode.kind === 'attach') {
+      setMode(null);
+      return;
+    }
+    if (!isMyTurn) return;
+    if (player.mightAttached) {
+      setToast('You already channeled Might this turn.');
+      return;
+    }
+    setMode({ kind: 'attach' });
+  }
+
+  function toggleRetreat() {
+    if (mode && mode.kind === 'retreat') {
+      setMode(null);
+      return;
+    }
+    if (!isMyTurn) return;
+    if (player.retreated) {
+      setToast('You can only retreat once per turn.');
+      return;
+    }
+    if (!player.bench.length) {
+      setToast('You have no benched boss to switch in.');
+      return;
+    }
+    if (!player.active || player.active.might < 1) {
+      setToast('Your active boss needs at least 1 Might to retreat.');
+      return;
+    }
+    setMode({ kind: 'retreat' });
+  }
+
+  function handleEndTurn() {
+    setMode(null);
+    tryRun({ type: 'endTurn', side: PLAYER });
+  }
+
+  // -------------------------------------------------------------------------
+  // Derived display values
+  // -------------------------------------------------------------------------
+
+  const canAttach = isMyTurn && !player.mightAttached;
+  const canRetreat =
+    isMyTurn &&
+    !player.retreated &&
+    !!player.active &&
+    player.active.might >= 1 &&
+    player.bench.length > 0;
+
+  const playerAttacks = player.active
+    ? {
+        enabled: canAttackNow(game, PLAYER),
+        showEffective: !!ai.active,
+        preview: (i) => previewAttack(game, PLAYER, i),
+        onAttack: (i) => {
+          if (tryRun({ type: 'attack', side: PLAYER, attackIndex: i })) setMode(null);
+        },
+      }
+    : null;
+
+  const aiAttacks = ai.active
+    ? {
+        enabled: false,
+        showEffective: !!player.active,
+        preview: (i) => previewAttack(game, AI, i),
+        onAttack: () => {},
+      }
+    : null;
+
+  let statusLabel = 'Setup';
+  let statusClass = 'turn-pill--setup';
+  if (game.winner) {
+    statusLabel = 'Battle Over';
+    statusClass = '';
+  } else if (game.phase === 'battle') {
+    if (isMyTurn) {
+      statusLabel = 'Your Turn';
+      statusClass = 'turn-pill--you';
+    } else {
+      statusLabel = 'Enemy Turn';
+      statusClass = 'turn-pill--enemy';
+    }
+  } else if (!choosingStarter) {
+    statusLabel = 'Enemy Choosing';
+  }
+
+  let hint;
+  if (choosingStarter) {
+    hint = 'Choose your starting boss from your hand.';
+  } else if (game.phase === 'setup') {
+    hint = 'Enemy is choosing their starting boss…';
+  } else if (game.winner) {
+    hint = game.winner === PLAYER ? 'Victory! The enemy raid has fallen.' : 'Defeat… your raid has been wiped.';
+  } else if (pendingForPlayer) {
+    hint = 'Choose a benched boss to send in.';
+  } else if (!isMyTurn) {
+    hint = 'Enemy is taking their turn…';
+  } else if (mode && mode.kind === 'attach') {
+    hint = 'Choose one of your bosses to channel Might.';
+  } else if (mode && mode.kind === 'retreat') {
+    hint = 'Choose a bench boss (active loses 1 Might).';
+  } else if (mode && mode.kind === 'spell') {
+    if (mode.targeting === 'enemy') hint = 'Choose an enemy boss.';
+    else if (mode.targeting === 'ownBench') hint = 'Choose a bench boss.';
+    else hint = 'Choose one of your bosses to heal.';
+  } else if (game.turn === 1 && game.activePlayer === PLAYER) {
+    hint = 'Turn 1: you cannot attack yet. Play cards, then end your turn.';
+  } else {
+    hint = 'Your turn — channel Might, play cards, then attack (ends turn).';
+  }
+
+  const selectedSpellUid = mode && mode.kind === 'spell' ? mode.uid : null;
+  const log = game.log;
+
+  // -------------------------------------------------------------------------
+  // Render
+  // -------------------------------------------------------------------------
+
+  return (
+    <div className="game">
+      <header className="topbar">
+        <div className="topbar__brand">
+          <span className="topbar__logo">Raidbound</span>
+          <span className="topbar__tag">TCG</span>
+        </div>
+        <div className="topbar__status">
+          <span className="turn-pill">Turn {game.turn}</span>
+          <span className={`turn-pill ${statusClass}`}>{statusLabel}</span>
+        </div>
+        <div className="topbar__actions">
+          <button type="button" className="btn btn--ghost" onClick={() => setShowRules(true)}>
+            How to Play
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={restart}>
+            Restart
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={onExit}>
+            Menu
+          </button>
+        </div>
+      </header>
+
+      <div className="game-body">
+        <main className="table">
+          {/* ------------------------------ Enemy side ------------------------------ */}
+          <section className="side side--ai">
+            <div className="side-meta">
+              <span className="meta-chip" title={`Enemy holds ${ai.hand.length} cards`}>
+                <span className="mini-backs" aria-hidden="true">
+                  {Array.from({ length: Math.min(ai.hand.length, 6) }, (_, i) => (
+                    <span className="mini-back" key={i} />
+                  ))}
+                </span>
+                Hand {ai.hand.length}
+              </span>
+              <span className="meta-chip">Deck {ai.deck.length}</span>
+              <span className="meta-chip">Discard {ai.discard.length}</span>
+              <span className="meta-chip meta-chip--name">{aiDeck.name}</span>
+            </div>
+
+            <div className="battle-row">
+              <div className="bench-area">
+                {[0, 1, 2].map((i) => {
+                  const b = ai.bench[i];
+                  if (!b) {
+                    return (
+                      <div className="bench-slot-empty" key={`ai-bench-${i}`}>
+                        Bench
+                      </div>
+                    );
+                  }
+                  return (
+                    <BossUnit
+                      key={b.uid}
+                      boss={b}
+                      zone="bench"
+                      highlight={isHighlighted(AI, 'bench', b)}
+                      onClick={
+                        mode ? () => handleUnitClick(AI, 'bench', b) : undefined
+                      }
+                      hit={game.lastHit}
+                    />
+                  );
+                })}
+              </div>
+              <div className="active-area">
+                {ai.active ? (
+                  <BossUnit
+                    key={ai.active.uid}
+                    boss={ai.active}
+                    zone="active"
+                    highlight={isHighlighted(AI, 'active', ai.active)}
+                    onClick={
+                      mode ? () => handleUnitClick(AI, 'active', ai.active) : undefined
+                    }
+                    attacks={aiAttacks}
+                    hit={game.lastHit}
+                  />
+                ) : (
+                  <div className="active-empty">No active boss</div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <div className="table-divider">
+            <span>{game.winner ? 'Battle Over' : `Turn ${game.turn}`}</span>
+          </div>
+
+          {/* ------------------------------ Player side ----------------------------- */}
+          <section className="side side--player">
+            <div className="battle-row">
+              <div className="bench-area">
+                {[0, 1, 2].map((i) => {
+                  const b = player.bench[i];
+                  if (!b) {
+                    return (
+                      <div className="bench-slot-empty" key={`player-bench-${i}`}>
+                        Bench
+                      </div>
+                    );
+                  }
+                  return (
+                    <BossUnit
+                      key={b.uid}
+                      boss={b}
+                      zone="bench"
+                      highlight={isHighlighted(PLAYER, 'bench', b)}
+                      onClick={
+                        mode ? () => handleUnitClick(PLAYER, 'bench', b) : undefined
+                      }
+                      hit={game.lastHit}
+                    />
+                  );
+                })}
+              </div>
+              <div className="active-area">
+                {player.active ? (
+                  <BossUnit
+                    key={player.active.uid}
+                    boss={player.active}
+                    zone="active"
+                    highlight={isHighlighted(PLAYER, 'active', player.active)}
+                    onClick={
+                      mode ? () => handleUnitClick(PLAYER, 'active', player.active) : undefined
+                    }
+                    attacks={playerAttacks}
+                    hit={game.lastHit}
+                  />
+                ) : (
+                  <div className="active-empty">No active boss</div>
+                )}
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <aside className="log">
+          <div className="log__title">Battle Log</div>
+          <div className="log__entries" ref={logRef}>
+            {log.map((entry) => (
+              <div className={`log-entry log-entry--${entry.kind}`} key={entry.id}>
+                {entry.text}
+              </div>
+            ))}
+          </div>
+        </aside>
+      </div>
+
+      {/* ------------------------------ Action bar ------------------------------ */}
+      <footer className="bottom">
+        <div className="bottom__inner">
+          <div className="action-bar">
+            <button
+              type="button"
+              className={`btn action-btn ${mode?.kind === 'attach' ? 'btn--active' : ''}`}
+              onClick={toggleAttach}
+              disabled={!isMyTurn || (player.mightAttached && mode?.kind !== 'attach')}
+              title="Once per turn, attach 1 Might to one of your bosses."
+            >
+              <MightIcon size={12} /> Channel Might
+              {player.mightAttached ? ' ✓' : ''}
+            </button>
+            <button
+              type="button"
+              className={`btn action-btn ${mode?.kind === 'retreat' ? 'btn--active' : ''}`}
+              onClick={toggleRetreat}
+              disabled={!canRetreat && mode?.kind !== 'retreat'}
+              title="Discard 1 Might from your active boss to swap it with a benched boss."
+            >
+              Retreat <small>(1 Might)</small>
+            </button>
+            <button
+              type="button"
+              className="btn action-btn"
+              onClick={handleEndTurn}
+              disabled={!isMyTurn}
+            >
+              End Turn
+            </button>
+            {mode && (
+              <button type="button" className="btn btn--ghost" onClick={() => setMode(null)}>
+                Cancel
+              </button>
+            )}
+
+            <span className="action-bar__hint">{hint}</span>
+
+            <span className="piles">
+              <span className="meta-chip">Deck {player.deck.length}</span>
+              <span className="meta-chip">Discard {player.discard.length}</span>
+            </span>
+          </div>
+
+          <div className="hand" aria-label="Your hand">
+            {player.hand.map((cardInst) => {
+              const card = getCard(cardInst.cardId);
+              const playable =
+                isMyTurn &&
+                (card.kind === 'boss' ? player.bench.length < 3 : !player.spellPlayed);
+              return (
+                <HandCard
+                  key={cardInst.uid}
+                  card={card}
+                  playable={playable}
+                  selected={selectedSpellUid === cardInst.uid}
+                  onClick={() => handleHandClick(cardInst)}
+                />
+              );
+            })}
+            {player.hand.length === 0 && (
+              <div className="hand-empty">Your hand is empty — end your turn to draw.</div>
+            )}
+          </div>
+        </div>
+      </footer>
+
+      {/* ------------------------------ Overlays ------------------------------ */}
+
+      {game.phase === 'setup' && (
+        <div className="overlay">
+          <div className="overlay__panel">
+            {choosingStarter ? (
+              <>
+                <h2 className="overlay__title">Choose Your Starting Boss</h2>
+                <p className="overlay__sub">
+                  This boss leads your raid. Check its type — strong attacks deal double damage.
+                </p>
+                <div className="overlay__cards">
+                  {player.hand
+                    .filter((c) => getCard(c.cardId).kind === 'boss')
+                    .map((c) => (
+                      <HandCard
+                        key={c.uid}
+                        card={getCard(c.cardId)}
+                        playable
+                        onClick={() =>
+                          tryRun({ type: 'chooseStarter', side: PLAYER, uid: c.uid })
+                        }
+                      />
+                    ))}
+                </div>
+                <p className="overlay__hint">
+                  Type wheel: Fire ▸ Frost ▸ Nature ▸ Shadow ▸ Arcane ▸ Fel ▸ Fire
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 className="overlay__title">The Enemy Chooses…</h2>
+                <p className="overlay__sub">Preparing the battlefield.</p>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {pendingForPlayer && (
+        <div className="overlay">
+          <div className="overlay__panel">
+            <h2 className="overlay__title">Your Boss Has Fallen</h2>
+            <p className="overlay__sub">Send in a benched boss to take the field.</p>
+            <div className="overlay__cards">
+              {player.bench.map((b) => (
+                <div className="promote-option" key={b.uid}>
+                  <HandCard
+                    card={getCard(b.cardId)}
+                    playable
+                    onClick={() => tryRun({ type: 'promote', side: PLAYER, uid: b.uid })}
+                  />
+                  <div className="promote-option__meta">
+                    <span>
+                      {effectiveHp(b)} HP
+                    </span>
+                    <span>
+                      <MightIcon size={10} /> {b.might} Might
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {game.winner && (
+        <div className="overlay">
+          <div className="overlay__panel">
+            <div className={`outcome outcome--${game.winner}`}>
+              {game.winner === PLAYER ? 'Victory' : 'Defeat'}
+            </div>
+            <p className="overlay__sub">
+              {game.winner === PLAYER
+                ? 'The enemy raid has been crushed. Your legend grows.'
+                : 'Your raid has been wiped. Regroup and challenge them again.'}
+            </p>
+            <div className="overlay__actions">
+              <button type="button" className="btn btn--primary" onClick={restart}>
+                Play Again
+              </button>
+              <button type="button" className="btn" onClick={onExit}>
+                Change Deck
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+
+      {showRules && <RulesModal onClose={() => setShowRules(false)} />}
+    </div>
+  );
+}

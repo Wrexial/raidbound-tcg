@@ -1,0 +1,96 @@
+import { TYPES, TYPE_ORDER } from '../data/cards.js';
+import { TypeIcon } from './icons.jsx';
+
+export function TypeChip({ type, small = false }) {
+  const t = TYPES[type];
+  return (
+    <span
+      className={`type-chip ${small ? 'type-chip--small' : ''}`}
+      style={{ color: t.color, borderColor: `${t.color}66`, background: `${t.color}14` }}
+    >
+      <TypeIcon type={type} size={small ? 9 : 11} /> {t.name}
+    </span>
+  );
+}
+
+export function RulesModal({ onClose }) {
+  return (
+    <div className="modal" role="dialog" aria-modal="true" aria-label="How to play" onClick={onClose}>
+      <div className="modal__panel" onClick={(e) => e.stopPropagation()}>
+        <div className="modal__head">
+          <h2 className="modal__title">How to Play</h2>
+          <button type="button" className="btn btn--ghost" onClick={onClose}>
+            Close
+          </button>
+        </div>
+
+        <div className="rules">
+          <h3>The Goal</h3>
+          <p>
+            Knock out <b>every boss</b> your opponent controls. If all of your bosses fall, you lose.
+          </p>
+
+          <h3>On Your Turn</h3>
+          <ul>
+            <li>
+              <b>Draw</b> 1 card at the start of your turn.
+            </li>
+            <li>
+              <b>Channel Might</b> — once per turn, attach 1 Might to any of your bosses.
+              Might stays attached and fuels attacks.
+            </li>
+            <li>
+              <b>Play bosses</b> — boss cards go onto your bench (3 slots max). You may play
+              as many as you like.
+            </li>
+            <li>
+              <b>Cast one spell</b> per turn — spell cards have powerful one-off effects.
+            </li>
+            <li>
+              <b>Retreat</b> — once per turn, discard 1 Might from your active boss to swap it
+              with a benched boss.
+            </li>
+            <li>
+              <b>Attack</b> — your active boss uses one of its attacks if it has enough Might.
+              Attacking <b>ends your turn</b>.
+            </li>
+          </ul>
+
+          <h3>The Type Wheel</h3>
+          <p>
+            Every boss has a type. An attack is <b>super effective</b> and deals{' '}
+            <b>double damage</b> when the attacker&rsquo;s type is strong against the
+            defender&rsquo;s type. Each card lists the type it is weak to.
+          </p>
+          <div className="wheel">
+            {TYPE_ORDER.map((type, i) => (
+              <span className="wheel__item" key={type}>
+                <TypeChip type={type} />
+                <span className="wheel__arrow">{i < TYPE_ORDER.length - 1 ? '▸' : '↺'}</span>
+              </span>
+            ))}
+          </div>
+          <p className="rules__note">
+            Fire beats Frost, Frost beats Nature, Nature beats Shadow, Shadow beats Arcane,
+            Arcane beats Fel, Fel beats Fire — and then back to Fire.
+          </p>
+
+          <h3>Knockouts</h3>
+          <p>
+            When a boss&rsquo;s HP reaches 0 it is defeated and sent to its owner&rsquo;s
+            discard pile. If it was the active boss, its owner sends in a benched boss. If
+            they have no benched boss left, they lose the battle.
+          </p>
+
+          <h3>Good to Know</h3>
+          <ul>
+            <li>The first player cannot attack on turn 1.</li>
+            <li>Attacks do not consume Might — only retiring a boss costs 1 Might.</li>
+            <li>Each deck contains 6 bosses and 5 spells. If your deck runs out, you simply stop drawing.</li>
+            <li>Spells ignore type matchups.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
