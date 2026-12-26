@@ -73,7 +73,8 @@ export function RulesModal({ onClose }) {
           </div>
           <p className="rules__note">
             Fire beats Frost, Frost beats Nature, Nature beats Shadow, Shadow beats Arcane,
-            Arcane beats Fel, Fel beats Fire — and then back to Fire.
+            Arcane beats Fel, Fel beats Holy, Holy beats Physical, Physical beats Fire — and
+            then back to Fire.
           </p>
 
           <h3>Knockouts</h3>

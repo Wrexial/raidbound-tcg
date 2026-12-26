@@ -91,18 +91,18 @@ test('every card has a valid rarity', () => {
   for (const card of [...BOSS_LIST, ...SPELL_LIST]) {
     assert.ok(RARITIES[card.rarity], `${card.id} has invalid rarity`);
   }
-  assert.equal(BOSS_LIST.length, 156);
+  assert.equal(BOSS_LIST.length, 1067);
   assert.equal(SPELL_LIST.length, 14);
   assert.deepEqual(
     RARITY_ORDER.map((r) => BOSS_POOLS[r].length),
-    [53, 49, 37, 17],
+    [402, 326, 219, 120],
   );
   assert.deepEqual(
     RARITY_ORDER.map((r) => SPELL_POOLS[r].length),
     [7, 7, 0, 0],
   );
   const total = Object.values(BOSS_POOLS).flat().length + Object.values(SPELL_POOLS).flat().length;
-  assert.equal(total, 170);
+  assert.equal(total, 1081);
 });
 
 // ---------------------------------------------------------------------------
@@ -351,7 +351,7 @@ test('every raid instance in WoW history is represented by at least one boss', (
   const missing = raids.filter((raid) => !covered.has(raid));
   assert.deepEqual(missing, []);
   assert.equal(raids.length, 56);
-  assert.equal(covered.size, 56);
+  assert.ok(covered.size >= 56);
 });
 
 test('expansion packs contain 3 bosses: 2 from the chosen expansion + 1 Rare+ wildcard', () => {

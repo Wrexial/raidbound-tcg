@@ -702,7 +702,7 @@ export default function Game({
                     ))}
                 </div>
                 <p className="overlay__hint">
-                  Type wheel: Fire ▸ Frost ▸ Nature ▸ Shadow ▸ Arcane ▸ Fel ▸ Fire
+                  Type wheel: Fire ▸ Frost ▸ Nature ▸ Shadow ▸ Arcane ▸ Fel ▸ Holy ▸ Physical ▸ Fire
                 </p>
               </>
             ) : (

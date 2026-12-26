@@ -34,6 +34,21 @@ const TYPE_GLYPHS = {
   fel: (
     <path d="M4 4.6c3 1 5.2 3 6.2 5.2h3.6c1-2.2 3.2-4.2 6.2-5.2-.9 2.8-1 5-.1 7.2-1 5-4.2 8.6-7.9 8.6s-6.9-3.6-7.9-8.6c.9-2.2.8-4.4-.1-7.2z" />
   ),
+  holy: (
+    <>
+      <circle cx="12" cy="12" r="4.2" />
+      <path
+        d="M12 1.5v3.4M12 19.1v3.4M1.5 12h3.4M19.1 12h3.4M4.6 4.6l2.4 2.4M17 17l2.4 2.4M19.4 4.6 17 7M7 17l-2.4 2.4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  physical: (
+    <path d="M12 1.6l3 3v7.9l2.9 2.9-1.4 1.4-3.5-3.5v6.5h2v2H9v-2h2v-6.5l-3.5 3.5-1.4-1.4L9 12.5V4.6z" />
+  ),
 };
 
 export function TypeIcon({ type, size = 14, className = '' }) {

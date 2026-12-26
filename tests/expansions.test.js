@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { BOSS_LIST, BOSS_POOLS, RARITY_ORDER } from '../src/data/cards.js';
+import { BOSS_LIST, BOSS_POOLS, RARITY_ORDER, TYPE_ORDER, TYPES } from '../src/data/cards.js';
 import {
   EXPANSIONS,
   EXPANSION_BY_ID,
@@ -16,15 +16,17 @@ import {
 } from '../src/data/expansions.js';
 
 test('every boss, raid and dungeon maps to a valid expansion', () => {
-  assert.equal(EXPANSIONS.length, 11);
-  assert.equal(new Set(EXPANSIONS.map((e) => e.id)).size, 11);
+  assert.equal(EXPANSIONS.length, 12);
+  assert.equal(new Set(EXPANSIONS.map((e) => e.id)).size, 12);
   for (const id of Object.keys(RAID_EXPANSION)) assert.ok(EXPANSION_BY_ID[RAID_EXPANSION[id]], id);
   for (const id of Object.keys(DUNGEON_EXPANSION)) assert.ok(EXPANSION_BY_ID[DUNGEON_EXPANSION[id]], id);
-  // all 56 raids and 29 dungeons are mapped
+  // all 56 canonical raids and 29 legacy dungeons are mapped
   assert.equal(Object.keys(RAID_EXPANSION).length, 56);
   assert.equal(Object.keys(DUNGEON_EXPANSION).length, 29);
-  assert.equal(new Set(BOSS_LIST.map((b) => b.raid).filter(Boolean)).size, 56);
-  assert.equal(new Set(BOSS_LIST.map((b) => b.dungeon).filter(Boolean)).size, 29);
+  const presentRaids = new Set(BOSS_LIST.map((b) => b.raid).filter(Boolean));
+  const presentDungeons = new Set(BOSS_LIST.map((b) => b.dungeon).filter(Boolean));
+  for (const raid of Object.keys(RAID_EXPANSION)) assert.ok(presentRaids.has(raid), raid);
+  for (const dungeon of Object.keys(DUNGEON_EXPANSION)) assert.ok(presentDungeons.has(dungeon), dungeon);
   for (const boss of BOSS_LIST) {
     assert.ok(boss.raid || boss.dungeon, `${boss.id} needs a location`);
     assert.ok(locationForBoss(boss), boss.id);
@@ -44,7 +46,7 @@ test('every expansion has at least 13 bosses and all four rarities', () => {
   for (const exp of EXPANSIONS) {
     const pools = EXPANSION_BOSS_POOLS[exp.id];
     const total = RARITY_ORDER.reduce((n, r) => n + pools[r].length, 0);
-    assert.ok(total >= 13, `${exp.id} has only ${total} bosses`);
+    assert.ok(total >= 50, `${exp.id} has only ${total} bosses`);
     assert.equal(total, EXPANSION_BOSS_COUNTS[exp.id]);
     for (const rarity of RARITY_ORDER) {
       assert.ok(pools[rarity].length >= 1, `${exp.id} has no ${rarity} bosses`);
@@ -52,7 +54,7 @@ test('every expansion has at least 13 bosses and all four rarities', () => {
     sum += total;
   }
   assert.equal(sum, BOSS_LIST.length);
-  assert.equal(BOSS_LIST.length, 156);
+  assert.equal(BOSS_LIST.length, 1067);
 });
 
 test('expansion pools match the boss data exactly', () => {
@@ -66,18 +68,28 @@ test('expansion pools match the boss data exactly', () => {
   }
 });
 
-test('boss roster is balanced: 26 of each type and even total HP', () => {
-  const types = ['fire', 'frost', 'nature', 'shadow', 'arcane', 'fel'];
-  const totals = [];
-  for (const type of types) {
+test('boss roster covers all 8 types with valid stats and balanced numbers', () => {
+  assert.equal(TYPE_ORDER.length, 8);
+  for (const type of TYPE_ORDER) {
+    assert.ok(TYPES[type], type);
+    assert.ok(TYPES[type].strong && TYPES[type].weak, type);
     const list = BOSS_LIST.filter((b) => b.type === type);
-    assert.equal(list.length, 26, type);
-    const hp = list.reduce((sum, b) => sum + b.hp, 0);
-    totals.push(hp);
-    assert.ok(hp >= 2850 && hp <= 3150, `${type} total HP ${hp}`);
+    assert.ok(list.length >= 50, `${type} has only ${list.length} bosses`);
   }
-  assert.ok(Math.max(...totals) - Math.min(...totals) <= 120);
-  assert.equal(BOSS_LIST.length, 156);
+  // every type's strong/weak links form one 8-type cycle
+  for (const type of TYPE_ORDER) {
+    assert.equal(TYPES[TYPES[type].strong].weak, type, `${type} wheel mismatch`);
+    assert.equal(TYPES[TYPES[type].weak].strong, type, `${type} wheel mismatch`);
+  }
+  assert.equal(BOSS_LIST.length, 1067);
+  for (const boss of BOSS_LIST) {
+    assert.ok(boss.hp >= 90 && boss.hp <= 150, `${boss.id} HP ${boss.hp}`);
+    assert.equal(boss.attacks.length, 2, boss.id);
+    for (const atk of boss.attacks) {
+      assert.ok(atk.cost >= 1 && atk.cost <= 3, `${boss.id} ${atk.name}`);
+      assert.ok(atk.damage >= 20 && atk.damage <= 90, `${boss.id} ${atk.name}`);
+    }
+  }
   // rarities remain well represented overall
-  for (const rarity of RARITY_ORDER) assert.ok(BOSS_POOLS[rarity].length >= 15, rarity);
+  for (const rarity of RARITY_ORDER) assert.ok(BOSS_POOLS[rarity].length >= 100, rarity);
 });

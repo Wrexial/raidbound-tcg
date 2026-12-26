@@ -16,6 +16,7 @@ export const EXPANSIONS = [
   { id: 'sl', name: 'Shadowlands', short: 'SL' },
   { id: 'df', name: 'Dragonflight', short: 'DF' },
   { id: 'tww', name: 'The War Within', short: 'TWW' },
+  { id: 'midnight', name: 'Midnight', short: 'Midnight' },
 ];
 
 export const EXPANSION_BY_ID = Object.fromEntries(EXPANSIONS.map((e) => [e.id, e]));
@@ -149,6 +150,7 @@ export function locationForBoss(boss) {
 }
 
 export function expansionForBoss(boss) {
+  if (boss.expansion && EXPANSION_BY_ID[boss.expansion]) return boss.expansion;
   if (boss.dungeon) return expansionForDungeon(boss.dungeon);
   return expansionForRaid(boss.raid);
 }
