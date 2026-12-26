@@ -32,7 +32,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 
 - **Simple, readable rules** — draw, channel Might, play bosses, cast one spell, retreat,
   then attack. Attacking ends your turn.
-- **42 raid bosses** across **6 elemental types** (Fire, Frost, Nature, Shadow, Arcane, Fel)
+- **66 raid bosses** across **6 elemental types** (Fire, Frost, Nature, Shadow, Arcane, Fel) —
+  every raid in World of Warcraft history (all 56 instances from Classic through The War
+  Within) is represented.
   with a clean rock-paper-scissors-style type wheel: strong attacks deal **double damage** —
   each with a character portrait on its card and board unit (SVG emblems remain as a
   fallback if an image is missing).
@@ -44,7 +46,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   used by the AI opponent.
 - **8 spells** — Healing Potion, Arcane Intellect, Shadow Bolt, Bloodlust, Shadowstep,
   Prayer of Healing, Frost Nova, Innervate.
-- **53 unit tests** covering the battle engine, AI, packs, deck validation and save data.
+- **54 unit tests** covering the battle engine, AI, packs, deck validation and save data.
 - **AI opponent** that channels Might, builds a bench, uses spells, retreats wounded bosses,
   promotes wisely, and goes for lethal.
 - **Full battle UI** — a centered battlefield with each bench lined up *behind* its active
@@ -115,18 +117,97 @@ loses.
 
 ## Cards
 
-### Bosses (42 — 7 per type)
+### Bosses (66 — 11 per type)
 
 | Type | Bosses |
 | --- | --- |
-| **Fire** | Ragnaros, Deathwing, Fyrakk, Nefarian, Onyxia, Baron Geddon, Alysrazor |
-| **Frost** | The Lich King, Kel'Thuzad, Sindragosa, Helya, Sapphiron, Hodir, Anub'arak |
-| **Nature** | G'huun, Raszageth, Queen Ansurek, Cenarius, Hakkar, Al'Akir, Freya |
-| **Shadow** | C'Thun, Yogg-Saron, N'Zoth, Garrosh Hellscream, Sire Denathrius, Sylvanas Windrunner, Xavius |
-| **Arcane** | Argus the Unmaker, Algalon the Observer, The Jailer, Malygos, Kael'thas Sunstrider, Kalecgos, Prince Malchezaar |
-| **Fel** | Illidan Stormrage, Kil'jaeden, Archimonde, Gul'dan, Mannoroth, Magtheridon, Tichondrius |
+| **Fire** | Ragnaros, Deathwing, Fyrakk, Nefarian, Onyxia, Baron Geddon, Alysrazor, Sartharion, Blackhand, Halion, Magmaw |
+| **Frost** | The Lich King, Kel'Thuzad, Sindragosa, Helya, Sapphiron, Hodir, Anub'arak, Lady Vashj, Toravon the Ice Watcher, Jaina Proudmoore, Queen Azshara |
+| **Nature** | G'huun, Raszageth, Queen Ansurek, Cenarius, Hakkar, Al'Akir, Freya, Gruul the Dragonkiller, Zul'jin, Lei Shen, Grand Empress Shek'zeer |
+| **Shadow** | C'Thun, Yogg-Saron, N'Zoth, Garrosh Hellscream, Sire Denathrius, Sylvanas Windrunner, Xavius, Cho'gall, Sha of Fear, Uu'nat, Dimensius the All-Devouring |
+| **Arcane** | Argus the Unmaker, Algalon the Observer, The Jailer, Malygos, Kael'thas Sunstrider, Kalecgos, Prince Malchezaar, Ossirian the Unscarred, Elegon, Imperator Mar'gok, Chrome King Gallywix |
+| **Fel** | Illidan Stormrage, Kil'jaeden, Archimonde, Gul'dan, Mannoroth, Magtheridon, Tichondrius, Argaloth, Fallen Avatar, Kazzara, Lord Jaraxxus |
 
 Each boss has two attacks with a Might cost (1–3) and base damage (20–85).
+
+### Raid coverage (all 56 raids)
+
+Every instanced raid in WoW history — from Classic through The War Within — has at least one
+boss card in Raidbound. The raid name is printed on each boss card, and more bosses from the
+same raid can be added over time.
+
+| Raid | Boss(es) in Raidbound |
+| --- | --- |
+| **Classic** | |
+| Molten Core | Ragnaros, Baron Geddon |
+| Onyxia's Lair | Onyxia |
+| Blackwing Lair | Nefarian |
+| Zul'Gurub | Hakkar |
+| Ruins of Ahn'Qiraj | Ossirian the Unscarred |
+| Temple of Ahn'Qiraj | C'Thun |
+| Naxxramas | Kel'Thuzad, Sapphiron |
+| **The Burning Crusade** | |
+| Karazhan | Prince Malchezaar |
+| Gruul's Lair | Gruul the Dragonkiller |
+| Magtheridon's Lair | Magtheridon |
+| Serpentshrine Cavern | Lady Vashj |
+| Tempest Keep | Kael'thas Sunstrider |
+| Battle for Mount Hyjal | Tichondrius |
+| Black Temple | Illidan Stormrage |
+| Sunwell Plateau | Kil'jaeden, Kalecgos |
+| Zul'Aman | Zul'jin |
+| **Wrath of the Lich King** | |
+| Eye of Eternity | Malygos |
+| Obsidian Sanctum | Sartharion |
+| Ulduar | Yogg-Saron, Algalon the Observer, Hodir, Freya |
+| Trial of the Crusader | Anub'arak, Lord Jaraxxus |
+| Icecrown Citadel | The Lich King, Sindragosa |
+| Vault of Archavon | Toravon the Ice Watcher |
+| Ruby Sanctum | Halion |
+| **Cataclysm** | |
+| Blackwing Descent | Magmaw |
+| Bastion of Twilight | Cho'gall |
+| Throne of the Four Winds | Al'Akir |
+| Firelands | Alysrazor |
+| Dragon Soul | Deathwing |
+| Baradin Hold | Argaloth |
+| **Mists of Pandaria** | |
+| Mogu'shan Vaults | Elegon |
+| Heart of Fear | Grand Empress Shek'zeer |
+| Terrace of Endless Spring | Sha of Fear |
+| Throne of Thunder | Lei Shen |
+| Siege of Orgrimmar | Garrosh Hellscream |
+| **Warlords of Draenor** | |
+| Highmaul | Imperator Mar'gok |
+| Blackrock Foundry | Blackhand |
+| Hellfire Citadel | Archimonde, Mannoroth |
+| **Legion** | |
+| Emerald Nightmare | Cenarius, Xavius |
+| Trial of Valor | Helya |
+| The Nighthold | Gul'dan |
+| Tomb of Sargeras | Fallen Avatar |
+| Antorus | Argus the Unmaker |
+| **Battle for Azeroth** | |
+| Uldir | G'huun |
+| Battle of Dazar'alor | Jaina Proudmoore |
+| Crucible of Storms | Uu'nat |
+| The Eternal Palace | Queen Azshara |
+| Ny'alotha | N'Zoth |
+| **Shadowlands** | |
+| Castle Nathria | Sire Denathrius |
+| Sanctum of Domination | Sylvanas Windrunner |
+| Sepulcher of the First Ones | The Jailer |
+| **Dragonflight** | |
+| Vault of the Incarnates | Raszageth |
+| Aberrus | Kazzara |
+| Amirdrassil | Fyrakk |
+| **The War Within** | |
+| Nerub-ar Palace | Queen Ansurek |
+| Liberation of Undermine | Chrome King Gallywix |
+| Manaforge Omega | Dimensius the All-Devouring |
+
+Trial of the Crusader also includes Lord Jaraxxus as an extra boss from an already-covered
+raid.
 
 ### Spells (8)
 
@@ -191,17 +272,21 @@ Every pack contains **5 cards: 4 bosses + 1 spell**.
 - Packs are added to your collection automatically when opened; the reveal is just the
   celebration.
 
-### Rarity breakdown (50 cards)
+### Rarity breakdown (74 cards)
 
-- **Legendary (7):** Deathwing, The Lich King, C'Thun, Argus the Unmaker, Illidan Stormrage,
-  Al'Akir, Sylvanas Windrunner
-- **Epic (9):** Ragnaros, Kel'Thuzad, G'huun, N'Zoth, The Jailer, Kil'jaeden, Baron Geddon,
-  Xavius, Kalecgos
-- **Rare (18):** Nefarian, Helya, Raszageth, Queen Ansurek, Yogg-Saron, Garrosh Hellscream,
+- **Legendary (14):** Deathwing, The Lich King, C'Thun, Argus the Unmaker, Illidan Stormrage,
+  Al'Akir, Sylvanas Windrunner, Blackhand, Jaina Proudmoore, Queen Azshara, Lei Shen,
+  Dimensius the All-Devouring, Chrome King Gallywix, Lord Jaraxxus
+- **Epic (15):** Ragnaros, Kel'Thuzad, G'huun, N'Zoth, The Jailer, Kil'jaeden, Baron Geddon,
+  Xavius, Kalecgos, Sartharion, Lady Vashj, Grand Empress Shek'zeer, Cho'gall,
+  Imperator Mar'gok, Fallen Avatar
+- **Rare (23):** Nefarian, Helya, Raszageth, Queen Ansurek, Yogg-Saron, Garrosh Hellscream,
   Malygos, Kael'thas Sunstrider, Archimonde, Gul'dan, Alysrazor, Anub'arak,
-  Prince Malchezaar, Magtheridon, Shadow Bolt, Shadowstep, Innervate, Frost Nova
-- **Common (16):** Onyxia, Fyrakk, Sapphiron, Sindragosa, Cenarius, Hakkar, Sire Denathrius,
-  Algalon the Observer, Mannoroth, Hodir, Freya, Tichondrius, Healing Potion, Arcane Intellect,
+  Prince Malchezaar, Magtheridon, Halion, Gruul the Dragonkiller, Sha of Fear, Elegon,
+  Argaloth, Shadow Bolt, Shadowstep, Innervate, Frost Nova
+- **Common (22):** Onyxia, Fyrakk, Sapphiron, Sindragosa, Cenarius, Hakkar, Sire Denathrius,
+  Algalon the Observer, Mannoroth, Hodir, Freya, Tichondrius, Magmaw, Toravon the Ice Watcher,
+  Zul'jin, Uu'nat, Ossirian the Unscarred, Kazzara, Healing Potion, Arcane Intellect,
   Bloodlust, Prayer of Healing
 
 ### Deck rules
@@ -214,7 +299,7 @@ In the **Decks** tab you can:
 
 - Create up to 12 decks (`+ New Deck`), rename them inline, delete them, and mark one as
   your **Active Deck** (used by default on the Battle tab).
-- Browse all 42 bosses (filterable by type) and all 8 spells — unowned cards are shown
+- Browse all 66 bosses (filterable by type) and all 8 spells — unowned cards are shown
   greyed out so you can see what to chase in packs.
 - See owned count, how many copies are in the deck, and each boss's attack summary
   (Might cost + damage) right on the tile; hover a card for a full card preview.
@@ -236,14 +321,14 @@ Progress (coins, collection, decks, stats) is stored in `localStorage` under the
 ├─ netlify.toml               # Netlify build + SPA redirect config
 ├─ public/
 │  ├─ favicon.svg
-│  └─ portraits/              # 42 boss portrait images (<boss-id>.jpg)
+│  └─ portraits/              # 66 boss portrait images (<boss-id>.jpg)
 ├─ docs/                      # README screenshots
 ├─ src/
 │  ├─ main.jsx                # React bootstrap
 │  ├─ App.jsx                 # Menu ↔ Game screen switch
 │  ├─ styles.css              # Full visual design (fantasy TCG theme, responsive)
 │  ├─ data/
-│  │  ├─ cards.js             # Type chart, 42 bosses, 8 spells, lookup helpers
+│  │  ├─ cards.js             # Type chart, 66 bosses, 8 spells, lookup helpers
 │  │  └─ decks.js             # 5 preset decks
 │  ├─ game/
 │  │  ├─ engine.js            # Pure game state machine (no React, no DOM)
@@ -301,9 +386,10 @@ Progress (coins, collection, decks, stats) is stored in `localStorage` under the
 npm test
 ```
 
-The suite (53 tests) covers:
+The suite (54 tests) covers:
 
-- card/deck data integrity (42 bosses, 8 spells, rarities, 5 AI raid decks)
+- card/deck data integrity (66 bosses, 8 spells, rarities, 5 AI raid decks)
+- every WoW raid instance (all 56, Classic through The War Within) has at least one boss card
 - opening hands always contain a boss (mulligan), setup and first-turn draw
 - Might attachment limits, bench limits, retreat cost, one-spell-per-turn
 - attack damage, weakness doubling, Bloodlust stacking, first-turn restriction

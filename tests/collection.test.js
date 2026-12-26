@@ -75,18 +75,18 @@ test('every card has a valid rarity', () => {
   for (const card of [...BOSS_LIST, ...SPELL_LIST]) {
     assert.ok(RARITIES[card.rarity], `${card.id} has invalid rarity`);
   }
-  assert.equal(BOSS_LIST.length, 42);
+  assert.equal(BOSS_LIST.length, 66);
   assert.equal(SPELL_LIST.length, 8);
   assert.deepEqual(
     RARITY_ORDER.map((r) => BOSS_POOLS[r].length),
-    [12, 14, 9, 7],
+    [18, 19, 15, 14],
   );
   assert.deepEqual(
     RARITY_ORDER.map((r) => SPELL_POOLS[r].length),
     [4, 4, 0, 0],
   );
   const total = Object.values(BOSS_POOLS).flat().length + Object.values(SPELL_POOLS).flat().length;
-  assert.equal(total, 50);
+  assert.equal(total, 74);
 });
 
 // ---------------------------------------------------------------------------
@@ -294,6 +294,46 @@ test('deckToBattleDeck splits bosses and spells; presetToBattleDeck copies prese
 // ---------------------------------------------------------------------------
 // Pack generation
 // ---------------------------------------------------------------------------
+
+test('every raid instance in WoW history is represented by at least one boss', () => {
+  const raids = [
+    // Classic
+    'Molten Core', "Onyxia's Lair", 'Blackwing Lair', "Zul'Gurub",
+    "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj", 'Naxxramas',
+    // The Burning Crusade
+    'Karazhan', "Gruul's Lair", "Magtheridon's Lair", 'Serpentshrine Cavern',
+    'Tempest Keep', 'Battle for Mount Hyjal', 'Black Temple', 'Sunwell Plateau',
+    "Zul'Aman",
+    // Wrath of the Lich King
+    'Eye of Eternity', 'Obsidian Sanctum', 'Ulduar', 'Trial of the Crusader',
+    'Icecrown Citadel', 'Vault of Archavon', 'Ruby Sanctum',
+    // Cataclysm
+    'Blackwing Descent', 'Bastion of Twilight', 'Throne of the Four Winds',
+    'Firelands', 'Dragon Soul', 'Baradin Hold',
+    // Mists of Pandaria
+    "Mogu'shan Vaults", 'Heart of Fear', 'Terrace of Endless Spring',
+    'Throne of Thunder', 'Siege of Orgrimmar',
+    // Warlords of Draenor
+    'Highmaul', 'Blackrock Foundry', 'Hellfire Citadel',
+    // Legion
+    'Emerald Nightmare', 'Trial of Valor', 'The Nighthold', 'Tomb of Sargeras',
+    'Antorus',
+    // Battle for Azeroth
+    'Uldir', "Battle of Dazar'alor", 'Crucible of Storms', 'The Eternal Palace',
+    "Ny'alotha",
+    // Shadowlands
+    'Castle Nathria', 'Sanctum of Domination', 'Sepulcher of the First Ones',
+    // Dragonflight
+    'Vault of the Incarnates', 'Aberrus', 'Amirdrassil',
+    // The War Within
+    'Nerub-ar Palace', 'Liberation of Undermine', 'Manaforge Omega',
+  ];
+  const covered = new Set(BOSS_LIST.map((b) => b.raid));
+  const missing = raids.filter((raid) => !covered.has(raid));
+  assert.deepEqual(missing, []);
+  assert.equal(raids.length, 56);
+  assert.equal(covered.size, 56);
+});
 
 test('generatePack rolls 5 cards: 4 bosses + 1 spell with valid rarities', () => {
   const profile = createStarterProfile();

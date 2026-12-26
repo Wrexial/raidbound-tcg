@@ -1,4 +1,4 @@
-import { TYPES, TYPE_ORDER } from '../data/cards.js';
+import { TYPES, TYPE_ORDER, BOSS_LIST, SPELL_LIST } from '../data/cards.js';
 import { WIN_REWARD, LOSS_REWARD, PACK_COST } from '../game/collection.js';
 import { TypeIcon } from './icons.jsx';
 
@@ -89,7 +89,10 @@ export function RulesModal({ onClose }) {
             <li>Attacks do not consume Might — only retiring a boss costs 1 Might.</li>
             <li>Each deck contains 6 bosses and 5 spells, with at most 2 copies of any card. If your deck runs out, you simply stop drawing.</li>
             <li>Spells ignore type matchups.</li>
-            <li>42 bosses and 8 spells to collect — open packs to find them all.</li>
+            <li>
+              {BOSS_LIST.length} bosses and {SPELL_LIST.length} spells to collect — every raid
+              in WoW history is represented. Open packs to find them all.
+            </li>
             <li>
               Win battles to earn coins: <b>+{WIN_REWARD} for a win</b> (two packs' worth) and{' '}
               <b>+{LOSS_REWARD} for a loss</b>. Packs cost {PACK_COST} coins and add 5 cards to
