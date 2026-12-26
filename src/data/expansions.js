@@ -92,11 +92,64 @@ export const RAID_EXPANSION = {
   'Manaforge Omega': 'tww',
 };
 
+/** Dungeon instances mapped to their expansion id. */
+export const DUNGEON_EXPANSION = {
+  // Classic
+  Deadmines: 'classic',
+  Stratholme: 'classic',
+  'Stormwind Stockade': 'classic',
+  // The Burning Crusade
+  'Old Hillsbrad Foothills': 'tbc',
+  'The Blood Furnace': 'tbc',
+  // Wrath of the Lich King
+  'Utgarde Pinnacle': 'wotlk',
+  'Halls of Lightning': 'wotlk',
+  "Ahn'kahet": 'wotlk',
+  // Cataclysm
+  'End Time': 'cata',
+  'Throne of the Tides': 'cata',
+  'The Stonecore': 'cata',
+  // Mists of Pandaria
+  'Temple of the Jade Serpent': 'mop',
+  'Stormstout Brewery': 'mop',
+  // Warlords of Draenor
+  'Grimrail Depot': 'wod',
+  Skyreach: 'wod',
+  Auchindoun: 'wod',
+  // Legion
+  'Vault of the Wardens': 'legion',
+  'Return to Karazhan': 'legion',
+  'Cathedral of Eternal Night': 'legion',
+  // Battle for Azeroth
+  'Waycrest Manor': 'bfa',
+  'Shrine of the Storm': 'bfa',
+  'Operation: Mechagon': 'bfa',
+  // Shadowlands
+  'The Necrotic Wake': 'sl',
+  'Spires of Ascension': 'sl',
+  'De Other Side': 'sl',
+  // Dragonflight
+  'Brackenhide Hollow': 'df',
+  "Algeth'ar Academy": 'df',
+  // The War Within
+  'Ara-Kara, City of Echoes': 'tww',
+  'Priory of the Sacred Flame': 'tww',
+};
+
 export function expansionForRaid(raid) {
   return RAID_EXPANSION[raid] || 'classic';
 }
 
+export function expansionForDungeon(dungeon) {
+  return DUNGEON_EXPANSION[dungeon] || 'classic';
+}
+
+export function locationForBoss(boss) {
+  return boss.dungeon || boss.raid || '';
+}
+
 export function expansionForBoss(boss) {
+  if (boss.dungeon) return expansionForDungeon(boss.dungeon);
   return expansionForRaid(boss.raid);
 }
 
@@ -108,7 +161,7 @@ export const EXPANSION_BOSS_POOLS = Object.fromEntries(
       RARITY_ORDER.map((rarity) => [
         rarity,
         BOSS_LIST.filter(
-          (boss) => expansionForRaid(boss.raid) === exp.id && boss.rarity === rarity,
+          (boss) => expansionForBoss(boss) === exp.id && boss.rarity === rarity,
         ).map((boss) => boss.id),
       ]),
     ),

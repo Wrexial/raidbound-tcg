@@ -97,6 +97,7 @@ export function HandCard({
 
   const type = TYPES[card.type];
   const weak = TYPES[type.weak];
+  const location = card.raid || card.dungeon || '';
   return (
     <button
       type="button"
@@ -110,7 +111,7 @@ export function HandCard({
       }}
       onClick={onClick}
       onMouseEnter={onMouseEnter}
-      title={`${card.name}, ${card.title} — ${card.raid}. Weak to ${weak.name}. "${card.flavor}"`}
+      title={`${card.name}, ${card.title} — ${location}. Weak to ${weak.name}. "${card.flavor}"`}
     >
       <div className="card__head">
         <div className="card__names">
@@ -146,7 +147,7 @@ export function HandCard({
         <span className="card__weak">
           <TypeIcon type={type.weak} size={9} /> Weak · {weak.name}
         </span>
-        <span className="card__raid">{card.raid}</span>
+        <span className="card__raid">{location}</span>
       </div>
     </button>
   );

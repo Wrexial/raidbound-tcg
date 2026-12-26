@@ -63,7 +63,8 @@ export function BossUnit({ boss, zone, highlight = false, onClick, attacks, hit 
   const attacksSummary = card.attacks
     .map((atk) => `${atk.name} (${atk.cost} Might, ${atk.damage} dmg)`)
     .join('; ');
-  const title = `${card.name}, ${card.title} — ${card.raid}. Weak to ${TYPES[type.weak].name}. Attacks: ${attacksSummary}.`;
+  const location = card.raid || card.dungeon || '';
+  const title = `${card.name}, ${card.title} — ${location}. Weak to ${TYPES[type.weak].name}. Attacks: ${attacksSummary}.`;
   const targetClass = highlight ? 'is-target' : '';
 
   if (zone === 'bench') {

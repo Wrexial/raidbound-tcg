@@ -103,8 +103,9 @@ export function RulesModal({ onClose }) {
             </li>
             <li>
               {BOSS_LIST.length} bosses and {SPELL_LIST.length} spells to collect — every raid
-              in WoW history is represented. Boss cards come from expansion packs; spells are
-              crafted only in the Collection tab.
+              in WoW history is represented, plus dungeon bosses from across the expansions.
+              Boss cards come from expansion packs; spells are crafted only in the Collection
+              tab.
             </li>
             <li>
               Win battles to earn coins: <b>+{WIN_REWARD} for a win</b> and{' '}

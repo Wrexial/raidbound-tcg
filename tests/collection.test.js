@@ -15,7 +15,7 @@ import { DECKS } from '../src/data/decks.js';
 import {
   EXPANSIONS,
   EXPANSION_BOSS_POOLS,
-  expansionForRaid,
+  expansionForBoss,
 } from '../src/data/expansions.js';
 import {
   DECK_BOSSES,
@@ -91,18 +91,18 @@ test('every card has a valid rarity', () => {
   for (const card of [...BOSS_LIST, ...SPELL_LIST]) {
     assert.ok(RARITIES[card.rarity], `${card.id} has invalid rarity`);
   }
-  assert.equal(BOSS_LIST.length, 126);
+  assert.equal(BOSS_LIST.length, 156);
   assert.equal(SPELL_LIST.length, 14);
   assert.deepEqual(
     RARITY_ORDER.map((r) => BOSS_POOLS[r].length),
-    [41, 39, 30, 16],
+    [53, 49, 37, 17],
   );
   assert.deepEqual(
     RARITY_ORDER.map((r) => SPELL_POOLS[r].length),
     [7, 7, 0, 0],
   );
   const total = Object.values(BOSS_POOLS).flat().length + Object.values(SPELL_POOLS).flat().length;
-  assert.equal(total, 140);
+  assert.equal(total, 170);
 });
 
 // ---------------------------------------------------------------------------
@@ -347,7 +347,7 @@ test('every raid instance in WoW history is represented by at least one boss', (
     // The War Within
     'Nerub-ar Palace', 'Liberation of Undermine', 'Manaforge Omega',
   ];
-  const covered = new Set(BOSS_LIST.map((b) => b.raid));
+  const covered = new Set(BOSS_LIST.map((b) => b.raid).filter(Boolean));
   const missing = raids.filter((raid) => !covered.has(raid));
   assert.deepEqual(missing, []);
   assert.equal(raids.length, 56);
@@ -366,8 +366,8 @@ test('expansion packs contain 3 bosses: 2 from the chosen expansion + 1 Rare+ wi
         assert.equal(CARDS[id].kind, 'boss');
       }
       // first two cards come from the selected expansion
-      assert.equal(expansionForRaid(CARDS[pack[0]].raid), exp.id);
-      assert.equal(expansionForRaid(CARDS[pack[1]].raid), exp.id);
+      assert.equal(expansionForBoss(CARDS[pack[0]]), exp.id);
+      assert.equal(expansionForBoss(CARDS[pack[1]]), exp.id);
       // the wildcard slot is guaranteed Rare or better
       assert.ok(['rare', 'epic', 'legendary'].includes(CARDS[pack[2]].rarity));
       // spells never appear in packs
@@ -444,8 +444,8 @@ test('openPack deducts coins, adds boss cards to the collection and flags new ca
   assert.equal(result.profile.coins, profile.coins - PACK_COST);
   assert.equal(result.cards.length, PACK_SIZE);
   assert.equal(result.profile.stats.packsOpened, 1);
-  assert.equal(expansionForRaid(CARDS[result.cards[0].id].raid), 'tww');
-  assert.equal(expansionForRaid(CARDS[result.cards[1].id].raid), 'tww');
+  assert.equal(expansionForBoss(CARDS[result.cards[0].id]), 'tww');
+  assert.equal(expansionForBoss(CARDS[result.cards[1].id]), 'tww');
   for (const card of result.cards) {
     assert.equal(CARDS[card.id].kind, 'boss');
     const beforeCount = profile.collection[card.id] || 0;
@@ -610,8 +610,8 @@ test('daily free pack can be claimed once per day and adds cards', () => {
   assert.equal(res.profile.daily.progress.packs, 1);
   assert.equal(res.profile.daily.questDate, day);
   assert.equal(total(res.profile.collection), total(base.collection) + PACK_SIZE);
-  assert.equal(expansionForRaid(CARDS[res.cards[0].id].raid), 'sl');
-  assert.equal(expansionForRaid(CARDS[res.cards[1].id].raid), 'sl');
+  assert.equal(expansionForBoss(CARDS[res.cards[0].id]), 'sl');
+  assert.equal(expansionForBoss(CARDS[res.cards[1].id]), 'sl');
 
   assert.throws(
     () => claimDailyPack(res.profile, 'sl', seededRng(8), day),
@@ -623,8 +623,8 @@ test('daily free pack can be claimed once per day and adds cards', () => {
   assert.equal(next.profile.daily.lastPackDate, '2026-03-11');
   assert.equal(next.profile.stats.packsOpened, 2);
   assert.equal(next.profile.daily.progress.packs, 1); // new day, new quest progress
-  assert.equal(expansionForRaid(CARDS[next.cards[0].id].raid), 'df');
-  assert.equal(expansionForRaid(CARDS[next.cards[1].id].raid), 'df');
+  assert.equal(expansionForBoss(CARDS[next.cards[0].id]), 'df');
+  assert.equal(expansionForBoss(CARDS[next.cards[1].id]), 'df');
 });
 
 test('daily quests track battles, spells, bosses and packs', () => {

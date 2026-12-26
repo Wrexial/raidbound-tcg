@@ -21,7 +21,7 @@ import { HandCard, SPELL_VISUALS } from './CardView.jsx';
 import { Emblem, TypeIcon, MightIcon, RarityGem, DustIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { SpellIcon } from './SpellIcon.jsx';
-import { EXPANSION_BY_ID, expansionForRaid } from '../data/expansions.js';
+import { EXPANSION_BY_ID, expansionForBoss } from '../data/expansions.js';
 import { playSound } from '../audio.js';
 
 const TYPE_INDEX = Object.fromEntries(TYPE_ORDER.map((t, i) => [t, i]));
@@ -60,10 +60,11 @@ export default function CollectionScreen({ profile, setProfile }) {
   const q = query.trim().toLowerCase();
   const matches = (card) => {
     if (!q) return true;
-    const expansion = card.raid ? EXPANSION_BY_ID[expansionForRaid(card.raid)] : null;
+    const location = card.raid || card.dungeon || '';
+    const expansion = location ? EXPANSION_BY_ID[expansionForBoss(card)] : null;
     return (
       card.name.toLowerCase().includes(q) ||
-      (card.raid && card.raid.toLowerCase().includes(q)) ||
+      (location && location.toLowerCase().includes(q)) ||
       (expansion && expansion.name.toLowerCase().includes(q)) ||
       (card.title && card.title.toLowerCase().includes(q)) ||
       (card.text && card.text.toLowerCase().includes(q))
