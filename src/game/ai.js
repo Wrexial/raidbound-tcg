@@ -150,7 +150,7 @@ export function nextAiAction(state, side = AI, difficulty = 'normal') {
     return { type: 'playBoss', side, uid: pick.c.uid };
   }
 
-  // 3b. Use the raid leader power once per turn (Normal / Hard).
+  // 3b. Use the raid leader power once per game (Normal / Hard).
   if (diff !== 'easy' && !ai.leaderUsed && state.leaders?.[side]) {
     const leader = getLeader(state.leaders[side]);
     const effect = leader.power.effect;

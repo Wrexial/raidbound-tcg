@@ -175,7 +175,7 @@ test('raid leaders have one per type with valid power data', () => {
   assert.equal(normalizeLeaderId('nope'), DEFAULT_LEADER_ID);
 });
 
-test('leader powers apply their effects once per turn and reset next turn', () => {
+test('leader powers apply their effects once per game', () => {
   // damage (Ragnaros)
   let s = makeState({ leaders: { player: 'ragnaros', ai: 'jaina' } });
   s = useLeaderPower(s, PLAYER);
@@ -242,13 +242,14 @@ test('leader powers apply their effects once per turn and reset next turn', () =
   draw = useLeaderPower(draw, PLAYER);
   assert.equal(draw.players.player.hand.length, 1);
 
-  // next turn resets leaderUsed
-  let reset = makeState({ leaders: { player: 'ragnaros', ai: 'jaina' } });
-  reset = useLeaderPower(reset, PLAYER);
-  reset = endTurn(reset, PLAYER); // AI turn
-  reset = endTurn(reset, AI); // player turn begins
-  assert.equal(reset.players.player.leaderUsed, false);
-  assert.ok(reset.log.some((l) => l.kind === 'leader'));
+  // next turn does NOT reset leaderUsed — it's once per game
+  let once = makeState({ leaders: { player: 'ragnaros', ai: 'jaina' } });
+  once = useLeaderPower(once, PLAYER);
+  once = endTurn(once, PLAYER); // AI turn
+  once = endTurn(once, AI); // player turn begins
+  assert.equal(once.players.player.leaderUsed, true);
+  assert.throws(() => useLeaderPower(once, PLAYER), /already used.*this game/i);
+  assert.ok(once.log.some((l) => l.kind === 'leader'));
 });
 
 test('leader powers work in createGame and AI uses its leader power', () => {

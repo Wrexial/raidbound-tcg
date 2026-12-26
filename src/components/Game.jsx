@@ -732,7 +732,7 @@ export default function Game({
                   if (tryRun({ type: 'leaderPower', side: PLAYER })) setMode(null);
                 }}
                 disabled={!isMyTurn || player.leaderUsed}
-                title={`${playerLeader.name} — ${playerLeader.power.name}: ${playerLeader.power.text} (once per turn)`}
+                title={`${playerLeader.name} — ${playerLeader.power.name}: ${playerLeader.power.text} (once per game)`}
               >
                 ✦ {playerLeader.power.name}
                 {player.leaderUsed ? ' ✓' : ''}

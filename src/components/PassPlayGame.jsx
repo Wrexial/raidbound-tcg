@@ -443,7 +443,7 @@ export default function PassPlayGame({
                 onClick={() => {
                   if (tryRun({ type: 'leaderPower', side: viewSide })) setMode(null);
                 }}
-                title={`${viewLeader.name} — ${viewLeader.power.name}: ${viewLeader.power.text} (once per turn)`}
+                title={`${viewLeader.name} — ${viewLeader.power.name}: ${viewLeader.power.text} (once per game)`}
               >
                 ✦ {viewLeader.power.name}
                 {viewPlayer.leaderUsed ? ' ✓' : ''}

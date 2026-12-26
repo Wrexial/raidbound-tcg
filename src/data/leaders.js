@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
-// Raidbound TCG — Raid Leaders (commanders with a once-per-turn power)
+// Raidbound TCG — Raid Leaders (commanders with a once-per-game power)
 // One leader per type; choose one on the Battle screen. Every leader power is
-// usable once per turn during your turn, costs nothing, and is optional.
+// usable once per game during your turn, costs nothing, and is optional.
 // ---------------------------------------------------------------------------
 
 export const LEADERS = [

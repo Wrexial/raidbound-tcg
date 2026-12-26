@@ -89,7 +89,7 @@ export default function PlayScreen({
         <div className="play-config__block play-config__block--leader">
           <div className="play-config__head">
             <h3>Raid Leader</h3>
-            <span>Once-per-turn commander power</span>
+            <span>Once-per-game commander power</span>
           </div>
           <div className="leader-grid">
             {LEADERS.map((leader) => {
@@ -105,7 +105,7 @@ export default function PlayScreen({
                     setProfile((prev) => setLeader(prev, leader.id));
                     playSound('click');
                   }}
-                  title={`${leader.name}, ${leader.title} — ${leader.power.name}: ${leader.power.text} (once per turn)`}
+                  title={`${leader.name}, ${leader.title} — ${leader.power.name}: ${leader.power.text} (once per game)`}
                 >
                   <span className="leader-option__top">
                     <TypeIcon type={leader.type} size={11} />

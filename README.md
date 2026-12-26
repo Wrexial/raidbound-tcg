@@ -37,7 +37,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   **Holy** and **Physical**. Strong attacks deal **double damage** on an 8-type wheel. Bosses
   have a character portrait on cards and board units (SVG emblems remain as a fallback for a
   few world bosses); spell cards use classic WoW ability/item icons.
-- **Raid Leaders** — choose one of 8 commanders with a free once-per-turn power (Ragnaros
+- **Raid Leaders** — choose one of 8 commanders with a free **once-per-game** power (Ragnaros
   blasts the enemy active boss, Malfurion heals, Sylvanas drains, Medivh draws, Illidan
   barrages the enemy board, Garrosh strips Might, and more). The AI uses its own commander
   power too.
@@ -524,7 +524,8 @@ each local day:
 **Modes → Pass & Play** is local two-player hotseat on one device:
 
 - Player 1 uses one of your collected battle-ready decks and your selected Raid Leader;
-  Player 2 picks one of the five preset raid decks and any Raid Leader.
+  Player 2 picks one of the five preset raid decks and any Raid Leader. Both leader powers are
+  once per game.
 - After every turn the screen prompts you to pass the device and hides the active hand until
   the next player confirms they are ready.
 - Both players use the full rules: terrain, keywords, matchup badges, leader powers, spells,
@@ -585,7 +586,7 @@ battles.
 │  ├─ data/
 │  │  ├─ cards.js             # 8-type wheel, 1,136 bosses, 20 spells, 20 terrains, lookup helpers
 │  │  ├─ keywords.js          # Boss keyword definitions, glyphs and Battlecry text
-│  │  ├─ leaders.js           # 8 Raid Leaders + once-per-turn commander powers
+│  │  ├─ leaders.js           # 8 Raid Leaders + once-per-game commander powers
 │  │  ├─ worldBosses.js       # 69 generated open-world bosses (from the catalog)
 │  │  ├─ cosmetics.js         # Card backs + menu themes unlocked by level
 │  │  ├─ achievements.js      # 22 achievement definitions, rewards and titles
@@ -751,7 +752,7 @@ The suite (117 tests) covers:
   champion settlement, best-streak tracking and retire/finish helpers
 - Achievements: completion metrics, one-time claims, title unlocks/equipping and rewards
 - save version 5 migration from v4 with campaign/achievement/title sanitization
-- Raid Leaders: 8 leaders / 8 types, every power effect, once-per-turn lock + reset, AI
+- Raid Leaders: 8 leaders / 8 types, every power effect, once-per-game lock (no reset), AI
   leader usage and leader-powered games
 - AI difficulty: normalization, Easy skipping spells/leader powers, Normal using them
 - new spells: Pyroblast, Shield Breaker, Execute (25/40), Mend, Warhorn, Overload + shield

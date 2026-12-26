@@ -224,7 +224,6 @@ function beginTurn(s, side, { first = false } = {}) {
   p.attacked = false;
   p.spellPlayed = false;
   p.retreated = false;
-  p.leaderUsed = false;
 
   if (!first) {
     // Every turn (including the very first turn after setup) draws 1.
@@ -780,7 +779,7 @@ export function useLeaderPower(state, side) {
   const s = clone(state);
   assertActiveTurn(s, side);
   const p = s.players[side];
-  if (p.leaderUsed) throw new Error('You already used your raid leader power this turn.');
+  if (p.leaderUsed) throw new Error('You already used your raid leader power this game.');
   const leaderId = s.leaders?.[side];
   if (!leaderId) throw new Error('No raid leader selected.');
   const leader = getLeader(leaderId);

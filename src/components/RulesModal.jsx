@@ -142,7 +142,7 @@ export function RulesModal({ onClose }) {
             </li>
             <li>
               <b>Raid Leaders</b> — choose a commander on the Battle screen (also used in every
-              mode). Each has a free, once-per-turn power such as dealing damage, healing, drawing
+              mode). Each has a free, once-per-game power such as dealing damage, healing, drawing
               a card, granting Might or removing enemy Might.
             </li>
             <li>
