@@ -1685,7 +1685,8 @@ button {
 
 .deck-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 380px));
+  justify-content: center;
   gap: 14px;
 }
 
@@ -3670,6 +3671,7 @@ button {
 
   .deck-grid {
     display: flex;
+    justify-content: flex-start;
     gap: 10px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
