@@ -1,2 +1,3 @@
 // Bosses without a local portrait image — Portrait.jsx skips the <img> so the SVG emblem shows without a 404.
-export const MISSING_PORTRAITS = new Set(["the-seven","keristasza","opera-hall-beautiful-beast","ring-of-booty","chopper-redhook","hadal-darkfathom","jes-howlis","the-nine","azhemoth","kethrezar-oblivions-grasp","forgewatch-eccutus","echo-of-archaedas","noctinaxx","lightblossom-trinity","ikuzz-the-light-hunter","ziekket","arcanotron-custos","gemellus","degentrius","lithiel-cinderfury","corewarden-nysarra","charonus","derelict-duo","commander-kroluk","the-writhing-coil","deepskar-foremen","monokk","stenvarg"]);
+// All 1,067 bosses currently have local art in public/portraits/; keep this mechanism for future cards.
+export const MISSING_PORTRAITS = new Set([]);

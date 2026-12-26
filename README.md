@@ -406,7 +406,7 @@ battles.
 ├─ netlify.toml               # Netlify build + SPA redirect config
 ├─ public/
 │  ├─ favicon.svg
-│  ├─ portraits/              # 1,039 boss portrait images (emblem fallback for 28 bosses)
+│  ├─ portraits/              # 1,067 boss portrait images (every boss)
 │  └─ spells/                 # 14 spell icon images (<spell-id>.png)
 ├─ docs/                      # README screenshots + wow-boss-catalog.md/.json
 ├─ src/
@@ -419,7 +419,7 @@ battles.
 │  │  ├─ decks.js             # 5 preset decks
 │  │  ├─ arenas.js            # 16 terrain / Battle Arena location cards
 │  │  ├─ expansions.js        # 12 expansions, raid/dungeon maps, expansion pack pools
-│  │  └─ missingPortraits.js  # IDs without local art (emblem fallback, no 404s)
+│  │  └─ missingPortraits.js  # IDs without local art (currently none; fallback skips 404s)
 │  ├─ game/
 │  │  ├─ engine.js            # Pure game state machine (no React, no DOM)
 │  │  ├─ ai.js                # Heuristic AI (returns the next action for either side)
@@ -467,8 +467,15 @@ battles.
 - **Boss portraits** live in `public/portraits/` as `<boss-id>.jpg` (e.g.
   `public/portraits/ragnaros.jpg`, matching the card `id` in `src/data/cards.js`).
   They were pulled from [Warcraft Wiki](https://warcraft.wiki.gg) via its MediaWiki API and
-  resized/compressed to ~680 px JPEGs. All character art remains the property of Blizzard
+  resized/compressed to ~400 px JPEGs. All character art remains the property of Blizzard
   Entertainment and is used here for a non-commercial fan project.
+- **Alternative art for the last 28 bosses:** Warcraft Wiki Adventure Guide boss banners
+  (the Seven — four faction-leader banners in a 2×2 grid, Opera Hall: Beautiful Beast,
+  Ring of Booty's Freehold arena screenshot, Chopper Redhook, Hadal Darkfathom, Jes Howlis,
+  The Nine, and the available Midnight dungeon bosses) plus transparent NPC model renders
+  from [Wowhead](https://www.wowhead.com)'s model viewer for Worldcore, Gearhold and
+  Thraegar's Stand bosses. These were composited onto a dark themed backdrop so they match
+  the card art frame.
 - **Spell icons** live in `public/spells/` as `<spell-id>.png` (e.g.
   `public/spells/frostnova.png`, matching the spell `id` in `src/data/cards.js`). They are
   classic World of Warcraft ability/item icons sourced from Warcraft Wiki and remain the

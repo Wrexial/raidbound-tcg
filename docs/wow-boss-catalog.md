@@ -57,7 +57,7 @@ Each type stays strong against the next and weak to the previous; the 6-boss + 5
 - **Sporefall** (1): Rotmire (Nature)
 - **The Venomous Abyss** (8): Nek'zali the Soulcoiler (Shadow), Entombed Sentinels (Physical), Vashnik the Malignant (Nature), The Lost Explorers (Nature), Sszorak (Nature), The Twin Fangs (Nature), The Coiled Altar (Shadow), Ula'tek (Nature)
 - **The Unbinding of Kith'ix** (1): Kith'ix (Shadow)
-- **Worldcore** (8): Azhemoth (Nature), Keth'rezar, Oblivion's Grasp (Arcane), Forgewatch Eccutus (Arcane), Vixilath (Arcane), Gemellus Prime (Frost), The Oracle (Arcane), Echo of Archaedas (Arcane), Xal'atath (Shadow)
+- **Worldcore** (8): Azhemoth (Nature), Keth'rezar, Oblivion's Grasp (Arcane), Forgewatcher Eccutus (Arcane), Vixilath (Arcane), Gemellus Prime (Frost), The Oracle (Arcane), Echo of Archaedas (Arcane), Xal'atath (Shadow)
 
 **Lairs**
 
@@ -170,7 +170,7 @@ Each type stays strong against the next and weak to the previous; the 6-boss + 5
 - **Halls of Lightning** (dungeon, 4): General Bjarngrim (Physical), Volkhan (Nature), Ionar (Nature), Loken (Nature) *
 - **Halls of Stone** (dungeon, 4): Krystallus (Frost), Maiden of Grief (Arcane), Tribunal of Ages (Arcane), Sjonnir the Ironshaper (Frost)
 - **The Culling of Stratholme** (dungeon, 4): Meathook (Shadow), Salramm the Fleshcrafter (Shadow), Chrono-Lord Epoch (Arcane), Mal'Ganis (Shadow)
-- **The Nexus** (dungeon, 6): Commander Kolurg (Physical), Commander Stoutbeard (Physical), Grand Magus Telestra (Arcane), Anomalus (Arcane), Ormorok the Tree-Shaper (Nature), Keristasza (Arcane)
+- **The Nexus** (dungeon, 6): Commander Kolurg (Physical), Commander Stoutbeard (Physical), Grand Magus Telestra (Arcane), Anomalus (Arcane), Ormorok the Tree-Shaper (Nature), Keristrasza (Arcane)
 - **The Oculus** (dungeon, 4): Drakos the Interrogator (Arcane), Varos Cloudstrider (Arcane), Mage-Lord Urom (Arcane), Ley-Guardian Eregos (Arcane)
 - **The Violet Hold** (dungeon, 7): Erekem (Arcane), Moragg (Arcane), Ichoron (Arcane), Xevozz (Arcane), Lavanthor (Fire), Zuramat the Obliterator (Arcane), Cyanigosa (Frost)
 - **Utgarde Keep** (dungeon, 3): Prince Keleseth (Physical), Skarvald (Physical), Ingvar the Plunderer (Frost)
@@ -365,7 +365,7 @@ Each type stays strong against the next and weak to the previous; the 6-boss + 5
 - **Sporefall** (raid, 1): Rotmire (Nature)
 - **The Venomous Abyss** (raid, 8): Nek'zali the Soulcoiler (Shadow), Entombed Sentinels (Physical), Vashnik the Malignant (Nature), The Lost Explorers (Nature), Sszorak (Nature), The Twin Fangs (Nature), The Coiled Altar (Shadow), Ula'tek (Nature)
 - **The Unbinding of Kith'ix** (raid, 1): Kith'ix (Shadow)
-- **Worldcore** (raid, 8): Azhemoth (Nature), Keth'rezar, Oblivion's Grasp (Arcane), Forgewatch Eccutus (Arcane), Vixilath (Arcane), Gemellus Prime (Frost), The Oracle (Arcane), Echo of Archaedas (Arcane), Xal'atath (Shadow)
+- **Worldcore** (raid, 8): Azhemoth (Nature), Keth'rezar, Oblivion's Grasp (Arcane), Forgewatcher Eccutus (Arcane), Vixilath (Arcane), Gemellus Prime (Frost), The Oracle (Arcane), Echo of Archaedas (Arcane), Xal'atath (Shadow)
 
 **Lairs**
 
