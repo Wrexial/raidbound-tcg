@@ -512,6 +512,185 @@ test('Prayer of Healing restores 25 HP to every friendly boss (capped)', () => {
 });
 
 // ---------------------------------------------------------------------------
+// More spells (Rallying Cry, Disarm, Cleave, Drain Life, Sprint, Resurrection)
+// ---------------------------------------------------------------------------
+
+test('Sprint draws 3 cards', () => {
+  let s = makeState({ playerHand: ['sprint'] });
+  s.players.player.deck = [
+    inst(90, 'guldan'),
+    inst(91, 'illidan'),
+    inst(92, 'potion'),
+    inst(93, 'ragnaros'),
+  ];
+  s = playSpell(s, PLAYER, 30);
+  assert.equal(s.players.player.hand.length, 3);
+  assert.equal(s.players.player.deck.length, 1);
+  assert.deepEqual(
+    s.players.player.hand.map((c) => c.cardId),
+    ['guldan', 'illidan', 'potion'],
+  );
+  assert.equal(s.players.player.spellPlayed, true);
+});
+
+test('Rallying Cry attaches 1 Might to every friendly boss', () => {
+  let s = makeState({
+    playerHand: ['rally'],
+    playerMight: 1,
+    playerBench: ['illidan', 'guldan'],
+  });
+  s.players.player.bench[0].might = 2;
+  s = playSpell(s, PLAYER, 30);
+  assert.equal(s.players.player.active.might, 2);
+  assert.deepEqual(
+    s.players.player.bench.map((b) => b.might),
+    [3, 1],
+  );
+  assert.equal(s.players.ai.active.might, 0);
+  assert.equal(s.players.player.spellPlayed, true);
+  assert.equal(s.players.player.discard.length, 1);
+});
+
+test('Disarm removes up to 2 Might from one enemy boss', () => {
+  let s = makeState({ playerHand: ['disarm'], aiMight: 3, aiBench: ['guldan'] });
+  s.players.ai.bench[0].might = 1;
+  s = playSpell(s, PLAYER, 30, 2);
+  assert.equal(s.players.ai.active.might, 1);
+  assert.equal(s.players.ai.bench[0].might, 1); // untouched
+  assert.equal(s.players.player.spellPlayed, true);
+
+  // never removes more than the target has
+  let t = makeState({ playerHand: ['disarm'], aiMight: 1 });
+  t = playSpell(t, PLAYER, 30, 2);
+  assert.equal(t.players.ai.active.might, 0);
+
+  // cannot target a boss with no Might, your own boss, or no target
+  assert.throws(
+    () => playSpell(makeState({ playerHand: ['disarm'], aiMight: 0 }), PLAYER, 30, 2),
+    /no Might/i,
+  );
+  assert.throws(
+    () => playSpell(makeState({ playerHand: ['disarm'], playerMight: 2 }), PLAYER, 30, 1),
+    /opponent's bosses/i,
+  );
+  assert.throws(
+    () => playSpell(makeState({ playerHand: ['disarm'], aiMight: 2 }), PLAYER, 30),
+    /opponent's bosses/i,
+  );
+});
+
+test('Cleave deals 20 to the enemy active boss and 10 to their bench', () => {
+  let s = makeState({
+    playerHand: ['cleave'],
+    aiActive: 'illidan',
+    aiBench: ['guldan', 'kelthuzad'],
+  });
+  s = playSpell(s, PLAYER, 30);
+  assert.equal(s.players.ai.active.damage, 20);
+  assert.deepEqual(
+    s.players.ai.bench.map((b) => b.damage),
+    [10, 10],
+  );
+  assert.equal(s.players.player.active.damage, 0);
+  assert.equal(s.players.player.spellPlayed, true);
+  assert.equal(s.pending, null);
+});
+
+test('Cleave handles knockouts, promotions and victory', () => {
+  // active at 20 HP falls, bench survives with 10 damage → promotion pending
+  let s = makeState({
+    playerHand: ['cleave'],
+    aiActive: 'illidan', // 120 HP
+    aiDamage: 100,
+    aiBench: ['guldan'], // 110 HP
+  });
+  s = playSpell(s, PLAYER, 30);
+  assert.equal(s.players.ai.active, null);
+  assert.equal(s.pending.type, 'promotion');
+  assert.equal(s.pending.player, AI);
+  assert.equal(s.players.ai.bench[0].damage, 10);
+  assert.equal(s.winner, null);
+
+  // bench boss at 10 HP falls while active takes 20
+  let b = makeState({
+    playerHand: ['cleave'],
+    aiActive: 'illidan',
+    aiBench: ['guldan'],
+  });
+  b.players.ai.bench[0].damage = 100;
+  b = playSpell(b, PLAYER, 30);
+  assert.equal(b.players.ai.active.damage, 20);
+  assert.equal(b.players.ai.bench.length, 0);
+  assert.equal(b.pending, null);
+
+  // active and last bench boss both fall → win, no pending left behind
+  let w = makeState({
+    playerHand: ['cleave'],
+    aiActive: 'illidan',
+    aiDamage: 100,
+    aiBench: ['guldan'],
+  });
+  w.players.ai.bench[0].damage = 100;
+  w = playSpell(w, PLAYER, 30);
+  assert.equal(w.winner, PLAYER);
+  assert.equal(w.pending, null);
+  assert.equal(w.players.ai.active, null);
+  assert.equal(w.players.ai.bench.length, 0);
+});
+
+test('Drain Life deals 20 damage and heals your active boss for 20', () => {
+  let s = makeState({ playerHand: ['drain'], playerDamage: 50, aiActive: 'illidan' });
+  s = playSpell(s, PLAYER, 30, 2);
+  assert.equal(s.players.ai.active.damage, 20);
+  assert.equal(s.players.player.active.damage, 30);
+  assert.equal(s.players.player.spellPlayed, true);
+
+  // healing is capped at the active boss's missing HP
+  let capped = makeState({ playerHand: ['drain'], playerDamage: 10, aiActive: 'illidan' });
+  capped = playSpell(capped, PLAYER, 30, 2);
+  assert.equal(capped.players.player.active.damage, 0);
+
+  // healing still resolves when the target is knocked out (promotion pending)
+  let ko = makeState({
+    playerHand: ['drain'],
+    playerDamage: 30,
+    aiActive: 'illidan',
+    aiDamage: 110,
+    aiBench: ['guldan'],
+  });
+  ko = playSpell(ko, PLAYER, 30, 2);
+  assert.equal(ko.players.ai.active, null);
+  assert.equal(ko.pending.type, 'promotion');
+  assert.equal(ko.players.player.active.damage, 10);
+
+  // enemy-only target
+  assert.throws(
+    () => playSpell(makeState({ playerHand: ['drain'] }), PLAYER, 30, 1),
+    /opponent's bosses/i,
+  );
+});
+
+test('Resurrection returns the last boss in your discard pile to your hand', () => {
+  let s = makeState({ playerHand: ['revive'] });
+  s.players.player.discard = [
+    { uid: 50, cardId: 'potion' },
+    { uid: 51, cardId: 'guldan' },
+    { uid: 52, cardId: 'potion' },
+    { uid: 53, cardId: 'illidan' },
+  ];
+  s = playSpell(s, PLAYER, 30);
+  assert.equal(s.players.player.hand.length, 1);
+  assert.deepEqual(s.players.player.hand[0], { uid: 53, cardId: 'illidan' });
+  assert.equal(s.players.player.discard.length, 4); // 3 old cards + the cast spell
+  assert.ok(!s.players.player.discard.some((c) => c.uid === 53));
+
+  // no boss in discard → cannot cast
+  const none = makeState({ playerHand: ['revive'] });
+  none.players.player.discard = [{ uid: 50, cardId: 'potion' }];
+  assert.throws(() => playSpell(none, PLAYER, 30), /no boss/i);
+});
+
+// ---------------------------------------------------------------------------
 // Turn flow
 // ---------------------------------------------------------------------------
 
@@ -679,6 +858,83 @@ test('AI casts Prayer of Healing when multiple bosses are hurt', () => {
   assert.equal(next.players.ai.active.damage, 0); // 25 healed
   assert.equal(next.players.ai.bench[0].damage, 0); // 20 of 25 healed
   assert.equal(next.players.ai.bench[1].damage, 0);
+});
+
+test('AI casts Cleave when it can knock out a benched enemy boss', () => {
+  const s = makeState({
+    playerActive: 'illidan',
+    aiActive: 'ragnaros',
+    activePlayer: AI,
+    turn: 2,
+  });
+  s.players.ai.mightAttached = true;
+  s.players.player.bench = [{ ...inst(20, 'guldan'), damage: 100 }]; // 10 HP left
+  s.players.ai.hand = [inst(99, 'cleave')];
+
+  const action = nextAiAction(s);
+  assert.deepEqual(action, { type: 'spell', side: AI, uid: 99 });
+  const next = applyAction(s, action);
+  assert.equal(next.players.player.active.damage, 20);
+  assert.equal(next.players.player.bench.length, 0);
+});
+
+test('AI casts Disarm on an enemy boss with threatening Might', () => {
+  const s = makeState({
+    playerActive: 'illidan', // attacks 30 @ 1 Might, 60 @ 2 Might
+    aiActive: 'ragnaros',
+    playerMight: 3,
+    activePlayer: AI,
+    turn: 2,
+  });
+  s.players.ai.mightAttached = true;
+  s.players.ai.hand = [inst(99, 'disarm')];
+
+  const action = nextAiAction(s);
+  assert.deepEqual(action, { type: 'spell', side: AI, uid: 99, targetUid: 1 });
+  const next = applyAction(s, action);
+  assert.equal(next.players.player.active.might, 1);
+  assert.equal(next.players.ai.spellPlayed, true);
+});
+
+test('AI casts Rallying Cry to unlock a stronger attack', () => {
+  const s = makeState({
+    aiActive: 'ragnaros', // attacks 30 @ 1 Might, 60 @ 2 Might
+    playerActive: 'illidan',
+    activePlayer: AI,
+    aiMight: 1,
+    turn: 2,
+  });
+  s.players.ai.mightAttached = true;
+  s.players.ai.hand = [inst(99, 'rally')];
+
+  const action = nextAiAction(s);
+  assert.deepEqual(action, { type: 'spell', side: AI, uid: 99 });
+  const next = applyAction(s, action);
+  assert.equal(next.players.ai.active.might, 2);
+  assert.equal(next.players.ai.spellPlayed, true);
+
+  const followUp = nextAiAction(next);
+  assert.equal(followUp.type, 'attack');
+  assert.equal(followUp.attackIndex, 1);
+});
+
+test('AI casts Resurrection when out of bosses in hand', () => {
+  const s = makeState({
+    aiActive: 'ragnaros',
+    playerActive: 'illidan',
+    activePlayer: AI,
+    aiMight: 1,
+    turn: 2,
+  });
+  s.players.ai.mightAttached = true;
+  s.players.ai.discard = [{ uid: 77, cardId: 'guldan' }];
+  s.players.ai.hand = [inst(99, 'revive')];
+
+  const action = nextAiAction(s);
+  assert.deepEqual(action, { type: 'spell', side: AI, uid: 99 });
+  const next = applyAction(s, action);
+  assert.equal(next.players.ai.hand.length, 1);
+  assert.equal(next.players.ai.hand[0].cardId, 'guldan');
 });
 
 // ---------------------------------------------------------------------------

@@ -334,7 +334,7 @@ export function playSpell(state, side, handUid, targetUid = null) {
     }
     case 'draw': {
       drawCards(s, side, card.amount);
-      addLog(s, `${label(side)} cast${side === PLAYER ? '' : 's'} Arcane Intellect.`, 'spell');
+      addLog(s, `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name}.`, 'spell');
       break;
     }
     case 'damage': {
@@ -391,6 +391,92 @@ export function playSpell(state, side, handUid, targetUid = null) {
       p.bench.push(outgoing);
       addLog(s, `${label(side)} use${side === PLAYER ? '' : 's'} Shadowstep: ${getCard(incoming.cardId).name} takes the field.`, 'spell');
       break;
+    }
+    case 'rally': {
+      const own = [p.active, ...p.bench].filter(Boolean);
+      if (own.length === 0) throw new Error('You have no bosses in play.');
+      for (const boss of own) boss.might += card.amount;
+      addLog(
+        s,
+        `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name} — every friendly boss gains ${card.amount} Might.`,
+        'spell',
+      );
+      break;
+    }
+    case 'disarm': {
+      if (targetUid == null) throw new Error("Choose one of your opponent's bosses.");
+      const found = findOwnBoss(foe, targetUid);
+      if (!found) throw new Error("Choose one of your opponent's bosses.");
+      const boss = found.boss;
+      if (boss.might <= 0) throw new Error('That boss has no Might to remove.');
+      const removed = Math.min(boss.might, card.amount);
+      boss.might -= removed;
+      addLog(
+        s,
+        `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name} — ${getCard(boss.cardId).name} loses ${removed} Might.`,
+        'spell',
+      );
+      break;
+    }
+    case 'revive': {
+      let discardIdx = -1;
+      for (let i = p.discard.length - 1; i >= 0; i -= 1) {
+        if (getCard(p.discard[i].cardId).kind === 'boss') {
+          discardIdx = i;
+          break;
+        }
+      }
+      if (discardIdx < 0) throw new Error('There is no boss in your discard pile.');
+      const [returned] = p.discard.splice(discardIdx, 1);
+      p.hand.push({ uid: returned.uid, cardId: returned.cardId });
+      addLog(
+        s,
+        `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name} — ${getCard(returned.cardId).name} returns to hand.`,
+        'spell',
+      );
+      break;
+    }
+    case 'drain': {
+      if (targetUid == null) throw new Error("Choose one of your opponent's bosses.");
+      const found = findOwnBoss(foe, targetUid);
+      if (!found) throw new Error("Choose one of your opponent's bosses.");
+      addLog(
+        s,
+        `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name} on ${getCard(found.boss.cardId).name}.`,
+        'spell',
+      );
+      const [instance] = p.hand.splice(idx, 1);
+      p.discard.push({ uid: instance.uid, cardId: instance.cardId });
+      p.spellPlayed = true;
+      dealDamage(s, foeSide, targetUid, card.amount);
+      const ownActive = s.players[side].active;
+      if (ownActive) {
+        const healed = Math.min(card.amount, ownActive.damage);
+        if (healed > 0) {
+          ownActive.damage -= healed;
+          addLog(s, `${label(side)} drain${side === PLAYER ? '' : 's'} ${healed} HP.`, 'heal');
+        }
+      }
+      return s;
+    }
+    case 'cleave': {
+      addLog(s, `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name}!`, 'spell');
+      const activeTarget = foe.active ? foe.active.uid : null;
+      const benchTargets = foe.bench.map((b) => b.uid);
+      // Remove the spell before damage resolves so the state stays consistent on KOs.
+      const [instance] = p.hand.splice(idx, 1);
+      p.discard.push({ uid: instance.uid, cardId: instance.cardId });
+      p.spellPlayed = true;
+      if (activeTarget != null) {
+        dealDamage(s, foeSide, activeTarget, card.amount);
+      }
+      for (const uid of benchTargets) {
+        if (s.winner) break;
+        if (findOwnBoss(s.players[foeSide], uid)) {
+          dealDamage(s, foeSide, uid, card.splash);
+        }
+      }
+      return s;
     }
     case 'sweep': {
       addLog(s, `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name}!`, 'spell');

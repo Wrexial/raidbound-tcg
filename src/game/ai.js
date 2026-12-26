@@ -194,6 +194,22 @@ export function nextAiAction(state, side = AI) {
       }
     }
 
+    // 4c-2. Drain Life to finish a boss or patch up our active boss.
+    const drain = findSpell('drain');
+    if (drain) {
+      const amount = getCard(drain.cardId).amount;
+      if (foe.active && effectiveHp(foe.active) <= amount) {
+        return { type: 'spell', side, uid: drain.uid, targetUid: foe.active.uid };
+      }
+      const weakBench = foe.bench.find((b) => effectiveHp(b) <= amount);
+      if (!willRetreat && weakBench) {
+        return { type: 'spell', side, uid: drain.uid, targetUid: weakBench.uid };
+      }
+      if (foe.active && active.damage >= 25) {
+        return { type: 'spell', side, uid: drain.uid, targetUid: foe.active.uid };
+      }
+    }
+
     // 4d. Frost Nova when it knocks out any enemy boss.
     const nova = findSpell('sweep');
     if (nova) {
@@ -201,6 +217,48 @@ export function nextAiAction(state, side = AI) {
       const targets = [foe.active, ...foe.bench].filter(Boolean);
       if (targets.some((b) => effectiveHp(b) <= amount)) {
         return { type: 'spell', side, uid: nova.uid };
+      }
+    }
+
+    // 4d-2. Cleave when it knocks out the active boss or any benched boss.
+    const cleave = findSpell('cleave');
+    if (cleave) {
+      const cleaveCard = getCard(cleave.cardId);
+      const activeFalls = foe.active && effectiveHp(foe.active) <= cleaveCard.amount;
+      const benchFalls = foe.bench.some((b) => effectiveHp(b) <= cleaveCard.splash);
+      if (activeFalls || benchFalls) {
+        return { type: 'spell', side, uid: cleave.uid };
+      }
+    }
+
+    // 4d-3. Disarm an enemy boss whose best attack would be weakened.
+    const disarm = findSpell('disarm');
+    if (disarm) {
+      const amount = getCard(disarm.cardId).amount;
+      const ourActiveCard = active ? getCard(active.cardId) : null;
+      const threat = (boss, might) => {
+        const card = getCard(boss.cardId);
+        const strong = ourActiveCard && TYPES[card.type].strong === ourActiveCard.type;
+        let best = 0;
+        for (const atk of card.attacks) {
+          if (atk.cost <= might) best = Math.max(best, strong ? atk.damage * 2 : atk.damage);
+        }
+        return best;
+      };
+      let best = null;
+      let bestReduction = 0;
+      for (const b of [foe.active, ...foe.bench].filter(Boolean)) {
+        if (b.might <= 0) continue;
+        const before = threat(b, b.might);
+        const after = threat(b, Math.max(0, b.might - amount));
+        const reduction = before - after;
+        if (reduction > bestReduction) {
+          bestReduction = reduction;
+          best = b;
+        }
+      }
+      if (best) {
+        return { type: 'spell', side, uid: disarm.uid, targetUid: best.uid };
       }
     }
 
@@ -229,6 +287,25 @@ export function nextAiAction(state, side = AI) {
       }
     }
 
+    // 4f-2. Rallying Cry when it unlocks a stronger attack right now.
+    const rally = findSpell('rally');
+    if (rally) {
+      const amount = getCard(rally.cardId).amount;
+      const options = activeCard.attacks.map((atk, index) => ({
+        ...atk,
+        ...previewAttack(state, side, index),
+      }));
+      const currentBest = options
+        .filter((atk) => atk.cost <= active.might)
+        .reduce((best, atk) => Math.max(best, atk.damage), 0);
+      const ralliedBest = options
+        .filter((atk) => atk.cost <= active.might + amount)
+        .reduce((best, atk) => Math.max(best, atk.damage), 0);
+      if (ralliedBest > currentBest) {
+        return { type: 'spell', side, uid: rally.uid };
+      }
+    }
+
     // 4g. Bloodlust before attacking.
     const lust = findSpell('buff');
     const canAtk = canAttackNow(state, side);
@@ -248,7 +325,28 @@ export function nextAiAction(state, side = AI) {
       }
     }
 
-    // 4i. Arcane Intellect — always fine if nothing better to do.
+    // 4h-2. Rallying Cry benched bosses if several still need Might.
+    if (rally) {
+      const amount = getCard(rally.cardId).amount;
+      const needing = teamBosses(ai).filter(
+        (b) => b.might < maxAttackCost(getCard(b.cardId)),
+      );
+      if (needing.length >= 2) {
+        return { type: 'spell', side, uid: rally.uid };
+      }
+    }
+
+    // 4i. Resurrection when we are out of bosses in hand.
+    const revive = findSpell('revive');
+    if (
+      revive &&
+      bossCards.length === 0 &&
+      ai.discard.some((c) => getCard(c.cardId).kind === 'boss')
+    ) {
+      return { type: 'spell', side, uid: revive.uid };
+    }
+
+    // 4j. Draw spell (Arcane Intellect / Sprint) — always fine if nothing better to do.
     const intellect = findSpell('draw');
     if (intellect) {
       return { type: 'spell', side, uid: intellect.uid };

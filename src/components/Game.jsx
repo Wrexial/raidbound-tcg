@@ -180,6 +180,14 @@ export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onOp
       return;
     }
 
+    if (card.effect === 'revive') {
+      const hasBoss = player.discard.some((c) => getCard(c.cardId).kind === 'boss');
+      if (!hasBoss) {
+        setToast('No boss in your discard pile to revive.');
+        return;
+      }
+    }
+
     if (card.targeting) {
       if (card.effect === 'heal') {
         const anyDamaged =
@@ -193,6 +201,16 @@ export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onOp
       if (card.effect === 'switch' && (!player.active || player.bench.length === 0)) {
         setToast('You need an active boss and a benched boss to switch.');
         return;
+      }
+      if (card.effect === 'disarm') {
+        const enemy = game.players[AI];
+        const hasMight =
+          (enemy.active && enemy.active.might > 0) ||
+          enemy.bench.some((b) => b.might > 0);
+        if (!hasMight) {
+          setToast('No enemy boss has Might to remove.');
+          return;
+        }
       }
       setMode({
         kind: 'spell',
@@ -245,7 +263,9 @@ export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onOp
     if (mode.kind === 'attach') return side === PLAYER;
     if (mode.kind === 'retreat') return side === PLAYER && zone === 'bench';
     if (mode.kind === 'spell') {
-      if (mode.targeting === 'enemy') return side === AI;
+      if (mode.targeting === 'enemy') {
+        return side === AI && (mode.effect === 'disarm' ? boss.might > 0 : true);
+      }
       if (mode.targeting === 'own') {
         return side === PLAYER && (mode.effect === 'heal' ? boss.damage > 0 : true);
       }
@@ -358,8 +378,12 @@ export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onOp
   } else if (mode && mode.kind === 'retreat') {
     hint = 'Choose a bench boss (active loses 1 Might).';
   } else if (mode && mode.kind === 'spell') {
-    if (mode.targeting === 'enemy') hint = 'Choose an enemy boss.';
-    else if (mode.targeting === 'ownBench') hint = 'Choose a bench boss.';
+    if (mode.targeting === 'enemy') {
+      hint =
+        mode.effect === 'disarm'
+          ? 'Choose an enemy boss with Might to disarm.'
+          : 'Choose an enemy boss.';
+    } else if (mode.targeting === 'ownBench') hint = 'Choose a bench boss.';
     else if (mode.effect === 'charge') hint = 'Choose one of your bosses to gain Might.';
     else hint = 'Choose one of your bosses to heal.';
   } else if (game.turn === 1 && game.activePlayer === PLAYER) {

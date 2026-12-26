@@ -21,7 +21,20 @@ export const SPELL_VISUALS = {
   innervate: { emblem: 'leaf', label: 'Nature' },
   frostnova: { emblem: 'snowflake', label: 'Frost' },
   prayer: { emblem: 'sun', label: 'Holy' },
+  rally: { emblem: 'storm', label: 'Shout' },
+  disarm: { emblem: 'glaive', label: 'Warrior' },
+  cleave: { emblem: 'axe', label: 'Warrior' },
+  drain: { emblem: 'blood', label: 'Shadow' },
+  sprint: { emblem: 'arrow', label: 'Rogue' },
+  revive: { emblem: 'sun', label: 'Holy' },
 };
+
+function nameClassName(name) {
+  const tight = name
+    .split(/[\s-]+/)
+    .some((word) => word.replace(/['\u2019]/g, '').length >= 11);
+  return tight ? 'card__name card__name--tight' : 'card__name';
+}
 
 /**
  * Full card view used in hand, deck previews and overlay prompts.
@@ -59,7 +72,7 @@ export function HandCard({
       >
         <div className="card__head">
           <div>
-            <div className="card__name">{card.name}</div>
+            <div className={nameClassName(card.name)}>{card.name}</div>
             <div className="card__title">{visual.label}</div>
           </div>
           <span className="card__kind">Spell</span>
@@ -95,7 +108,7 @@ export function HandCard({
     >
       <div className="card__head">
         <div className="card__names">
-          <div className="card__name">{card.name}</div>
+          <div className={nameClassName(card.name)}>{card.name}</div>
           <div className="card__title">{card.title}</div>
         </div>
         <div className="card__hp">

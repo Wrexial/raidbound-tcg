@@ -76,17 +76,17 @@ test('every card has a valid rarity', () => {
     assert.ok(RARITIES[card.rarity], `${card.id} has invalid rarity`);
   }
   assert.equal(BOSS_LIST.length, 66);
-  assert.equal(SPELL_LIST.length, 8);
+  assert.equal(SPELL_LIST.length, 14);
   assert.deepEqual(
     RARITY_ORDER.map((r) => BOSS_POOLS[r].length),
     [18, 19, 15, 14],
   );
   assert.deepEqual(
     RARITY_ORDER.map((r) => SPELL_POOLS[r].length),
-    [4, 4, 0, 0],
+    [7, 7, 0, 0],
   );
   const total = Object.values(BOSS_POOLS).flat().length + Object.values(SPELL_POOLS).flat().length;
-  assert.equal(total, 74);
+  assert.equal(total, 80);
 });
 
 // ---------------------------------------------------------------------------

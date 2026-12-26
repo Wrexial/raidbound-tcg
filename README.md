@@ -44,8 +44,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   automatically in `localStorage` — no account needed.
 - **5 preset raid decks** (11 cards each: 6 bosses + 5 spells, one boss of each type) are
   used by the AI opponent.
-- **8 spells** — Healing Potion, Arcane Intellect, Shadow Bolt, Bloodlust, Shadowstep,
-  Prayer of Healing, Frost Nova, Innervate.
+- **14 spells** — Healing Potion, Arcane Intellect, Shadow Bolt, Bloodlust, Shadowstep,
+  Prayer of Healing, Frost Nova, Innervate, Rallying Cry, Disarm, Cleave, Drain Life,
+  Sprint, Resurrection.
 - **54 unit tests** covering the battle engine, AI, packs, deck validation and save data.
 - **AI opponent** that channels Might, builds a bench, uses spells, retreats wounded bosses,
   promotes wisely, and goes for lethal.
@@ -209,7 +210,7 @@ same raid can be added over time.
 Trial of the Crusader also includes Lord Jaraxxus as an extra boss from an already-covered
 raid.
 
-### Spells (8)
+### Spells (14)
 
 | Spell | Rarity | Effect |
 | --- | --- | --- |
@@ -221,6 +222,12 @@ raid.
 | **Prayer of Healing** | Common | Restore 25 HP to all of your bosses. |
 | **Frost Nova** | Rare | Deal 10 damage to all of your opponent's bosses (ignores type). |
 | **Innervate** | Rare | Attach 2 Might to one of your bosses. |
+| **Rallying Cry** | Rare | Attach 1 Might to each of your bosses. |
+| **Disarm** | Common | Remove up to 2 Might from one of your opponent's bosses. |
+| **Cleave** | Common | Deal 20 damage to the enemy active boss and 10 to their bench (ignores type). |
+| **Drain Life** | Rare | Deal 20 damage to an enemy boss. Restore 20 HP to your active boss (ignores type). |
+| **Sprint** | Rare | Draw 3 cards. |
+| **Resurrection** | Common | Return the last boss in your discard pile to your hand. |
 
 ### AI raid decks (5)
 
@@ -248,8 +255,9 @@ every type, so AI matchups stay varied.
 | Open a booster pack | **−100** |
 
 You start with **1000 coins** (enough for 10 packs), a **Starter Deck**, 12 starter bosses
-(two of each type, one copy each) and **2 copies of the 5 original spells**. The three new
-spells (Prayer of Healing, Frost Nova, Innervate) are found in booster packs.
+(two of each type, one copy each) and **2 copies of the 5 original spells**. The other 9
+spells (Prayer of Healing, Frost Nova, Innervate, Rallying Cry, Disarm, Cleave, Drain Life,
+Sprint, Resurrection) are found in booster packs.
 
 ### Booster packs
 
@@ -272,7 +280,7 @@ Every pack contains **5 cards: 4 bosses + 1 spell**.
 - Packs are added to your collection automatically when opened; the reveal is just the
   celebration.
 
-### Rarity breakdown (74 cards)
+### Rarity breakdown (80 cards)
 
 - **Legendary (14):** Deathwing, The Lich King, C'Thun, Argus the Unmaker, Illidan Stormrage,
   Al'Akir, Sylvanas Windrunner, Blackhand, Jaina Proudmoore, Queen Azshara, Lei Shen,
@@ -280,14 +288,14 @@ Every pack contains **5 cards: 4 bosses + 1 spell**.
 - **Epic (15):** Ragnaros, Kel'Thuzad, G'huun, N'Zoth, The Jailer, Kil'jaeden, Baron Geddon,
   Xavius, Kalecgos, Sartharion, Lady Vashj, Grand Empress Shek'zeer, Cho'gall,
   Imperator Mar'gok, Fallen Avatar
-- **Rare (23):** Nefarian, Helya, Raszageth, Queen Ansurek, Yogg-Saron, Garrosh Hellscream,
+- **Rare (26):** Nefarian, Helya, Raszageth, Queen Ansurek, Yogg-Saron, Garrosh Hellscream,
   Malygos, Kael'thas Sunstrider, Archimonde, Gul'dan, Alysrazor, Anub'arak,
   Prince Malchezaar, Magtheridon, Halion, Gruul the Dragonkiller, Sha of Fear, Elegon,
-  Argaloth, Shadow Bolt, Shadowstep, Innervate, Frost Nova
-- **Common (22):** Onyxia, Fyrakk, Sapphiron, Sindragosa, Cenarius, Hakkar, Sire Denathrius,
+  Argaloth, Shadow Bolt, Shadowstep, Innervate, Frost Nova, Rallying Cry, Drain Life, Sprint
+- **Common (25):** Onyxia, Fyrakk, Sapphiron, Sindragosa, Cenarius, Hakkar, Sire Denathrius,
   Algalon the Observer, Mannoroth, Hodir, Freya, Tichondrius, Magmaw, Toravon the Ice Watcher,
   Zul'jin, Uu'nat, Ossirian the Unscarred, Kazzara, Healing Potion, Arcane Intellect,
-  Bloodlust, Prayer of Healing
+  Bloodlust, Prayer of Healing, Disarm, Cleave, Resurrection
 
 ### Deck rules
 
@@ -299,7 +307,7 @@ In the **Decks** tab you can:
 
 - Create up to 12 decks (`+ New Deck`), rename them inline, delete them, and mark one as
   your **Active Deck** (used by default on the Battle tab).
-- Browse all 66 bosses (filterable by type) and all 8 spells — unowned cards are shown
+- Browse all 66 bosses (filterable by type) and all 14 spells — unowned cards are shown
   greyed out so you can see what to chase in packs.
 - See owned count, how many copies are in the deck, and each boss's attack summary
   (Might cost + damage) right on the tile; hover a card for a full card preview.
@@ -328,7 +336,7 @@ Progress (coins, collection, decks, stats) is stored in `localStorage` under the
 │  ├─ App.jsx                 # Menu ↔ Game screen switch
 │  ├─ styles.css              # Full visual design (fantasy TCG theme, responsive)
 │  ├─ data/
-│  │  ├─ cards.js             # Type chart, 66 bosses, 8 spells, lookup helpers
+│  │  ├─ cards.js             # Type chart, 66 bosses, 14 spells, lookup helpers
 │  │  └─ decks.js             # 5 preset decks
 │  ├─ game/
 │  │  ├─ engine.js            # Pure game state machine (no React, no DOM)
@@ -386,16 +394,17 @@ Progress (coins, collection, decks, stats) is stored in `localStorage` under the
 npm test
 ```
 
-The suite (54 tests) covers:
+The suite (65 tests) covers:
 
-- card/deck data integrity (66 bosses, 8 spells, rarities, 5 AI raid decks)
+- card/deck data integrity (66 bosses, 14 spells, rarities, 5 AI raid decks)
 - every WoW raid instance (all 56, Classic through The War Within) has at least one boss card
 - opening hands always contain a boss (mulligan), setup and first-turn draw
 - Might attachment limits, bench limits, retreat cost, one-spell-per-turn
 - attack damage, weakness doubling, Bloodlust stacking, first-turn restriction
 - knockouts, promotion prompts, last-boss win condition
-- every spell effect, including Shadow Bolt KOs, Frost Nova board wipes (with promotions
-  and victory) and Prayer of Healing across all friendly bosses
+- every spell effect, including Shadow Bolt KOs, Frost Nova board wipes, Cleave splits
+  (with promotions and victory), Drain Life heals, Rallying Cry, Disarm, Sprint and
+  Resurrection, plus Prayer of Healing across all friendly bosses
 - full games played to completion for every AI deck pairing and a player-built starter deck
 - starter profile, starter collection and deck validation (counts, ownership, copy limit)
 - `canAddCard` limit explanations and all deck CRUD helpers (create/rename/delete/active)

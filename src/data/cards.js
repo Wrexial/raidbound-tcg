@@ -1197,7 +1197,7 @@ const BOSSES = [
 ];
 
 // ---------------------------------------------------------------------------
-// Spells (8)
+// Spells (14)
 // ---------------------------------------------------------------------------
 
 const SPELLS = [
@@ -1295,6 +1295,78 @@ const SPELLS = [
     targeting: null,
     text: 'Restore 25 HP to all of your bosses.',
     flavor: 'The Light mends every wound.',
+  },
+  {
+    id: 'rally',
+    kind: 'spell',
+    name: 'Rallying Cry',
+    rarity: 'rare',
+    type: 'spell',
+    effect: 'rally',
+    amount: 1,
+    targeting: null,
+    text: 'Attach 1 Might to each of your bosses.',
+    flavor: 'For the raid!',
+  },
+  {
+    id: 'disarm',
+    kind: 'spell',
+    name: 'Disarm',
+    rarity: 'common',
+    type: 'spell',
+    effect: 'disarm',
+    amount: 2,
+    targeting: 'enemy',
+    text: "Remove up to 2 Might from one of your opponent's bosses.",
+    flavor: 'Weapons are a privilege.',
+  },
+  {
+    id: 'cleave',
+    kind: 'spell',
+    name: 'Cleave',
+    rarity: 'common',
+    type: 'spell',
+    effect: 'cleave',
+    amount: 20,
+    splash: 10,
+    targeting: null,
+    text: 'Deal 20 damage to the enemy active boss and 10 to their bench.',
+    flavor: 'One swing, many problems.',
+  },
+  {
+    id: 'drain',
+    kind: 'spell',
+    name: 'Drain Life',
+    rarity: 'rare',
+    type: 'spell',
+    effect: 'drain',
+    amount: 20,
+    targeting: 'enemy',
+    text: "Deal 20 damage to an enemy boss. Heal your active boss 20 HP. (Ignores type.)",
+    flavor: 'Their pain is your gain.',
+  },
+  {
+    id: 'sprint',
+    kind: 'spell',
+    name: 'Sprint',
+    rarity: 'rare',
+    type: 'spell',
+    effect: 'draw',
+    amount: 3,
+    targeting: null,
+    text: 'Draw 3 cards.',
+    flavor: 'Quick feet, quicker mind.',
+  },
+  {
+    id: 'revive',
+    kind: 'spell',
+    name: 'Resurrection',
+    rarity: 'common',
+    type: 'spell',
+    effect: 'revive',
+    targeting: null,
+    text: 'Return the last boss in your discard pile to your hand.',
+    flavor: 'The Light remembers every soul.',
   },
 ];
 
