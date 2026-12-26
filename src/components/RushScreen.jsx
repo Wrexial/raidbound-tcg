@@ -30,6 +30,7 @@ export default function RushScreen({
   const [deckId, setDeckId] = useState(profile.activeDeckId || null);
   const [confirmRetire, setConfirmRetire] = useState(false);
   const [error, setError] = useState(null);
+  const [endless, setEndless] = useState(false);
 
   const validDecks = getValidDecks(profile);
   const selectedDeck =
@@ -45,7 +46,7 @@ export default function RushScreen({
     }
     setError(null);
     setConfirmRetire(false);
-    setRush(createRushRun(selectedDeck.id, Math.random));
+    setRush(createRushRun(selectedDeck.id, Math.random, { endless }));
     playSound('click');
   }
 
@@ -126,6 +127,23 @@ export default function RushScreen({
                 </tr>
               </tbody>
             </table>
+            <button
+              type="button"
+              className={`btn rush-endless-toggle ${endless ? 'btn--active' : ''}`}
+              onClick={() => {
+                setEndless((v) => !v);
+                playSound('click');
+              }}
+              aria-pressed={endless}
+              title="After wave 8, keep fighting extra waves with continued scaling and payout."
+            >
+              {endless ? '♾ Endless Mode ON' : '♾ Endless Mode OFF'}
+            </button>
+            <p className="pack-note">
+              {endless
+                ? 'Endless Mode: waves continue past 8 with escalating bonuses. The champion bonus is earned at wave 8, then every extra wave keeps adding 40 coins + 5 dust.'
+                : 'Normal run: ends after wave 8. Turn on Endless Mode to keep going past the champion bonus.'}
+            </p>
 
             <ModeDeckPicker
               profile={profile}
@@ -239,7 +257,12 @@ export default function RushScreen({
   const opponent = rush.opponentDeck;
   const opponentTerrain = getCard(opponent.terrain);
   const chips = ruleChips(rush.waveRules);
-  const isFinalWave = rush.wave >= RUSH_MAX_WAVES;
+  const isFinalWave = !rush.endless && rush.wave >= RUSH_MAX_WAVES;
+  const showNextPreview = !!rush.nextOpponentDeck && (rush.endless || rush.wave < RUSH_MAX_WAVES);
+  const nextChips = rush.nextWaveRules ? ruleChips(rush.nextWaveRules) : [];
+  const trackCount = rush.endless
+    ? Math.max(RUSH_MAX_WAVES, Math.min(14, rush.wave + 1))
+    : RUSH_MAX_WAVES;
 
   function handleFight() {
     if (!runDeck) {
@@ -281,9 +304,11 @@ export default function RushScreen({
     <div className="menu rush-screen">
       <header className="page-head">
         <div className="section-label">
-          Boss Rush · Wave {rush.wave} of {RUSH_MAX_WAVES}
+          Boss Rush · {rush.endless ? `Endless Wave ${rush.wave}` : `Wave ${rush.wave} of ${RUSH_MAX_WAVES}`}
         </div>
-        <h1 className="page-title">{isFinalWave ? 'The Final Wave' : `Wave ${rush.wave}`}</h1>
+        <h1 className="page-title">
+          {isFinalWave ? 'The Final Wave' : rush.wave > RUSH_MAX_WAVES ? `Endless Wave ${rush.wave}` : `Wave ${rush.wave}`}
+        </h1>
         <p className="page-sub">
           Beat this wave to bank another payout. Retire at any time to keep what you have already
           cleared.
@@ -291,8 +316,8 @@ export default function RushScreen({
       </header>
 
       <section className="rush-run">
-        <div className="rush-track" aria-label={`Wave ${rush.wave} of ${RUSH_MAX_WAVES}`}>
-          {Array.from({ length: RUSH_MAX_WAVES }, (_, i) => {
+        <div className="rush-track" aria-label={`Wave ${rush.wave}`}>
+          {Array.from({ length: trackCount }, (_, i) => {
             const n = i + 1;
             const state = n <= rush.cleared ? 'done' : n === rush.wave ? 'current' : 'todo';
             return (
@@ -302,6 +327,12 @@ export default function RushScreen({
               </div>
             );
           })}
+          {rush.endless && rush.wave > 14 && (
+            <div className="rush-node is-todo">
+              <span className="rush-node__num">…</span>
+              <span className="rush-node__label">Endless</span>
+            </div>
+          )}
         </div>
 
         <div className="rush-run__grid">
@@ -344,6 +375,17 @@ export default function RushScreen({
                 <span key={`${id}-${i}`}>{getCard(id).name}</span>
               ))}
             </div>
+            {showNextPreview && (
+              <div className="rush-next-preview">
+                <span className="rush-next-preview__label">Next wave preview</span>
+                <b>
+                  Wave {rush.wave + 1} · {rush.nextOpponentDeck.expansionName}
+                </b>
+                <span className="rush-next-preview__meta">
+                  {nextChips.length ? nextChips.join(' · ') : 'Standard stats'}
+                </span>
+              </div>
+            )}
           </article>
 
           <article className="rush-panel rush-panel--payout">
@@ -365,6 +407,12 @@ export default function RushScreen({
               <p className="rush-panel__note">
                 Clearing Wave {RUSH_MAX_WAVES} also awards the +{RUSH_CHAMPION_BONUS} coin / +
                 {RUSH_CHAMPION_DUST} dust champion bonus.
+              </p>
+            )}
+            {rush.endless && (
+              <p className="rush-panel__note">
+                ♾ Endless Mode: champion bonus at wave {RUSH_MAX_WAVES}, then keep going for extra
+                waves and payout.
               </p>
             )}
             <div className="rush-panel__deck">

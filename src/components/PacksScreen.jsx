@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { BOSS_LIST, SPELL_LIST, TERRAIN_LIST, CARDS, RARITIES, getCard } from '../data/cards.js';
-import { EXPANSIONS, EXPANSION_BY_ID, EXPANSION_BOSS_COUNTS } from '../data/expansions.js';
+import {
+  EXPANSIONS,
+  EXPANSION_BY_ID,
+  EXPANSION_BOSS_COUNTS,
+  EXPANSION_BOSS_POOLS,
+} from '../data/expansions.js';
 import {
   MAX_COPIES,
   PACK_SIZE,
@@ -19,6 +24,15 @@ import { playSound } from '../audio.js';
 
 const TOTAL_CARDS = BOSS_LIST.length + SPELL_LIST.length + TERRAIN_LIST.length;
 const PACK_EXPANSION_KEY = 'raidbound-pack-expansion-v1';
+const SKIP_REVEAL_KEY = 'raidbound-skip-reveal-v1';
+
+function readAutoSkip() {
+  try {
+    return localStorage.getItem(SKIP_REVEAL_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 function readSavedExpansion() {
   try {
@@ -33,6 +47,8 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
   const [reveal, setReveal] = useState(null);
   const [revealKey, setRevealKey] = useState(0);
   const [skipReveal, setSkipReveal] = useState(false);
+  const [autoSkip, setAutoSkip] = useState(readAutoSkip);
+  const [revealCount, setRevealCount] = useState(0);
   const soundTimersRef = useRef([]);
   const [toast, setToast] = useState(null);
   const [expansionId, setExpansionId] = useState(readSavedExpansion);
@@ -58,6 +74,12 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
   const daily = getDailyState(profile);
   const selectedExpansion = EXPANSION_BY_ID[expansionId] || EXPANSION_BY_ID.classic;
   const selectedExpansionCount = EXPANSION_BOSS_COUNTS[expansionId] || 0;
+  const expansionBossIds = Object.values(EXPANSION_BOSS_POOLS[expansionId] || {}).flat();
+  const expansionOwned = expansionBossIds.filter((id) => (profile.collection[id] || 0) > 0).length;
+  const expansionPct = selectedExpansionCount
+    ? Math.round((expansionOwned / selectedExpansionCount) * 100)
+    : 0;
+  const canAffordFive = profile.coins >= PACK_COST * 5;
 
   function handleSelectExpansion(id) {
     if (!EXPANSION_BY_ID[id] || id === expansionId) return;
@@ -75,13 +97,23 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
     soundTimersRef.current = [];
   }
 
-  function playPackSounds(cards, free = false) {
+  function playPackSounds(cards, free = false, step = 340) {
+    if (autoSkip) return;
     clearSoundTimers();
     playSound(free ? 'daily' : 'pack');
     cards.forEach((_, i) => {
-      const timer = setTimeout(() => playSound('flip'), 620 + i * 340);
+      const timer = setTimeout(() => playSound('flip'), 620 + i * step);
       soundTimersRef.current.push(timer);
     });
+  }
+
+  function setAutoSkipPref(value) {
+    setAutoSkip(value);
+    try {
+      localStorage.setItem(SKIP_REVEAL_KEY, value ? '1' : '0');
+    } catch {
+      // ignore storage failures
+    }
   }
 
   useEffect(() => () => clearSoundTimers(), []);
@@ -89,6 +121,13 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
   function handleSkipReveal() {
     clearSoundTimers();
     setSkipReveal(true);
+    setAutoSkipPref(true);
+    playSound('click');
+  }
+
+  function toggleAutoSkip() {
+    const next = !autoSkip;
+    setAutoSkipPref(next);
     playSound('click');
   }
 
@@ -96,11 +135,38 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
     try {
       const result = openPack(profile, expansionId, Math.random);
       setProfile(result.profile);
-      setReveal(result.cards);
+      setReveal([result.cards]);
+      setRevealCount(1);
       setRevealKey((k) => k + 1);
-      setSkipReveal(false);
+      setSkipReveal(autoSkip);
       setToast(null);
       playPackSounds(result.cards);
+    } catch (err) {
+      setToast(err.message);
+    }
+  }
+
+  function handleOpenFive() {
+    try {
+      let current = profile;
+      const packs = [];
+      for (let i = 0; i < 5; i += 1) {
+        if (current.coins < PACK_COST) break;
+        const result = openPack(current, expansionId, Math.random);
+        current = result.profile;
+        packs.push(result.cards);
+      }
+      if (packs.length === 0) {
+        setToast(`You need ${PACK_COST} coins to open a pack.`);
+        return;
+      }
+      setProfile(current);
+      setReveal(packs);
+      setRevealCount(packs.length);
+      setRevealKey((k) => k + 1);
+      setSkipReveal(autoSkip);
+      setToast(null);
+      playPackSounds(packs.flat(), false, 110);
     } catch (err) {
       setToast(err.message);
     }
@@ -110,9 +176,10 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
     try {
       const result = claimDailyPack(profile, expansionId, Math.random);
       setProfile(result.profile);
-      setReveal(result.cards);
+      setReveal([result.cards]);
+      setRevealCount(1);
       setRevealKey((k) => k + 1);
-      setSkipReveal(false);
+      setSkipReveal(autoSkip);
       setToast(null);
       playPackSounds(result.cards, true);
     } catch (err) {
@@ -172,6 +239,17 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
           pool. Each pack has 4 bosses from {selectedExpansion.name} + 1 wildcard boss (Rare or
           better) from any expansion.
         </p>
+        <div className="expansion-progress">
+          <div className="expansion-progress__head">
+            <span>{selectedExpansion.name} completion</span>
+            <span>
+              {expansionOwned} / {selectedExpansionCount} bosses discovered · {expansionPct}%
+            </span>
+          </div>
+          <div className="ach-progress__bar">
+            <span style={{ width: `${expansionPct}%` }} />
+          </div>
+        </div>
       </section>
 
       <div className="packs-stats">
@@ -273,7 +351,8 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
         >
           <div className="pack-open__head">
             <span className="pack-open__label">
-              {reveal.length} cards added to your collection
+              {reveal.flat().length} cards added to your collection
+              {revealCount > 1 ? ` · ${revealCount} packs opened` : ''}
             </span>
             {!skipReveal && (
               <button
@@ -285,48 +364,58 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
               </button>
             )}
           </div>
-          <div className="pack-reveal">
-            {reveal.map((result, i) => {
-              const card = getCard(result.id);
-              const rarity = RARITIES[card.rarity];
-              return (
-                <div
-                  className="pack-slot"
-                  key={`${result.id}-${i}`}
-                  style={{
-                    '--rc': rarity.color,
-                    '--rglow': rarity.glow,
-                    '--delay': `${0.3 + i * 0.34}s`,
-                  }}
-                >
-                  <div className={`pack-card pack-card--${card.rarity}`}>
-                    <div className="pack-card__inner">
-                      <div className="pack-card__face pack-card__back" aria-hidden="true">
-                        <div className="pack-back__sigil">
-                          <Emblem name="flame" />
+          {reveal.map((packCards, packIdx) => (
+            <div className="pack-reveal-group" key={packIdx}>
+              {reveal.length > 1 && (
+                <div className="pack-reveal-group__label">
+                  Pack {packIdx + 1} of {reveal.length}
+                </div>
+              )}
+              <div className="pack-reveal">
+                {packCards.map((result, i) => {
+                  const card = getCard(result.id);
+                  const rarity = RARITIES[card.rarity];
+                  const globalIndex = packIdx * PACK_SIZE + i;
+                  return (
+                    <div
+                      className="pack-slot"
+                      key={`${result.id}-${packIdx}-${i}`}
+                      style={{
+                        '--rc': rarity.color,
+                        '--rglow': rarity.glow,
+                        '--delay': `${0.3 + globalIndex * 0.34}s`,
+                      }}
+                    >
+                      <div className={`pack-card pack-card--${card.rarity}`}>
+                        <div className="pack-card__inner">
+                          <div className={`pack-card__face pack-card__back pack-card__back--${profile.cardBack || 'default'}`} aria-hidden="true">
+                            <div className="pack-back__sigil">
+                              <Emblem name="flame" />
+                            </div>
+                            <span>RAIDBOUND</span>
+                          </div>
+                          <div className="pack-card__face pack-card__front">
+                            <HandCard card={card} />
+                            {result.isNew && <span className="pack-new">New!</span>}
+                          </div>
                         </div>
-                        <span>RAIDBOUND</span>
                       </div>
-                      <div className="pack-card__face pack-card__front">
-                        <HandCard card={card} />
-                        {result.isNew && <span className="pack-new">New!</span>}
+                      <div className="pack-caption">
+                        <span className={`pack-rarity pack-rarity--${card.rarity}`}>
+                          {rarity.name}
+                        </span>
+                        {result.isNew ? (
+                          <span className="pack-dup">Added to collection</span>
+                        ) : (
+                          <span className="pack-dup">×{result.copiesAfter} owned</span>
+                        )}
                       </div>
                     </div>
-                  </div>
-                  <div className="pack-caption">
-                    <span className={`pack-rarity pack-rarity--${card.rarity}`}>
-                      {rarity.name}
-                    </span>
-                    {result.isNew ? (
-                      <span className="pack-dup">Added to collection</span>
-                    ) : (
-                      <span className="pack-dup">×{result.copiesAfter} owned</span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
 
           <div className="pack-actions">
             <button
@@ -336,6 +425,14 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
               disabled={!canAfford}
             >
               <CoinIcon size={15} /> Open Another — {PACK_COST} coins
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={handleOpenFive}
+              disabled={!canAffordFive}
+            >
+              <CoinIcon size={14} /> Open 5 Packs — {PACK_COST * 5} coins
             </button>
             <button type="button" className="btn" onClick={() => setReveal(null)}>
               Done
@@ -363,13 +460,33 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
           </div>
 
           <div className="pack-zone__controls">
+            <div className="pack-zone__buttons">
+              <button
+                type="button"
+                className="btn btn--primary btn--big"
+                onClick={handleOpen}
+                disabled={!canAfford}
+              >
+                <CoinIcon size={15} /> Open Pack — {PACK_COST} coins
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={handleOpenFive}
+                disabled={!canAffordFive}
+                title="Open 5 packs at once (25 cards)"
+              >
+                <CoinIcon size={13} /> Open 5 Packs — {PACK_COST * 5} coins
+              </button>
+            </div>
             <button
               type="button"
-              className="btn btn--primary btn--big"
-              onClick={handleOpen}
-              disabled={!canAfford}
+              className={`btn pack-pref-btn ${autoSkip ? 'btn--active' : ''}`}
+              onClick={toggleAutoSkip}
+              aria-pressed={autoSkip}
+              title="When on, packs open with no flip animation and reveal all cards immediately."
             >
-              <CoinIcon size={15} /> Open Pack — {PACK_COST} coins
+              {autoSkip ? '⏭ Reveal animations: Off' : '⏭ Reveal animations: On'}
             </button>
             {!canAfford ? (
               <p className="pack-note">

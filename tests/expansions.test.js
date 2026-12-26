@@ -54,7 +54,7 @@ test('every expansion has at least 13 bosses and all four rarities', () => {
     sum += total;
   }
   assert.equal(sum, BOSS_LIST.length);
-  assert.equal(BOSS_LIST.length, 1067);
+  assert.equal(BOSS_LIST.length, 1136);
 });
 
 test('expansion pools match the boss data exactly', () => {
@@ -81,7 +81,7 @@ test('boss roster covers all 8 types with valid stats and balanced numbers', () 
     assert.equal(TYPES[TYPES[type].strong].weak, type, `${type} wheel mismatch`);
     assert.equal(TYPES[TYPES[type].weak].strong, type, `${type} wheel mismatch`);
   }
-  assert.equal(BOSS_LIST.length, 1067);
+  assert.equal(BOSS_LIST.length, 1136);
   for (const boss of BOSS_LIST) {
     assert.ok(boss.hp >= 90 && boss.hp <= 150, `${boss.id} HP ${boss.hp}`);
     assert.equal(boss.attacks.length, 2, boss.id);

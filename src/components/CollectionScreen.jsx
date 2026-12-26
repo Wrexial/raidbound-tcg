@@ -22,7 +22,8 @@ import { HandCard, SPELL_VISUALS } from './CardView.jsx';
 import { Emblem, TypeIcon, MightIcon, RarityGem, DustIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { SpellIcon } from './SpellIcon.jsx';
-import { EXPANSION_BY_ID, expansionForBoss } from '../data/expansions.js';
+import { EXPANSIONS, EXPANSION_BY_ID, expansionForBoss } from '../data/expansions.js';
+import { KEYWORDS, KEYWORD_IDS, bossKeywords } from '../data/keywords.js';
 import { playSound } from '../audio.js';
 
 const TYPE_INDEX = Object.fromEntries(TYPE_ORDER.map((t, i) => [t, i]));
@@ -42,6 +43,10 @@ const TOTAL_CARDS = BOSS_LIST.length + SPELL_LIST.length + TERRAIN_LIST.length;
 
 export default function CollectionScreen({ profile, setProfile }) {
   const [filter, setFilter] = useState('all');
+  const [expansionFilter, setExpansionFilter] = useState('all');
+  const [keywordFilter, setKeywordFilter] = useState('all');
+  const [rarityFilter, setRarityFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('type');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [toast, setToast] = useState(null);
@@ -75,13 +80,49 @@ export default function CollectionScreen({ profile, setProfile }) {
       (card.text && card.text.toLowerCase().includes(q))
     );
   };
-  const visibleBosses = BOSSES_SORTED.filter(
-    (card) => (filter === 'all' || card.type === filter) && matches(card),
-  );
-  const visibleSpells = SPELLS_SORTED.filter((card) => matches(card));
-  const visibleTerrains = TERRAINS_SORTED.filter(
-    (card) => (filter === 'all' || card.type === filter) && matches(card),
-  );
+  const passesCommon = (card) =>
+    (rarityFilter === 'all' || card.rarity === rarityFilter) &&
+    (keywordFilter === 'all' || bossKeywords(card).includes(keywordFilter));
+  const bossMatches = (card) => {
+    if (filter !== 'all' && card.type !== filter) return false;
+    if (expansionFilter !== 'all' && expansionForBoss(card) !== expansionFilter) return false;
+    if (rarityFilter !== 'all' && card.rarity !== rarityFilter) return false;
+    if (keywordFilter !== 'all' && !bossKeywords(card).includes(keywordFilter)) return false;
+    return matches(card);
+  };
+  const sortedBosses = (() => {
+    const list = BOSSES_SORTED.filter(bossMatches);
+    if (sortBy === 'name') return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    if (sortBy === 'hp') return [...list].sort((a, b) => b.hp - a.hp || a.name.localeCompare(b.name));
+    if (sortBy === 'attack')
+      return [...list].sort(
+        (a, b) =>
+          Math.max(...b.attacks.map((x) => x.damage)) -
+            Math.max(...a.attacks.map((x) => x.damage)) || a.name.localeCompare(b.name),
+      );
+    if (sortBy === 'cost')
+      return [...list].sort(
+        (a, b) =>
+          Math.max(...a.attacks.map((x) => x.cost)) -
+            Math.max(...b.attacks.map((x) => x.cost)) || a.name.localeCompare(b.name),
+      );
+    return list;
+  })();
+  const visibleBosses = sortedBosses;
+  const visibleSpells =
+    keywordFilter === 'all' && expansionFilter === 'all'
+      ? SPELLS_SORTED.filter((card) => passesCommon(card) && matches(card))
+      : [];
+  const visibleTerrains =
+    keywordFilter === 'all'
+      ? TERRAINS_SORTED.filter(
+          (card) =>
+            (filter === 'all' || card.type === filter) &&
+            (expansionFilter === 'all' || card.expansion === expansionFilter) &&
+            (rarityFilter === 'all' || card.rarity === rarityFilter) &&
+            matches(card),
+        )
+      : [];
 
   const previewCard = selectedId && CARDS[selectedId] ? getCard(selectedId) : null;
   const previewOwned = previewCard ? collection[previewCard.id] || 0 : 0;
@@ -211,6 +252,71 @@ export default function CollectionScreen({ profile, setProfile }) {
             />
           </div>
 
+          <div className="collection-toolbar collection-toolbar--filters">
+            <select
+              className="collection-select"
+              value={expansionFilter}
+              onChange={(e) => setExpansionFilter(e.target.value)}
+              aria-label="Filter by expansion"
+            >
+              <option value="all">All expansions</option>
+              {EXPANSIONS.map((exp) => (
+                <option key={exp.id} value={exp.id}>
+                  {exp.name}
+                </option>
+              ))}
+            </select>
+            <select
+              className="collection-select"
+              value={keywordFilter}
+              onChange={(e) => setKeywordFilter(e.target.value)}
+              aria-label="Filter by keyword"
+            >
+              <option value="all">All keywords</option>
+              {KEYWORD_IDS.map((id) => (
+                <option key={id} value={id}>
+                  {KEYWORDS[id].name}
+                </option>
+              ))}
+            </select>
+            <select
+              className="collection-select"
+              value={rarityFilter}
+              onChange={(e) => setRarityFilter(e.target.value)}
+              aria-label="Filter by rarity"
+            >
+              <option value="all">All rarities</option>
+              <option value="common">Common</option>
+              <option value="rare">Rare</option>
+              <option value="epic">Epic</option>
+              <option value="legendary">Legendary</option>
+            </select>
+            <select
+              className="collection-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort bosses"
+            >
+              <option value="type">Sort: Type</option>
+              <option value="name">Sort: Name</option>
+              <option value="hp">Sort: HP (high → low)</option>
+              <option value="attack">Sort: Attack damage</option>
+              <option value="cost">Sort: Attack cost</option>
+            </select>
+            {(expansionFilter !== 'all' || keywordFilter !== 'all' || rarityFilter !== 'all') && (
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  setExpansionFilter('all');
+                  setKeywordFilter('all');
+                  setRarityFilter('all');
+                }}
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
           <div className="collection-toolbar collection-toolbar--sub">
             <span className="collection-dust-note">
               <DustIcon size={12} /> Dust values: Common {DUST_VALUES.common} · Rare{' '}
@@ -264,6 +370,19 @@ export default function CollectionScreen({ profile, setProfile }) {
                       <Portrait id={card.id} className="col-art__portrait" />
                       {owned === 0 && <span className="col-lock">Not owned</span>}
                       <RarityGem rarity={card.rarity} />
+                      {bossKeywords(card).length > 0 && (
+                        <div className="col-keywords">
+                          {bossKeywords(card).map((kw) => (
+                            <span
+                              key={kw}
+                              className={`keyword-chip keyword-chip--${kw}`}
+                              title={KEYWORDS[kw].name}
+                            >
+                              {KEYWORDS[kw].short || KEYWORDS[kw].name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                     <div className="col-body">
                       <div className="col-name">{card.name}</div>

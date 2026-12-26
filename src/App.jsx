@@ -1,52 +1,160 @@
-import { useEffect, useState } from 'react';
-import Game from './components/Game.jsx';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import TopNav from './components/TopNav.jsx';
-import PlayScreen from './components/PlayScreen.jsx';
-import DeckBuilder from './components/DeckBuilder.jsx';
-import PacksScreen from './components/PacksScreen.jsx';
-import CollectionScreen from './components/CollectionScreen.jsx';
-import ArenaScreen from './components/ArenaScreen.jsx';
-import CampaignScreen from './components/CampaignScreen.jsx';
-import RushScreen from './components/RushScreen.jsx';
-import AchievementsScreen from './components/AchievementsScreen.jsx';
 import { RulesModal } from './components/RulesModal.jsx';
+import TutorialModal from './components/TutorialModal.jsx';
 import {
   loadProfile,
   saveProfile,
   recordGameResult,
+  recordMatch,
   recordQuestProgress,
   ensureDaily,
+  getDailyState,
 } from './game/collection.js';
 import { recordArenaBattle, ARENA_MAX_WINS } from './game/arena.js';
 import {
   recordCampaignResult,
   getMissionRewardPreview,
+  getMissionRules,
 } from './game/campaign.js';
 import {
   RUSH_MAX_WAVES,
   advanceRushRun,
   settleRushRun,
 } from './game/rush.js';
-import { CAMPAIGN_CHAPTER_BY_ID } from './data/campaign.js';
+import { recordDailyChallengeResult, isDailyCleared } from './game/daily.js';
+import { getAchievementsState } from './game/achievements.js';
+import { CAMPAIGN_CHAPTERS, CAMPAIGN_CHAPTER_BY_ID } from './data/campaign.js';
 import { getCard } from './data/cards.js';
-import { playSound } from './audio.js';
+import { LEADERS } from './data/leaders.js';
+import { playSound, ensureMusicStarted } from './audio.js';
+
+const Game = lazy(() => import('./components/Game.jsx'));
+const PlayScreen = lazy(() => import('./components/PlayScreen.jsx'));
+const DeckBuilder = lazy(() => import('./components/DeckBuilder.jsx'));
+const PacksScreen = lazy(() => import('./components/PacksScreen.jsx'));
+const CollectionScreen = lazy(() => import('./components/CollectionScreen.jsx'));
+const ArenaScreen = lazy(() => import('./components/ArenaScreen.jsx'));
+const CampaignScreen = lazy(() => import('./components/CampaignScreen.jsx'));
+const RushScreen = lazy(() => import('./components/RushScreen.jsx'));
+const AchievementsScreen = lazy(() => import('./components/AchievementsScreen.jsx'));
+const DailyScreen = lazy(() => import('./components/DailyScreen.jsx'));
+const PassPlayScreen = lazy(() => import('./components/PassPlayScreen.jsx'));
+const PassPlayGame = lazy(() => import('./components/PassPlayGame.jsx'));
+
+const ARENA_KEY = 'raidbound-arena-run-v1';
+const RUSH_KEY = 'raidbound-rush-run-v1';
+const CHAPTER_KEY = 'raidbound-campaign-chapter-v1';
+const TUTORIAL_KEY = 'raidbound-tutorial-v1';
+
+function readStored(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStored(key, value) {
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore storage failures
+  }
+}
+
+function readChapter() {
+  try {
+    const id = localStorage.getItem(CHAPTER_KEY);
+    return id && CAMPAIGN_CHAPTER_BY_ID[id] ? id : 'classic';
+  } catch {
+    return 'classic';
+  }
+}
+
+function hasSeenTutorial() {
+  try {
+    return localStorage.getItem(TUTORIAL_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function pickAiLeader(excludeId) {
+  const pool = LEADERS.filter((l) => l.id !== excludeId);
+  const list = pool.length ? pool : LEADERS;
+  return list[Math.floor(Math.random() * list.length)].id;
+}
+
+const MODE_TABS = [
+  { id: 'campaign', label: 'Campaign' },
+  { id: 'rush', label: 'Boss Rush' },
+  { id: 'arena', label: 'Arena Draft' },
+  { id: 'daily', label: 'Daily Challenge' },
+  { id: 'pass', label: 'Pass & Play' },
+];
 
 export default function App() {
   const [profile, setProfile] = useState(() => loadProfile());
   const [tab, setTab] = useState('play');
+  const [modeTab, setModeTab] = useState('campaign');
   const [builderDeckId, setBuilderDeckId] = useState(null);
   const [match, setMatch] = useState(null);
+  const [passPlay, setPassPlay] = useState(null);
   const [showRules, setShowRules] = useState(false);
-  const [arena, setArena] = useState(null);
-  const [rush, setRush] = useState(null);
-  const [campaignChapterId, setCampaignChapterId] = useState('classic');
+  const [showTutorial, setShowTutorial] = useState(() => !hasSeenTutorial());
+  const [arena, setArena] = useState(() => readStored(ARENA_KEY));
+  const [rush, setRush] = useState(() => readStored(RUSH_KEY));
+  const [campaignChapterId, setCampaignChapterId] = useState(readChapter);
 
   useEffect(() => {
     saveProfile(profile);
   }, [profile]);
 
+  useEffect(() => {
+    ensureMusicStarted();
+  }, []);
+
+  useEffect(() => {
+    writeStored(ARENA_KEY, arena);
+  }, [arena]);
+
+  useEffect(() => {
+    writeStored(RUSH_KEY, rush);
+  }, [rush]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHAPTER_KEY, campaignChapterId);
+    } catch {
+      // ignore
+    }
+  }, [campaignChapterId]);
+
+  function closeTutorial() {
+    setShowTutorial(false);
+    try {
+      localStorage.setItem(TUTORIAL_KEY, '1');
+    } catch {
+      // ignore
+    }
+  }
+
   function startBattle({ playerDeck, aiDeck }) {
-    setMatch({ playerDeck, aiDeck, mode: 'casual', serial: Date.now() });
+    const playerLeaderId = profile.leaderId || 'ragnaros';
+    setMatch({
+      playerDeck,
+      aiDeck,
+      mode: 'casual',
+      playerLeaderId,
+      aiLeaderId: pickAiLeader(playerLeaderId),
+      aiDifficulty: profile.settings?.aiDifficulty || 'normal',
+      serial: Date.now(),
+    });
   }
 
   function goToDecks(deckId = null) {
@@ -60,66 +168,133 @@ export default function App() {
   }, [tab]);
 
   function startArenaBattle(playerDeck, aiDeck) {
+    const playerLeaderId = profile.leaderId || 'ragnaros';
     setMatch({
       playerDeck,
       aiDeck,
       serial: Date.now(),
       arena: true,
       mode: 'arena',
+      playerLeaderId,
+      aiLeaderId: pickAiLeader(playerLeaderId),
+      aiDifficulty: profile.settings?.aiDifficulty || 'normal',
     });
   }
 
-  function startCampaignBattle(mission, playerDeck) {
-    const preview = getMissionRewardPreview(profile, mission.id);
+  function startCampaignBattle(mission, playerDeck, difficulty = 'normal') {
+    const preview = getMissionRewardPreview(profile, mission.id, difficulty);
     const chapter = CAMPAIGN_CHAPTER_BY_ID[mission.chapterId];
+    const chapterIdx = CAMPAIGN_CHAPTERS.findIndex((c) => c.id === mission.chapterId);
+    let nextMission = null;
+    let nextLabel = null;
+    if (mission.index < chapter.missions.length) {
+      nextMission = chapter.missions[mission.index];
+      nextLabel = 'Next Mission →';
+    } else if (chapterIdx + 1 < CAMPAIGN_CHAPTERS.length) {
+      nextMission = CAMPAIGN_CHAPTERS[chapterIdx + 1].missions[0];
+      nextLabel = 'Next Chapter →';
+    }
     const bits = [];
     if (preview.coins) bits.push(`+${preview.coins} coins`);
     if (preview.dust) bits.push(`+${preview.dust} dust`);
     if (preview.cardId) bits.push(`1× ${getCard(preview.cardId).name}`);
+    const playerLeaderId = profile.leaderId || 'ragnaros';
+    setCampaignChapterId(mission.chapterId);
     setMatch({
       playerDeck,
       aiDeck: mission.enemyDeck,
-      rules: mission.rules,
+      rules: getMissionRules(mission, difficulty),
       mode: 'campaign',
       campaign: mission,
+      campaignDifficulty: difficulty,
+      nextMission,
       serial: Date.now(),
+      playerLeaderId,
+      aiLeaderId: pickAiLeader(playerLeaderId),
+      aiDifficulty: profile.settings?.aiDifficulty || 'normal',
       modeInfo: {
-        label: `Campaign · ${chapter.short} ${mission.index}/4`,
-        winSubtitle: preview.chapterComplete
-          ? `Chapter complete! ${chapter.name} is yours.`
-          : 'Mission complete — the chapter remembers your name.',
+        label: `Campaign · ${chapter.short} ${mission.index}/4${difficulty === 'hard' ? ' · Hard' : ''}`,
+        winSubtitle:
+          preview.chapterComplete && mission.index === chapter.missions.length
+            ? `Chapter complete! ${chapter.name} is yours.`
+            : mission.index === chapter.missions.length
+              ? 'Mission complete — the chapter is ready to close.'
+              : 'Mission complete — the chapter remembers your name.',
         loseSubtitle: 'Mission failed — adjust your deck and try again.',
         rewardNote: preview.firstClear
           ? `First clear rewards: ${bits.join(' · ')}${
               preview.chapterComplete ? ' (chapter bonus included)' : ''
-            }`
+            }${
+              preview.starBonusCoins
+                ? ` · 3★ bonus up to +${preview.starBonusCoins} coins / +${preview.starBonusDust} dust`
+                : ''
+            }${difficulty === 'hard' ? ' · Hard +50% included' : ''}`
           : 'Already cleared — replay for practice (no first-clear reward).',
+        nextLabel: nextMission ? nextLabel : null,
       },
     });
   }
 
   function startRushBattle(payload) {
     const wave = payload.rushWave || 1;
-    const final = wave >= RUSH_MAX_WAVES;
+    const endless = !!payload.rushEndless;
+    const finalNormal = !endless && wave >= RUSH_MAX_WAVES;
+    const hasNext = endless || wave < RUSH_MAX_WAVES;
+    const playerLeaderId = profile.leaderId || 'ragnaros';
     setMatch({
       ...payload,
       mode: 'rush',
       serial: Date.now(),
+      playerLeaderId,
+      aiLeaderId: pickAiLeader(playerLeaderId),
+      aiDifficulty: profile.settings?.aiDifficulty || 'normal',
       modeInfo: {
-        label: `Boss Rush · Wave ${wave}/${RUSH_MAX_WAVES}`,
-        winSubtitle: final
+        label: `Boss Rush · Wave ${wave}/${RUSH_MAX_WAVES}${endless ? ' · Endless' : ''}`,
+        winSubtitle: finalNormal
           ? `Wave ${RUSH_MAX_WAVES} cleared — the gauntlet is complete!`
-          : `Wave ${wave} cleared!`,
+          : endless && wave >= RUSH_MAX_WAVES
+            ? `Wave ${wave} cleared — Endless Mode continues!`
+            : `Wave ${wave} cleared!`,
         loseSubtitle: `The gauntlet ends at wave ${wave}.`,
-        winNote: final
+        winNote: finalNormal
           ? 'Return to Boss Rush to bank your champion payout.'
-          : 'Return to Boss Rush for the next wave.',
+          : 'Return to Boss Rush or jump straight into the next wave.',
         loseNote: 'Return to Boss Rush to collect your payout.',
+        nextLabel: hasNext ? 'Next Wave →' : null,
       },
     });
   }
 
-  function handleArenaResult(winner) {
+  function startDailyBattle(payload) {
+    const challenge = payload.daily;
+    const firstClear = !isDailyCleared(profile);
+    const playerLeaderId = profile.leaderId || 'ragnaros';
+    setMatch({
+      playerDeck: payload.playerDeck,
+      aiDeck: challenge.enemyDeck,
+      rules: challenge.rules,
+      mode: 'daily',
+      daily: challenge,
+      dailyKey: payload.dailyKey,
+      serial: Date.now(),
+      playerLeaderId,
+      aiLeaderId: pickAiLeader(playerLeaderId),
+      aiDifficulty: profile.settings?.aiDifficulty || 'normal',
+      modeInfo: {
+        label: `Daily Challenge · ${challenge.dateKey}`,
+        winSubtitle: firstClear
+          ? `Daily Challenge cleared! ${challenge.name} is done for today.`
+          : 'Daily Challenge replayed — good practice!',
+        loseSubtitle: 'Daily Challenge failed — try again with a different deck.',
+        rewardNote: firstClear
+          ? `First clear rewards: +${challenge.rewardCoins} coins · +${challenge.rewardDust} dust · +${challenge.rewardXp} XP`
+          : 'Already cleared today — replay for practice (no repeat reward).',
+        nextLabel: null,
+      },
+    });
+  }
+
+  function handleArenaResult(winner, meta = {}) {
     if (!arena || arena.finished) return;
     const won = winner === 'player';
     const next = recordArenaBattle(arena, won);
@@ -131,7 +306,9 @@ export default function App() {
           ...prev.stats,
           wins: (prev.stats.wins || 0) + (won ? 1 : 0),
           losses: (prev.stats.losses || 0) + (won ? 0 : 1),
+          bestHit: Math.max(prev.stats.bestHit || 0, meta.maxHit || 0),
         },
+        xp: (prev.xp || 0) + (won ? 35 : 15),
       };
       if (won) updated = recordQuestProgress(updated, 'wins');
       if (next.finished) {
@@ -142,25 +319,44 @@ export default function App() {
             ...updated.stats,
             arenaRuns: (updated.stats.arenaRuns || 0) + 1,
             arenaChampions:
-              (updated.stats.arenaChampions || 0) +
-              (next.wins >= ARENA_MAX_WINS ? 1 : 0),
+              (updated.stats.arenaChampions || 0) + (next.wins >= ARENA_MAX_WINS ? 1 : 0),
           },
         };
       }
+      updated = recordMatch(updated, {
+        mode: 'arena',
+        won,
+        turns: meta.turns || 0,
+        deckName: match?.playerDeck?.name || 'Arena Draft',
+        opponentName: match?.aiDeck?.name || '',
+        maxHit: meta.maxHit || 0,
+      });
       return updated;
     });
-    if (next.finished) {
-      setTimeout(() => playSound('coin'), 700);
-    }
+    if (next.finished) setTimeout(() => playSound('coin'), 700);
   }
 
-  function handleCampaignResult(winner) {
+  function handleCampaignResult(winner, meta = {}) {
     const missionId = match?.campaign?.id;
     if (!missionId) return;
-    setProfile((prev) => recordCampaignResult(prev, missionId, winner).profile);
+    setProfile((prev) => {
+      const res = recordCampaignResult(prev, missionId, winner, new Date(), {
+        difficulty: match?.campaignDifficulty || 'normal',
+        stars: meta.stars,
+        maxHit: meta.maxHit,
+      });
+      return recordMatch(res.profile, {
+        mode: 'campaign',
+        won: winner === 'player',
+        turns: meta.turns || 0,
+        deckName: match?.playerDeck?.name || '',
+        opponentName: match?.campaign?.name || match?.aiDeck?.name || '',
+        maxHit: meta.maxHit || 0,
+      });
+    });
   }
 
-  function handleRushResult(winner) {
+  function handleRushResult(winner, meta = {}) {
     if (!rush || rush.finished) return;
     const won = winner === 'player';
     const next = advanceRushRun(rush, won, Math.random);
@@ -172,31 +368,85 @@ export default function App() {
           ...prev.stats,
           wins: (prev.stats.wins || 0) + (won ? 1 : 0),
           losses: (prev.stats.losses || 0) + (won ? 0 : 1),
+          bestHit: Math.max(prev.stats.bestHit || 0, meta.maxHit || 0),
         },
+        xp: (prev.xp || 0) + (won ? 25 : 10),
       };
       if (won) updated = recordQuestProgress(updated, 'wins');
       if (next.finished) updated = settleRushRun(updated, next).profile;
+      updated = recordMatch(updated, {
+        mode: 'rush',
+        won,
+        turns: meta.turns || 0,
+        deckName: match?.playerDeck?.name || '',
+        opponentName: match?.aiDeck?.name || '',
+        maxHit: meta.maxHit || 0,
+      });
       return updated;
     });
-    if (next.finished) {
-      setTimeout(() => playSound('coin'), 700);
-    }
+    if (next.finished) setTimeout(() => playSound('coin'), 700);
   }
 
-  function handleGameResult(winner) {
+  function handleDailyResult(winner, meta = {}) {
+    setProfile((prev) => {
+      const res = recordDailyChallengeResult(prev, winner, new Date());
+      return recordMatch(res.profile, {
+        mode: 'daily',
+        won: winner === 'player',
+        turns: meta.turns || 0,
+        deckName: match?.playerDeck?.name || '',
+        opponentName: match?.daily?.name || match?.aiDeck?.name || '',
+        maxHit: meta.maxHit || 0,
+      });
+    });
+  }
+
+  function handleGameResult(winner, amount, meta = {}) {
     if (match?.arena || match?.mode === 'arena') {
-      handleArenaResult(winner);
+      handleArenaResult(winner, meta);
       return;
     }
     if (match?.mode === 'campaign') {
-      handleCampaignResult(winner);
+      handleCampaignResult(winner, meta);
       return;
     }
     if (match?.mode === 'rush') {
-      handleRushResult(winner);
+      handleRushResult(winner, meta);
       return;
     }
-    setProfile((prev) => recordGameResult(prev, winner).profile);
+    if (match?.mode === 'daily') {
+      handleDailyResult(winner, meta);
+      return;
+    }
+    setProfile((prev) => {
+      const updated = recordGameResult(prev, winner, new Date(), { maxHit: meta.maxHit }).profile;
+      return recordMatch(updated, {
+        mode: 'casual',
+        won: winner === 'player',
+        turns: meta.turns || 0,
+        deckName: match?.playerDeck?.name || '',
+        opponentName: match?.aiDeck?.name || '',
+        maxHit: meta.maxHit || 0,
+      });
+    });
+  }
+
+  function handleNext() {
+    if (!match) return;
+    if (match.mode === 'campaign' && match.nextMission) {
+      startCampaignBattle(match.nextMission, match.playerDeck, match.campaignDifficulty || 'normal');
+      return;
+    }
+    if (match.mode === 'rush' && rush && !rush.finished && match.rushWave) {
+      startRushBattle({
+        playerDeck: match.playerDeck,
+        aiDeck: rush.opponentDeck,
+        rules: rush.waveRules,
+        mode: 'rush',
+        rushWave: rush.wave,
+        rushEndless: rush.endless,
+      });
+    }
   }
 
   function handleQuestProgress(metric) {
@@ -205,28 +455,65 @@ export default function App() {
 
   if (match) {
     return (
-      <Game
-        key={match.serial}
-        playerDeck={match.playerDeck}
-        aiDeck={match.aiDeck}
-        coins={profile.coins}
-        arenaMode={!!match.arena || match.mode === 'arena'}
-        rules={match.rules || null}
-        mode={match.mode || 'casual'}
-        modeInfo={match.modeInfo || null}
-        onExit={() => setMatch(null)}
-        onResult={handleGameResult}
-        onQuestProgress={handleQuestProgress}
-        onOpenPacks={() => {
-          setMatch(null);
-          setTab('packs');
-        }}
-      />
+      <Suspense fallback={<div className="menu"><p className="page-sub">Loading battle…</p></div>}>
+        <Game
+          key={match.serial}
+          playerDeck={match.playerDeck}
+          aiDeck={match.aiDeck}
+          coins={profile.coins}
+          arenaMode={!!match.arena || match.mode === 'arena'}
+          rules={match.rules || null}
+          mode={match.mode || 'casual'}
+          modeInfo={match.modeInfo || null}
+          playerLeaderId={match.playerLeaderId || null}
+          aiLeaderId={match.aiLeaderId || null}
+          aiDifficulty={match.aiDifficulty || 'normal'}
+          cardBack={profile.cardBack || 'default'}
+          onNext={handleNext}
+          onExit={() => setMatch(null)}
+          onResult={handleGameResult}
+          onQuestProgress={handleQuestProgress}
+          onOpenPacks={() => {
+            setMatch(null);
+            setTab('packs');
+          }}
+        />
+      </Suspense>
     );
   }
 
+  if (passPlay) {
+    return (
+      <Suspense fallback={<div className="menu"><p className="page-sub">Loading Pass &amp; Play…</p></div>}>
+        <PassPlayGame
+          key={passPlay.serial}
+          playerDeck={passPlay.playerDeck}
+          aiDeck={passPlay.aiDeck}
+          playerLeaderId={passPlay.playerLeaderId}
+          aiLeaderId={passPlay.aiLeaderId}
+          playerLabel={passPlay.playerLabel || 'Player 1'}
+          aiLabel={passPlay.aiLabel || 'Player 2'}
+          cardBack={profile.cardBack || 'default'}
+          onExit={() => setPassPlay(null)}
+        />
+      </Suspense>
+    );
+  }
+
+  const dailyState = getDailyState(profile);
+  const achState = getAchievementsState(profile);
+  const badges = {
+    packs:
+      dailyState.packAvailable || dailyState.quests.some((q) => q.complete && !q.claimed),
+    achievements: achState.some((a) => a.complete && !a.claimed),
+    modes: !isDailyCleared(profile),
+  };
+
+  const appClass = `app theme-${profile.theme || 'default'}`;
+  const cardBack = profile.cardBack || 'default';
+
   return (
-    <div className="app">
+    <div className={appClass} data-card-back={cardBack}>
       <TopNav
         tab={tab}
         onTab={(next) => {
@@ -235,76 +522,122 @@ export default function App() {
         }}
         coins={profile.coins}
         dust={profile.dust}
+        badges={badges}
         onRules={() => setShowRules(true)}
       />
 
-      {tab === 'play' && (
-        <PlayScreen
-          profile={profile}
-          onStart={startBattle}
-          onEditDeck={goToDecks}
-          onGoDecks={() => goToDecks(null)}
-        />
-      )}
+      <Suspense fallback={<div className="menu"><p className="page-sub">Loading…</p></div>}>
+        {tab === 'play' && (
+          <PlayScreen
+            profile={profile}
+            setProfile={setProfile}
+            onStart={startBattle}
+            onEditDeck={goToDecks}
+            onGoDecks={() => goToDecks(null)}
+            onTutorial={() => setShowTutorial(true)}
+          />
+        )}
 
-      {tab === 'campaign' && (
-        <CampaignScreen
-          profile={profile}
-          chapterId={campaignChapterId}
-          onSelectChapter={setCampaignChapterId}
-          onStartMission={startCampaignBattle}
-          onGoDecks={() => goToDecks(null)}
-        />
-      )}
+        {tab === 'modes' && (
+          <div className="modes-hub">
+            <nav className="modes-tabs" aria-label="Game modes">
+              {MODE_TABS.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`modes-tab ${modeTab === m.id ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setModeTab(m.id);
+                    playSound('click');
+                  }}
+                >
+                  {m.label}
+                  {m.id === 'daily' && badges.modes && (
+                    <span className="nav__badge" aria-hidden="true" />
+                  )}
+                </button>
+              ))}
+            </nav>
 
-      {tab === 'rush' && (
-        <RushScreen
-          profile={profile}
-          setProfile={setProfile}
-          rush={rush}
-          setRush={setRush}
-          onStartBattle={startRushBattle}
-          onGoDecks={() => goToDecks(null)}
-        />
-      )}
+            {modeTab === 'campaign' && (
+              <CampaignScreen
+                profile={profile}
+                setProfile={setProfile}
+                chapterId={campaignChapterId}
+                onSelectChapter={setCampaignChapterId}
+                onStartMission={startCampaignBattle}
+                onGoDecks={() => goToDecks(null)}
+              />
+            )}
 
-      {tab === 'arena' && (
-        <ArenaScreen
-          profile={profile}
-          setProfile={setProfile}
-          arena={arena}
-          setArena={setArena}
-          onStartBattle={startArenaBattle}
-        />
-      )}
+            {modeTab === 'rush' && (
+              <RushScreen
+                profile={profile}
+                setProfile={setProfile}
+                rush={rush}
+                setRush={setRush}
+                onStartBattle={startRushBattle}
+                onGoDecks={() => goToDecks(null)}
+              />
+            )}
 
-      {tab === 'decks' && (
-        <DeckBuilder
-          profile={profile}
-          setProfile={setProfile}
-          initialDeckId={builderDeckId}
-          onGoPlay={() => setTab('play')}
-        />
-      )}
+            {modeTab === 'arena' && (
+              <ArenaScreen
+                profile={profile}
+                setProfile={setProfile}
+                arena={arena}
+                setArena={setArena}
+                onStartBattle={startArenaBattle}
+              />
+            )}
 
-      {tab === 'collection' && (
-        <CollectionScreen profile={profile} setProfile={setProfile} />
-      )}
+            {modeTab === 'daily' && (
+              <DailyScreen
+                profile={profile}
+                onStartBattle={startDailyBattle}
+                onGoDecks={() => goToDecks(null)}
+              />
+            )}
 
-      {tab === 'packs' && (
-        <PacksScreen
-          profile={profile}
-          setProfile={setProfile}
-          onGoPlay={() => setTab('play')}
-          onGoCollection={() => setTab('collection')}
-        />
-      )}
+            {modeTab === 'pass' && (
+              <PassPlayScreen
+                profile={profile}
+                onStart={(config) => setPassPlay({ ...config, serial: Date.now() })}
+                onGoDecks={() => goToDecks(null)}
+              />
+            )}
+          </div>
+        )}
 
-      {tab === 'achievements' && (
-        <AchievementsScreen profile={profile} setProfile={setProfile} />
-      )}
+        {tab === 'decks' && (
+          <DeckBuilder
+            profile={profile}
+            setProfile={setProfile}
+            initialDeckId={builderDeckId}
+            onGoPlay={() => setTab('play')}
+          />
+        )}
+
+        {tab === 'collection' && (
+          <CollectionScreen profile={profile} setProfile={setProfile} />
+        )}
+
+        {tab === 'packs' && (
+          <PacksScreen
+            profile={profile}
+            setProfile={setProfile}
+            onGoPlay={() => setTab('play')}
+            onGoCollection={() => setTab('collection')}
+          />
+        )}
+
+        {tab === 'achievements' && (
+          <AchievementsScreen profile={profile} setProfile={setProfile} />
+        )}
+      </Suspense>
 
       {showRules && <RulesModal onClose={() => setShowRules(false)} />}
+      {showTutorial && <TutorialModal onClose={closeTutorial} />}
     </div>
   );
 }

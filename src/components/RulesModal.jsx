@@ -141,18 +141,32 @@ export function RulesModal({ onClose }) {
               scratch and chase 3 wins for coin prizes — entry costs 100 coins.
             </li>
             <li>
-              <b>Campaign</b> (Campaign tab) has 12 expansion chapters with four preset encounters
+              <b>Raid Leaders</b> — choose a commander on the Battle screen (also used in every
+              mode). Each has a free, once-per-turn power such as dealing damage, healing, drawing
+              a card, granting Might or removing enemy Might.
+            </li>
+            <li>
+              <b>Campaign</b> (Modes → Campaign) has 12 expansion chapters with four preset encounters
               each. First clears award coins, dust and a Legendary card on chapter completion;
               later missions add battle modifiers like extra enemy HP or attack damage.
             </li>
             <li>
-              <b>Boss Rush</b> (Rush tab) is an eight-wave gauntlet with escalating enemy bonuses.
+              <b>Boss Rush</b> (Modes → Boss Rush) is an eight-wave gauntlet with escalating enemy bonuses.
               Each cleared wave builds your payout — retire early to bank it, or risk it all to
               become Gauntlet Champion.
             </li>
             <li>
+              <b>Daily Challenge</b> (Modes → Daily Challenge) is one seeded encounter per day with
+              a global modifier. First clear pays coins, dust and XP; the seed is shareable.
+            </li>
+            <li>
+              <b>Pass &amp; Play</b> (Modes → Pass &amp; Play) is local hotseat for two players on one
+              device. The screen hides hands and prompts you when to pass it over.
+            </li>
+            <li>
               <b>Achievements</b> (Awards tab) track long-term goals, grant coins, dust and cosmetic
-              titles you can equip next to your name on the Battle screen.
+              titles you can equip next to your name on the Battle screen. The Stats &amp; Save tab
+              shows your level, match history, cosmetics and save backup tools.
             </li>
             <li>
               {BOSS_LIST.length} bosses and {SPELL_LIST.length} spells to collect — every raid

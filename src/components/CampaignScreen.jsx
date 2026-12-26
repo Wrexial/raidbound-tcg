@@ -11,7 +11,12 @@ import {
   isMissionUnlocked,
   getMissionRewardPreview,
   getCampaignTotals,
+  getChapterDifficulty,
+  setChapterDifficulty,
+  getMissionRules,
+  getMissionStars,
 } from '../game/campaign.js';
+import { KEYWORDS, bossKeywords } from '../data/keywords.js';
 import { getValidDecks, deckToBattleDeck } from '../game/collection.js';
 import { ruleChips } from '../game/rules.js';
 import { CoinIcon, DustIcon, Emblem } from './icons.jsx';
@@ -29,6 +34,7 @@ function rewardText(preview) {
 
 export default function CampaignScreen({
   profile,
+  setProfile,
   chapterId,
   onSelectChapter,
   onStartMission,
@@ -52,6 +58,7 @@ export default function CampaignScreen({
   const chapterIndex = CAMPAIGN_CHAPTERS.findIndex((c) => c.id === chapter.id);
   const progress = getCampaignProgress(profile, chapter.id);
   const totals = getCampaignTotals(profile);
+  const difficulty = getChapterDifficulty(profile, chapter.id);
 
   function startMission(mission) {
     if (!selectedDeck) {
@@ -64,7 +71,13 @@ export default function CampaignScreen({
     }
     setError(null);
     playSound('click');
-    onStartMission(mission, deckToBattleDeck(selectedDeck));
+    onStartMission(mission, deckToBattleDeck(selectedDeck), difficulty);
+  }
+
+  function changeDifficulty(value) {
+    if (value === difficulty) return;
+    setProfile((prev) => setChapterDifficulty(prev, chapter.id, value));
+    playSound('click');
   }
 
   return (
@@ -157,6 +170,33 @@ export default function CampaignScreen({
           </div>
         </div>
 
+        <div className="campaign-difficulty">
+          <div className="campaign-difficulty__label">
+            <span>Chapter Difficulty</span>
+            <small>
+              {difficulty === 'hard'
+                ? 'Hard: enemy +10 HP and +5 attack per mission · first-clear coins & dust +50% · 3★ bonus still applies.'
+                : 'Normal: standard enemy modifiers and rewards. Hard adds +10 enemy HP and +5 attack but pays +50% coins & dust.'}
+            </small>
+          </div>
+          <div className="campaign-difficulty__toggle" role="group" aria-label="Chapter difficulty">
+            <button
+              type="button"
+              className={`btn ${difficulty === 'normal' ? 'btn--active' : ''}`}
+              onClick={() => changeDifficulty('normal')}
+            >
+              Normal
+            </button>
+            <button
+              type="button"
+              className={`btn ${difficulty === 'hard' ? 'btn--active' : ''}`}
+              onClick={() => changeDifficulty('hard')}
+            >
+              Hard · +50% rewards
+            </button>
+          </div>
+        </div>
+
         <ModeDeckPicker
           profile={profile}
           deckId={selectedDeck?.id}
@@ -169,9 +209,10 @@ export default function CampaignScreen({
           {chapter.missions.map((mission) => {
             const unlocked = isMissionUnlocked(profile, mission.id);
             const cleared = progress.clearedIds.includes(mission.id);
-            const preview = getMissionRewardPreview(profile, mission.id);
-            const chips = ruleChips(mission.rules);
+            const preview = getMissionRewardPreview(profile, mission.id, difficulty);
+            const chips = ruleChips(getMissionRules(mission, difficulty));
             const enemyTerrain = getCard(mission.enemyDeck.terrain);
+            const stars = getMissionStars(profile, mission.id);
             return (
               <article
                 key={mission.id}
@@ -181,12 +222,23 @@ export default function CampaignScreen({
               >
                 <div className="mission-card__head">
                   <span className="mission-card__number">Mission {mission.index}</span>
-                  <span
-                    className={`mission-card__status ${
-                      cleared ? 'is-cleared' : unlocked ? 'is-open' : 'is-locked'
-                    }`}
-                  >
-                    {cleared ? 'Cleared ✓' : unlocked ? 'Available' : 'Locked'}
+                  <span className="mission-card__badges">
+                    {cleared && (
+                      <span className="mission-stars" title={`Best rating: ${stars} of 3 stars`}>
+                        {[1, 2, 3].map((n) => (
+                          <i key={n} className={n <= stars ? 'is-lit' : ''}>
+                            ★
+                          </i>
+                        ))}
+                      </span>
+                    )}
+                    <span
+                      className={`mission-card__status ${
+                        cleared ? 'is-cleared' : unlocked ? 'is-open' : 'is-locked'
+                      }`}
+                    >
+                      {cleared ? 'Cleared ✓' : unlocked ? 'Available' : 'Locked'}
+                    </span>
                   </span>
                 </div>
                 <h3 className="mission-card__name">{mission.name}</h3>
@@ -213,18 +265,34 @@ export default function CampaignScreen({
                     {mission.enemyDeck.bosses.map((id) => {
                       const card = getCard(id);
                       const t = TYPES[card.type];
+                      const kws = bossKeywords(card);
                       return (
                         <span
                           key={id}
                           className="mission-boss"
                           style={{ '--tc': t.color, '--tc2': t.color2 }}
-                          title={`${card.name} — ${t.name}, ${card.hp} HP`}
+                          title={`${card.name} — ${t.name}, ${card.hp} HP${
+                            kws.length
+                              ? ` · ${kws.map((k) => KEYWORDS[k].name).join(', ')}`
+                              : ''
+                          }`}
                         >
                           <Emblem name={card.emblem} />
                           <Portrait id={id} />
+                          {kws.length > 0 && (
+                            <span className="mission-boss__kw" aria-hidden="true">
+                              {kws.map((k) => (
+                                <i key={k}>{KEYWORDS[k].glyph}</i>
+                              ))}
+                            </span>
+                          )}
                         </span>
                       );
                     })}
+                  </div>
+                  <div className="mission-card__spells">
+                    <span>Spells:</span>{' '}
+                    {mission.enemyDeck.spells.map((id) => getCard(id).name).join(' · ')}
                   </div>
                 </div>
 
@@ -233,9 +301,15 @@ export default function CampaignScreen({
                     {preview.firstClear ? (
                       <>
                         First clear: <b>{rewardText(preview) || 'Practice'}</b>
+                        {preview.starBonusCoins > 0 && (
+                          <span className="mission-star-note">
+                            {' '}
+                            · 3★ bonus +{preview.starBonusCoins}c/+{preview.starBonusDust}d
+                          </span>
+                        )}
                       </>
                     ) : (
-                      'Already cleared — replay for practice'
+                      `Already cleared — replay for practice${stars ? ` · best ${stars}★` : ''}`
                     )}
                   </span>
                   <button

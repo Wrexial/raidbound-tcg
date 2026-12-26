@@ -6,6 +6,7 @@ import { getCard, TYPES } from '../data/cards.js';
 import { getArena } from '../data/arenas.js';
 import { hasKeyword } from '../data/keywords.js';
 import { normalizeRules } from './rules.js';
+import { getLeader, normalizeLeaderId } from '../data/leaders.js';
 
 export const PLAYER = 'player';
 export const AI = 'ai';
@@ -168,10 +169,18 @@ function makePlayerState(deckIds, rng, nextUid) {
     spellPlayed: false,
     retreated: false,
     bloodlust: false,
+    leaderUsed: false,
   };
 }
 
-export function createGame({ playerDeck, aiDeck, rng = Math.random, terrainIds = {}, rules = null }) {
+export function createGame({
+  playerDeck,
+  aiDeck,
+  rng = Math.random,
+  terrainIds = {},
+  rules = null,
+  leaders = null,
+}) {
   let uidCounter = 0;
   const nextUid = () => {
     uidCounter += 1;
@@ -184,6 +193,10 @@ export function createGame({ playerDeck, aiDeck, rng = Math.random, terrainIds =
       ai: terrainIds.ai ? getArena(terrainIds.ai) : null,
     },
     rules: normalizeRules(rules),
+    leaders: {
+      player: leaders?.player ? normalizeLeaderId(leaders.player) : null,
+      ai: leaders?.ai ? normalizeLeaderId(leaders.ai) : null,
+    },
     phase: 'setup',
     turn: 1,
     activePlayer: null,
@@ -211,6 +224,7 @@ function beginTurn(s, side, { first = false } = {}) {
   p.attacked = false;
   p.spellPlayed = false;
   p.retreated = false;
+  p.leaderUsed = false;
 
   if (!first) {
     // Every turn (including the very first turn after setup) draws 1.
@@ -668,6 +682,90 @@ export function playSpell(state, side, handUid, targetUid = null) {
       }
       return s;
     }
+    case 'shieldbreak': {
+      if (targetUid == null) throw new Error("Choose one of your opponent's bosses.");
+      const found = findOwnBoss(foe, targetUid);
+      if (!found) throw new Error("Choose one of your opponent's bosses.");
+      const targetName = getCard(found.boss.cardId).name;
+      addLog(s, `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name} on ${targetName}.`, 'spell');
+      const [instance] = p.hand.splice(idx, 1);
+      p.discard.push({ uid: instance.uid, cardId: instance.cardId });
+      p.spellPlayed = true;
+      if (hasActiveShield(found.boss)) {
+        found.boss.shieldBroken = true;
+        addLog(s, `${targetName}'s Spell Shield shatters!`, 'spell');
+      }
+      dealDamage(s, foeSide, targetUid, card.amount);
+      return s;
+    }
+    case 'execute': {
+      if (targetUid == null) throw new Error("Choose one of your opponent's bosses.");
+      const found = findOwnBoss(foe, targetUid);
+      if (!found) throw new Error("Choose one of your opponent's bosses.");
+      const dmg = found.boss.damage > 0 ? card.bonus || card.amount : card.amount;
+      addLog(
+        s,
+        `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name} on ${getCard(found.boss.cardId).name} for ${dmg} damage.`,
+        'spell',
+      );
+      const [instance] = p.hand.splice(idx, 1);
+      p.discard.push({ uid: instance.uid, cardId: instance.cardId });
+      p.spellPlayed = true;
+      dealDamage(s, foeSide, targetUid, dmg);
+      return s;
+    }
+    case 'overload': {
+      if (targetUid == null) throw new Error("Choose one of your opponent's bosses.");
+      const found = findOwnBoss(foe, targetUid);
+      if (!found) throw new Error("Choose one of your opponent's bosses.");
+      const targetName = getCard(found.boss.cardId).name;
+      addLog(s, `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name} on ${targetName}.`, 'spell');
+      const [instance] = p.hand.splice(idx, 1);
+      p.discard.push({ uid: instance.uid, cardId: instance.cardId });
+      p.spellPlayed = true;
+      if (hasActiveShield(found.boss)) {
+        found.boss.shieldBroken = true;
+        addLog(s, `${targetName}'s Spell Shield absorbs ${card.name}!`, 'spell');
+        return s;
+      }
+      if (found.boss.might > 0) {
+        const removed = Math.min(found.boss.might, card.might || 2);
+        found.boss.might -= removed;
+        addLog(s, `${targetName} loses ${removed} Might.`, 'spell');
+      }
+      dealDamage(s, foeSide, targetUid, card.amount);
+      return s;
+    }
+    case 'mend': {
+      if (targetUid == null) throw new Error('Choose one of your bosses to mend.');
+      const found = findOwnBoss(p, targetUid);
+      if (!found) throw new Error('Choose one of your bosses to mend.');
+      const boss = found.boss;
+      const healed = Math.min(card.amount, boss.damage);
+      boss.damage -= healed;
+      boss.might += card.might || 1;
+      addLog(
+        s,
+        `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name} — ${getCard(boss.cardId).name} heals ${healed} HP and gains ${card.might || 1} Might.`,
+        'spell',
+      );
+      break;
+    }
+    case 'inspire': {
+      if (targetUid == null) throw new Error('Choose one of your bosses.');
+      const found = findOwnBoss(p, targetUid);
+      if (!found) throw new Error('Choose one of your bosses.');
+      const boss = found.boss;
+      const amount = card.amount || 1;
+      boss.might += amount;
+      addLog(
+        s,
+        `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name} — ${getCard(boss.cardId).name} gains ${amount} Might.`,
+        'spell',
+      );
+      drawCards(s, side, card.draw || 1);
+      break;
+    }
     default:
       throw new Error('Unknown spell effect.');
   }
@@ -676,6 +774,109 @@ export function playSpell(state, side, handUid, targetUid = null) {
   p.discard.push({ uid: instance.uid, cardId: instance.cardId });
   p.spellPlayed = true;
   return s;
+}
+
+export function useLeaderPower(state, side) {
+  const s = clone(state);
+  assertActiveTurn(s, side);
+  const p = s.players[side];
+  if (p.leaderUsed) throw new Error('You already used your raid leader power this turn.');
+  const leaderId = s.leaders?.[side];
+  if (!leaderId) throw new Error('No raid leader selected.');
+  const leader = getLeader(leaderId);
+  const power = leader.power;
+  const amount = power.amount || 0;
+  const foeSide = otherSide(side);
+  const foe = s.players[foeSide];
+
+  switch (power.effect) {
+    case 'damage': {
+      if (!foe.active) throw new Error('The opponent has no active boss.');
+      p.leaderUsed = true;
+      addLog(
+        s,
+        `${leader.name} uses ${power.name} on ${getCard(foe.active.cardId).name} for ${amount} damage.`,
+        'leader',
+      );
+      dealDamage(s, foeSide, foe.active.uid, amount);
+      return s;
+    }
+    case 'drain': {
+      if (!foe.active) throw new Error('The opponent has no active boss.');
+      p.leaderUsed = true;
+      addLog(
+        s,
+        `${leader.name} uses ${power.name} on ${getCard(foe.active.cardId).name} for ${amount} damage.`,
+        'leader',
+      );
+      dealDamage(s, foeSide, foe.active.uid, amount);
+      if (p.active && p.active.damage > 0) {
+        const healed = Math.min(amount, p.active.damage);
+        p.active.damage -= healed;
+        addLog(s, `${leader.name} drains ${healed} HP.`, 'heal');
+      }
+      return s;
+    }
+    case 'heal': {
+      if (!p.active) throw new Error('You have no active boss.');
+      if (p.active.damage <= 0) throw new Error('Your active boss is already at full health.');
+      const healed = Math.min(amount, p.active.damage);
+      p.active.damage -= healed;
+      p.leaderUsed = true;
+      addLog(
+        s,
+        `${leader.name} uses ${power.name}: ${getCard(p.active.cardId).name} heals ${healed} HP.`,
+        'leader',
+      );
+      return s;
+    }
+    case 'might': {
+      if (!p.active) throw new Error('You have no active boss.');
+      p.active.might += amount;
+      p.leaderUsed = true;
+      addLog(
+        s,
+        `${leader.name} uses ${power.name}: ${getCard(p.active.cardId).name} gains ${amount} Might.`,
+        'leader',
+      );
+      return s;
+    }
+    case 'intimidate': {
+      if (!foe.active) throw new Error('The opponent has no active boss.');
+      if (foe.active.might <= 0) throw new Error('The enemy active boss has no Might to remove.');
+      const removed = Math.min(amount, foe.active.might);
+      foe.active.might -= removed;
+      p.leaderUsed = true;
+      addLog(
+        s,
+        `${leader.name} uses ${power.name}: ${getCard(foe.active.cardId).name} loses ${removed} Might.`,
+        'leader',
+      );
+      return s;
+    }
+    case 'draw': {
+      if (p.deck.length === 0) throw new Error('Your deck is empty.');
+      p.leaderUsed = true;
+      addLog(s, `${leader.name} uses ${power.name}: draw ${amount} card${amount === 1 ? '' : 's'}.`, 'leader');
+      drawCards(s, side, amount);
+      return s;
+    }
+    case 'sweep': {
+      const targets = [foe.active, ...foe.bench].filter(Boolean).map((b) => b.uid);
+      if (targets.length === 0) throw new Error('The opponent has no bosses in play.');
+      p.leaderUsed = true;
+      addLog(s, `${leader.name} uses ${power.name}!`, 'leader');
+      for (const uid of targets) {
+        if (s.winner) break;
+        if (findOwnBoss(s.players[foeSide], uid)) {
+          dealDamage(s, foeSide, uid, amount);
+        }
+      }
+      return s;
+    }
+    default:
+      throw new Error('Unknown leader power.');
+  }
 }
 
 export function retreat(state, side, benchUid) {
@@ -805,6 +1006,8 @@ export function applyAction(state, action) {
       return playSpell(state, side, action.uid, action.targetUid ?? null);
     case 'retreat':
       return retreat(state, side, action.benchUid);
+    case 'leaderPower':
+      return useLeaderPower(state, side);
     case 'attack':
       return attack(state, side, action.attackIndex);
     case 'endTurn':

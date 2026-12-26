@@ -9,6 +9,7 @@ import {
   ACHIEVEMENT_TITLES,
 } from '../data/achievements.js';
 import { CAMPAIGN_CHAPTERS, CAMPAIGN_MISSION_IDS } from '../data/campaign.js';
+import { levelInfo } from './level.js';
 
 function claimedSet(profile) {
   const claimed = profile?.achievements?.claimed;
@@ -22,6 +23,12 @@ export function metricValue(profile, metric) {
   switch (metric) {
     case 'wins':
       return stats.wins || 0;
+    case 'level':
+      return levelInfo(profile?.xp || 0).level;
+    case 'arenaRuns':
+      return stats.arenaRuns || 0;
+    case 'dailyClears':
+      return stats.dailyClears || 0;
     case 'packsOpened':
       return stats.packsOpened || 0;
     case 'uniqueCards':

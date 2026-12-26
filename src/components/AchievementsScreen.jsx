@@ -8,6 +8,7 @@ import {
 import { getCampaignTotals } from '../game/campaign.js';
 import { CoinIcon, DustIcon } from './icons.jsx';
 import { playSound } from '../audio.js';
+import StatsProfilePanel from './StatsProfilePanel.jsx';
 
 function rewardParts(achievement) {
   const parts = [];
@@ -19,6 +20,7 @@ function rewardParts(achievement) {
 
 export default function AchievementsScreen({ profile, setProfile }) {
   const [toast, setToast] = useState(null);
+  const [section, setSection] = useState('achievements');
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -72,7 +74,7 @@ export default function AchievementsScreen({ profile, setProfile }) {
     <div className="menu awards-screen">
       <header className="page-head">
         <div className="section-label">Awards</div>
-        <h1 className="page-title">Achievements & Titles</h1>
+        <h1 className="page-title">Awards & Profile</h1>
         <p className="page-sub">
           Complete long-term goals across battles, packs, crafting and the special modes. Claim
           coins, Arcane Dust and cosmetic titles to show off on the Battle screen.
@@ -92,6 +94,33 @@ export default function AchievementsScreen({ profile, setProfile }) {
         </div>
       </header>
 
+      <nav className="profile-tabs" aria-label="Awards sections">
+        <button
+          type="button"
+          className={`profile-tab ${section === 'achievements' ? 'is-active' : ''}`}
+          onClick={() => {
+            setSection('achievements');
+            playSound('click');
+          }}
+        >
+          🏆 Achievements
+        </button>
+        <button
+          type="button"
+          className={`profile-tab ${section === 'stats' ? 'is-active' : ''}`}
+          onClick={() => {
+            setSection('stats');
+            playSound('click');
+          }}
+        >
+          📊 Stats, Cosmetics & Save
+        </button>
+      </nav>
+
+      {section === 'stats' ? (
+        <StatsProfilePanel profile={profile} setProfile={setProfile} setToast={setToast} />
+      ) : (
+      <>
       <div className="awards-stats">
         {stats.map((s) => (
           <div className="stat-box" key={s.label}>
@@ -211,6 +240,8 @@ export default function AchievementsScreen({ profile, setProfile }) {
           );
         })}
       </section>
+      </>
+      )}
 
       {toast && (
         <div className="toast" role="status">

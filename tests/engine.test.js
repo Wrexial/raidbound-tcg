@@ -103,7 +103,7 @@ function makeState({
 // ---------------------------------------------------------------------------
 
 test('card database is complete and valid', () => {
-  assert.equal(BOSS_LIST.length, 1067);
+  assert.equal(BOSS_LIST.length, 1136);
   for (const boss of BOSS_LIST) {
     assert.ok(boss.hp >= 90, boss.id);
     assert.equal(boss.attacks.length, 2, boss.id);
@@ -1015,10 +1015,10 @@ test('AI vs simple player finishes for every deck pairing', () => {
 // ---------------------------------------------------------------------------
 
 test('battle arena catalog covers every type with valid definitions', () => {
-  assert.equal(ARENAS.length, 16);
-  assert.equal(new Set(ARENAS.map((a) => a.id)).size, 16);
+  assert.equal(ARENAS.length, 20);
+  assert.equal(new Set(ARENAS.map((a) => a.id)).size, 20);
   for (const type of TYPE_ORDER) {
-    assert.equal(ARENAS.filter((a) => a.type === type).length, 2, type);
+    assert.ok(ARENAS.filter((a) => a.type === type).length >= 2, type);
   }
   for (const arena of ARENAS) {
     assert.ok(arena.name && arena.raid && arena.expansion && arena.text && arena.flavor, arena.id);

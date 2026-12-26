@@ -1,19 +1,17 @@
 import { CoinIcon, DustIcon } from './icons.jsx';
-import SoundToggle from './SoundToggle.jsx';
+import AudioSettings from './AudioSettings.jsx';
 import { playSound } from '../audio.js';
 
 const TABS = [
   { id: 'play', label: 'Battle' },
-  { id: 'campaign', label: 'Campaign' },
-  { id: 'rush', label: 'Rush' },
-  { id: 'arena', label: 'Arena' },
+  { id: 'modes', label: 'Modes' },
   { id: 'decks', label: 'Decks' },
   { id: 'collection', label: 'Collection' },
   { id: 'packs', label: 'Packs' },
   { id: 'achievements', label: 'Awards' },
 ];
 
-export default function TopNav({ tab, onTab, coins, dust, onRules }) {
+export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {} }) {
   function go(id) {
     playSound('click');
     onTab(id);
@@ -36,6 +34,9 @@ export default function TopNav({ tab, onTab, coins, dust, onRules }) {
             aria-current={tab === t.id ? 'page' : undefined}
           >
             {t.label}
+            {badges[t.id] && (
+              <span className="nav__badge" aria-label="Notification" title="Something to claim!" />
+            )}
           </button>
         ))}
       </nav>
@@ -52,7 +53,7 @@ export default function TopNav({ tab, onTab, coins, dust, onRules }) {
             <DustIcon size={14} /> {dust}
           </span>
         )}
-        <SoundToggle />
+        <AudioSettings />
         <button
           type="button"
           className="btn btn--ghost nav__rules"

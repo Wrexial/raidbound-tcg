@@ -1,5 +1,6 @@
 import { TYPES } from '../data/cards.js';
 import { KEYWORDS, bossKeywords, battlecryText, keywordTextList } from '../data/keywords.js';
+import { typeMatchup } from '../game/engine.js';
 import { Emblem, MightIcon, TypeIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { SpellIcon } from './SpellIcon.jsx';
@@ -29,6 +30,12 @@ export const SPELL_VISUALS = {
   drain: { emblem: 'blood', label: 'Shadow' },
   sprint: { emblem: 'arrow', label: 'Rogue' },
   revive: { emblem: 'sun', label: 'Holy' },
+  pyroblast: { emblem: 'flame', label: 'Fire' },
+  shieldbreak: { emblem: 'glaive', label: 'Warrior' },
+  execute: { emblem: 'axe', label: 'Execute' },
+  mend: { emblem: 'leaf', label: 'Nature' },
+  warhorn: { emblem: 'storm', label: 'Shout' },
+  overload: { emblem: 'void', label: 'Elemental' },
 };
 
 function nameClassName(name) {
@@ -46,6 +53,7 @@ export function HandCard({
   playable = false,
   selected = false,
   dimmed = false,
+  matchupCard = null,
   onClick,
   onMouseEnter,
   style,
@@ -139,10 +147,17 @@ export function HandCard({
   const location = card.raid || card.dungeon || '';
   const keywords = bossKeywords(card);
   const keywordInfo = keywordTextList(card);
+  const matchup = typeMatchup(card, matchupCard);
+  const matchupLabel =
+    matchup === 'strong'
+      ? ` Strong vs ${matchupCard.name}: deals ×2 damage.`
+      : matchup === 'weak'
+        ? ` Weak vs ${matchupCard.name}: takes ×2 damage.`
+        : '';
   return (
     <button
       type="button"
-      className={className}
+      className={`${className} ${matchup ? `is-matchup-${matchup}` : ''}`.trim()}
       style={{
         '--tc': type.color,
         '--tc2': type.color2,
@@ -154,7 +169,7 @@ export function HandCard({
       onMouseEnter={onMouseEnter}
       title={`${card.name}, ${card.title} — ${location}. Weak to ${weak.name}.${
         keywordInfo.length ? ` ${keywordInfo.join(' ')}` : ''
-      } "${card.flavor}"`}
+      }${matchupLabel} "${card.flavor}"`}
     >
       <div className="card__head">
         <div className="card__names">
@@ -186,6 +201,18 @@ export function HandCard({
               </span>
             ))}
           </div>
+        )}
+        {matchup && (
+          <span
+            className={`card__matchup card__matchup--${matchup}`}
+            title={
+              matchup === 'strong'
+                ? `Strong vs ${matchupCard.name}: this boss deals ×2 damage to it.`
+                : `Weak vs ${matchupCard.name}: this boss takes ×2 damage from it.`
+            }
+          >
+            {matchup === 'strong' ? '▲ Strong' : '▼ Weak'}
+          </span>
         )}
       </div>
 

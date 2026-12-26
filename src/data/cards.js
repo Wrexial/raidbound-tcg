@@ -4,6 +4,7 @@
 
 import { ARENAS } from './arenas.js';
 import { KEYWORD_IDS } from './keywords.js';
+import { WORLD_BOSSES } from './worldBosses.js';
 
 /**
  * Elemental cycle (each type is strong against the next, weak to the previous):
@@ -3647,8 +3648,12 @@ const BOSSES = [
   { id: "stenvarg", kind: 'boss', rarity: "common", name: "Stenvarg", title: "Shade of Thraegar's Stand", dungeon: "Thraegar's Stand", expansion: "midnight", type: "physical", hp: 110, emblem: "axe", attacks: [{ name: "Rending Slash", cost: 1, damage: 25 }, { name: "Spear Thrust", cost: 2, damage: 55 }], flavor: "Steel sharpens against steel." },
 ];
 
+// Append the open-world bosses from the full catalog so they participate in
+// keyword assignment, packs and collection tracking like every other boss.
+BOSSES.push(...WORLD_BOSSES);
+
 // ---------------------------------------------------------------------------
-// Spells (14)
+// Spells (20)
 // ---------------------------------------------------------------------------
 
 const SPELLS = [
@@ -3818,6 +3823,82 @@ const SPELLS = [
     targeting: null,
     text: 'Return the last boss in your discard pile to your hand.',
     flavor: 'The Light remembers every soul.',
+  },
+  {
+    id: 'pyroblast',
+    kind: 'spell',
+    rarity: 'epic',
+    name: 'Pyroblast',
+    type: 'spell',
+    effect: 'damage',
+    amount: 30,
+    targeting: 'enemy',
+    text: "Deal 30 damage to one of your opponent's bosses. (Ignores type.)",
+    flavor: 'A sun in the palm of a hand.',
+  },
+  {
+    id: 'shieldbreak',
+    kind: 'spell',
+    rarity: 'rare',
+    name: 'Shield Breaker',
+    type: 'spell',
+    effect: 'shieldbreak',
+    amount: 15,
+    targeting: 'enemy',
+    text: "Remove Spell Shield from an enemy boss, then deal 15 damage to it. (Ignores type.)",
+    flavor: 'Every ward has a seam.',
+  },
+  {
+    id: 'execute',
+    kind: 'spell',
+    rarity: 'epic',
+    name: 'Execute',
+    type: 'spell',
+    effect: 'execute',
+    amount: 25,
+    bonus: 40,
+    targeting: 'enemy',
+    text: "Deal 25 damage to an enemy boss, or 40 if it is already damaged. (Ignores type.)",
+    flavor: 'Mercy is a sharp edge.',
+  },
+  {
+    id: 'mend',
+    kind: 'spell',
+    rarity: 'rare',
+    name: 'Mend',
+    type: 'spell',
+    effect: 'mend',
+    amount: 20,
+    might: 1,
+    targeting: 'own',
+    text: 'Heal one of your bosses 20 HP and attach 1 Might to it.',
+    flavor: 'A stitch in time, a spark of power.',
+  },
+  {
+    id: 'warhorn',
+    kind: 'spell',
+    rarity: 'rare',
+    name: 'Warhorn',
+    type: 'spell',
+    effect: 'inspire',
+    amount: 1,
+    draw: 1,
+    targeting: 'own',
+    text: 'Attach 1 Might to one of your bosses and draw 1 card.',
+    flavor: 'Its call carries across the battlefield.',
+  },
+  {
+    id: 'overload',
+    kind: 'spell',
+    rarity: 'rare',
+    name: 'Overload',
+    type: 'spell',
+    effect: 'overload',
+    amount: 10,
+    might: 2,
+    targeting: 'enemy',
+    text: "Deal 10 damage to an enemy boss and remove up to 2 of its Might. (Ignores type.)",
+    flavor: 'Power surges, then shorts.',
   },
 ];
 

@@ -41,7 +41,7 @@ export function rushModifierText(wave) {
 }
 
 export function rushPayout(cleared) {
-  const c = Math.max(0, Math.min(RUSH_MAX_WAVES, Math.floor(cleared || 0)));
+  const c = Math.max(0, Math.floor(cleared || 0));
   const champion = c >= RUSH_MAX_WAVES;
   return {
     cleared: c,
@@ -129,16 +129,19 @@ export function generateRushOpponent(wave = 1, rng = Math.random) {
   };
 }
 
-export function createRushRun(deckId, rng = Math.random) {
+export function createRushRun(deckId, rng = Math.random, options = {}) {
   return {
     deckId,
+    endless: !!options.endless,
     wave: 1,
     cleared: 0,
     finished: false,
     champion: false,
     payout: null,
     opponentDeck: generateRushOpponent(1, rng),
+    nextOpponentDeck: generateRushOpponent(2, rng),
     waveRules: rushWaveRules(1),
+    nextWaveRules: rushWaveRules(2),
   };
 }
 
@@ -157,16 +160,19 @@ export function advanceRushRun(run, won, rng = Math.random) {
   if (!run || run.finished) return run;
   if (!won) return finishRushRun(run);
   const cleared = run.cleared + 1;
-  if (cleared >= RUSH_MAX_WAVES) {
-    return finishRushRun({ ...run, cleared, wave: RUSH_MAX_WAVES });
+  if (cleared >= RUSH_MAX_WAVES && !run.endless) {
+    return finishRushRun({ ...run, cleared, wave: Math.max(run.wave, RUSH_MAX_WAVES) });
   }
   const wave = run.wave + 1;
+  const opponentDeck = run.nextOpponentDeck || generateRushOpponent(wave, rng);
   return {
     ...run,
     cleared,
     wave,
-    opponentDeck: generateRushOpponent(wave, rng),
+    opponentDeck,
+    nextOpponentDeck: generateRushOpponent(wave + 1, rng),
     waveRules: rushWaveRules(wave),
+    nextWaveRules: rushWaveRules(wave + 1),
   };
 }
 
@@ -181,6 +187,7 @@ export function settleRushRun(profile, run) {
       ...profile,
       coins: (profile.coins || 0) + payout.coins,
       dust: (profile.dust || 0) + payout.dust,
+      xp: (profile.xp || 0) + run.cleared * 12 + (run.champion ? 40 : 0),
       stats: {
         ...stats,
         rushRuns: (stats.rushRuns || 0) + 1,

@@ -13,12 +13,24 @@ import {
 import { EXPANSION_BOSS_POOLS } from '../data/expansions.js';
 import { CAMPAIGN_MISSION_IDS, CAMPAIGN_CHAPTER_BY_ID } from '../data/campaign.js';
 import { ACHIEVEMENTS } from '../data/achievements.js';
+import { normalizeLeaderId, DEFAULT_LEADER_ID } from '../data/leaders.js';
+import {
+  normalizeCardBack,
+  normalizeTheme,
+  unlockedCardBacks,
+  unlockedThemes,
+  DEFAULT_CARD_BACK,
+  DEFAULT_THEME,
+} from '../data/cosmetics.js';
+import { normalizeAiDifficulty } from './ai.js';
+import { levelInfo } from './level.js';
 
 export const DECK_BOSSES = 6;
 export const DECK_SPELLS = 5;
 export const DECK_TERRAINS = 1;
 export const MAX_COPIES = 2;
 export const MAX_DECKS = 12;
+export const HISTORY_LIMIT = 25;
 
 export const PACK_SIZE = 5;
 export const PACK_BOSS_SLOTS = 5;
@@ -132,15 +144,81 @@ export function createStarterProfile() {
       rushChampions: 0,
       cardsCrafted: 0,
       cardsDusted: 0,
+      bestHit: 0,
+      dailyClears: 0,
+      dailyStreakBest: 0,
     },
     collection: starterCollection(),
     decks: [deck],
     activeDeckId: deck.id,
     daily: starterDaily(),
-    campaign: { cleared: {}, chapterRewarded: {} },
+    campaign: { cleared: {}, chapterRewarded: {}, difficulty: {}, stars: {} },
     achievements: { claimed: [] },
     activeTitle: '',
+    settings: { aiDifficulty: 'normal' },
+    leaderId: DEFAULT_LEADER_ID,
+    xp: 0,
+    cardBack: DEFAULT_CARD_BACK,
+    theme: DEFAULT_THEME,
+    history: [],
+    dailyChallenge: { clearedDate: '' },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Profile helpers (XP, history, settings, cosmetics)
+// ---------------------------------------------------------------------------
+
+export function addXp(profile, amount) {
+  const gain = Math.max(0, Math.floor(Number.isFinite(amount) ? amount : 0));
+  if (gain <= 0) return profile;
+  return { ...profile, xp: (profile.xp || 0) + gain };
+}
+
+export function recordMatch(profile, entry) {
+  const raw = entry && typeof entry === 'object' ? entry : {};
+  const item = {
+    mode: typeof raw.mode === 'string' ? raw.mode : 'casual',
+    won: !!raw.won,
+    turns: Number.isFinite(raw.turns) ? Math.max(0, Math.floor(raw.turns)) : 0,
+    deckName: typeof raw.deckName === 'string' ? raw.deckName.slice(0, 40) : '',
+    opponentName: typeof raw.opponentName === 'string' ? raw.opponentName.slice(0, 40) : '',
+    maxHit: Number.isFinite(raw.maxHit) ? Math.max(0, Math.floor(raw.maxHit)) : 0,
+    timestamp: typeof raw.timestamp === 'string' ? raw.timestamp : new Date().toISOString(),
+  };
+  return {
+    ...profile,
+    history: [...(profile.history || []), item].slice(-HISTORY_LIMIT),
+    stats: {
+      ...(profile.stats || {}),
+      bestHit: Math.max(profile.stats?.bestHit || 0, item.maxHit),
+    },
+  };
+}
+
+export function setLeader(profile, leaderId) {
+  return { ...profile, leaderId: normalizeLeaderId(leaderId) };
+}
+
+export function setAiDifficulty(profile, difficulty) {
+  return {
+    ...profile,
+    settings: { ...(profile.settings || {}), aiDifficulty: normalizeAiDifficulty(difficulty) },
+  };
+}
+
+export function setCardBack(profile, cardBack) {
+  const level = levelInfo(profile.xp || 0).level;
+  const allowed = unlockedCardBacks(level).map((c) => c.id);
+  if (!allowed.includes(cardBack)) return profile;
+  return { ...profile, cardBack };
+}
+
+export function setTheme(profile, theme) {
+  const level = levelInfo(profile.xp || 0).level;
+  const allowed = unlockedThemes(level).map((t) => t.id);
+  if (!allowed.includes(theme)) return profile;
+  return { ...profile, theme };
 }
 
 // ---------------------------------------------------------------------------
@@ -497,6 +575,7 @@ export function dustExtras(profile, cardId) {
       ...profile,
       dust: (profile.dust || 0) + gained,
       collection: { ...profile.collection, [cardId]: owned - extras },
+      xp: (profile.xp || 0) + extras * 2,
       stats: { ...stats, cardsDusted: (stats.cardsDusted || 0) + extras },
     },
     gained,
@@ -517,6 +596,7 @@ export function dustAllExtras(profile) {
       ...profile,
       dust: (profile.dust || 0) + summary.dust,
       collection,
+      xp: (profile.xp || 0) + summary.copies * 2,
       stats: { ...stats, cardsDusted: (stats.cardsDusted || 0) + summary.copies },
     },
     gained: summary.dust,
@@ -542,6 +622,7 @@ export function craftCard(profile, cardId) {
       ...profile,
       dust: dust - cost,
       collection: { ...profile.collection, [cardId]: owned + 1 },
+      xp: (profile.xp || 0) + 5,
       stats: { ...stats, cardsCrafted: (stats.cardsCrafted || 0) + 1 },
     },
     spent: cost,
@@ -616,6 +697,7 @@ function addPackCards(profile, ids) {
   return {
     profile: {
       ...profile,
+      xp: (profile.xp || 0) + 10,
       collection,
       stats: {
         ...stats,
@@ -690,21 +772,24 @@ export function claimDailyPack(
 // Battle rewards
 // ---------------------------------------------------------------------------
 
-export function recordGameResult(profile, winner, date = new Date()) {
+export function recordGameResult(profile, winner, date = new Date(), meta = {}) {
   const won = winner === 'player';
   const coinsEarned = won ? WIN_REWARD : LOSS_REWARD;
   const withDaily = ensureDaily(profile, date);
   const stats = withDaily.stats || {};
+  const maxHit = Number.isFinite(meta?.maxHit) ? Math.max(0, Math.floor(meta.maxHit)) : 0;
   return {
     profile: {
       ...withDaily,
       coins: withDaily.coins + coinsEarned,
+      xp: (withDaily.xp || 0) + (won ? 60 : 30),
       stats: {
         ...stats,
         wins: (stats.wins || 0) + (won ? 1 : 0),
         losses: (stats.losses || 0) + (won ? 0 : 1),
         packsOpened: stats.packsOpened || 0,
         packsSinceLegendary: stats.packsSinceLegendary || 0,
+        bestHit: Math.max(stats.bestHit || 0, maxHit),
       },
       daily: {
         ...withDaily.daily,
@@ -807,6 +892,44 @@ export function normalizeProfile(raw) {
     rushChampions: statNum(rawStats.rushChampions),
     cardsCrafted: statNum(rawStats.cardsCrafted),
     cardsDusted: statNum(rawStats.cardsDusted),
+    bestHit: statNum(rawStats.bestHit),
+    dailyClears: statNum(rawStats.dailyClears),
+    dailyStreakBest: statNum(rawStats.dailyStreakBest),
+  };
+  const xp = statNum(raw.xp);
+  const level = levelInfo(xp).level;
+  const unlockedBacks = unlockedCardBacks(level).map((c) => c.id);
+  const unlockedThemeIds = unlockedThemes(level).map((t) => t.id);
+  const rawSettings = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
+  const settings = { aiDifficulty: normalizeAiDifficulty(rawSettings.aiDifficulty) };
+  const leaderId = normalizeLeaderId(raw.leaderId);
+  const cardBack = unlockedBacks.includes(normalizeCardBack(raw.cardBack))
+    ? normalizeCardBack(raw.cardBack)
+    : DEFAULT_CARD_BACK;
+  const theme = unlockedThemeIds.includes(normalizeTheme(raw.theme))
+    ? normalizeTheme(raw.theme)
+    : DEFAULT_THEME;
+  const rawHistory = Array.isArray(raw.history) ? raw.history : [];
+  const history = rawHistory
+    .filter((h) => h && typeof h === 'object')
+    .map((h) => ({
+      mode: typeof h.mode === 'string' ? h.mode.slice(0, 20) : 'casual',
+      won: !!h.won,
+      turns: statNum(h.turns),
+      deckName: typeof h.deckName === 'string' ? h.deckName.slice(0, 40) : '',
+      opponentName: typeof h.opponentName === 'string' ? h.opponentName.slice(0, 40) : '',
+      maxHit: statNum(h.maxHit),
+      timestamp:
+        typeof h.timestamp === 'string' && h.timestamp
+          ? h.timestamp
+          : new Date(0).toISOString(),
+    }))
+    .slice(-HISTORY_LIMIT);
+  const dailyChallenge = {
+    clearedDate:
+      raw.dailyChallenge && typeof raw.dailyChallenge.clearedDate === 'string'
+        ? raw.dailyChallenge.clearedDate
+        : '',
   };
 
   const missionIds = new Set(CAMPAIGN_MISSION_IDS);
@@ -822,6 +945,22 @@ export function normalizeProfile(raw) {
   if (rawCampaign.chapterRewarded && typeof rawCampaign.chapterRewarded === 'object') {
     for (const [id, done] of Object.entries(rawCampaign.chapterRewarded)) {
       if (chapterIds.has(id) && done) chapterRewarded[id] = true;
+    }
+  }
+  const difficulty = {};
+  if (rawCampaign.difficulty && typeof rawCampaign.difficulty === 'object') {
+    for (const [id, value] of Object.entries(rawCampaign.difficulty)) {
+      if (chapterIds.has(id) && (value === 'normal' || value === 'hard')) {
+        difficulty[id] = value;
+      }
+    }
+  }
+  const stars = {};
+  if (rawCampaign.stars && typeof rawCampaign.stars === 'object') {
+    for (const [id, value] of Object.entries(rawCampaign.stars)) {
+      if (missionIds.has(id) && Number.isFinite(value) && value >= 1) {
+        stars[id] = Math.min(3, Math.floor(value));
+      }
     }
   }
 
@@ -844,13 +983,20 @@ export function normalizeProfile(raw) {
     coins: Number.isFinite(raw.coins) && raw.coins >= 0 ? Math.floor(raw.coins) : base.coins,
     dust: Number.isFinite(raw.dust) && raw.dust >= 0 ? Math.floor(raw.dust) : 0,
     stats,
+    xp,
+    settings,
+    leaderId,
+    cardBack,
+    theme,
+    history,
     collection: Object.keys(collection).length > 0 ? collection : base.collection,
     decks,
     activeDeckId,
     daily: normalizeDaily(raw.daily, base.daily),
-    campaign: { cleared, chapterRewarded },
+    campaign: { cleared, chapterRewarded, difficulty, stars },
     achievements: { claimed },
     activeTitle: safeTitle,
+    dailyChallenge,
   };
 }
 

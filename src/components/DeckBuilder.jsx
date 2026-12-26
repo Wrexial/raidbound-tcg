@@ -30,6 +30,8 @@ import { Emblem, TypeIcon, MightIcon, RarityGem } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { SpellIcon } from './SpellIcon.jsx';
 import { playSound } from '../audio.js';
+import { EXPANSIONS, expansionForBoss } from '../data/expansions.js';
+import { KEYWORDS, KEYWORD_IDS, bossKeywords } from '../data/keywords.js';
 
 const TYPE_INDEX = Object.fromEntries(TYPE_ORDER.map((t, i) => [t, i]));
 const BOSSES_SORTED = [...BOSS_LIST].sort((a, b) => {
@@ -51,6 +53,10 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
     return profile.activeDeckId || profile.decks[0]?.id || null;
   });
   const [filter, setFilter] = useState('all');
+  const [expansionFilter, setExpansionFilter] = useState('all');
+  const [keywordFilter, setKeywordFilter] = useState('all');
+  const [rarityFilter, setRarityFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('type');
   const [previewId, setPreviewId] = useState(null);
   const [toast, setToast] = useState(null);
   const [modal, setModal] = useState(null);
@@ -88,8 +94,40 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
 
   const previewCardId = previewId && CARDS[previewId] ? previewId : deck.cards[0] || null;
   const previewCard = previewCardId ? getCard(previewCardId) : null;
-  const visibleBosses =
-    filter === 'all' ? BOSSES_SORTED : BOSSES_SORTED.filter((b) => b.type === filter);
+  const filteredBosses = BOSSES_SORTED.filter((b) => {
+    if (filter !== 'all' && b.type !== filter) return false;
+    if (expansionFilter !== 'all' && expansionForBoss(b) !== expansionFilter) return false;
+    if (rarityFilter !== 'all' && b.rarity !== rarityFilter) return false;
+    if (keywordFilter !== 'all' && !bossKeywords(b).includes(keywordFilter)) return false;
+    return true;
+  });
+  const visibleBosses = (() => {
+    const list = filteredBosses;
+    if (sortBy === 'name') return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    if (sortBy === 'hp') return [...list].sort((a, b) => b.hp - a.hp || a.name.localeCompare(b.name));
+    if (sortBy === 'attack')
+      return [...list].sort(
+        (a, b) =>
+          Math.max(...b.attacks.map((x) => x.damage)) -
+            Math.max(...a.attacks.map((x) => x.damage)) || a.name.localeCompare(b.name),
+      );
+    if (sortBy === 'cost')
+      return [...list].sort(
+        (a, b) =>
+          Math.max(...a.attacks.map((x) => x.cost)) -
+            Math.max(...b.attacks.map((x) => x.cost)) || a.name.localeCompare(b.name),
+      );
+    return list;
+  })();
+  const deckCounts = {};
+  for (const id of deck.cards) deckCounts[id] = (deckCounts[id] || 0) + 1;
+  const missingCards = Object.entries(deckCounts)
+    .filter(([id, n]) => (profile.collection[id] || 0) < n)
+    .map(([id, n]) => ({
+      card: getCard(id),
+      need: n,
+      have: profile.collection[id] || 0,
+    }));
   const shareCode = modal === 'share' ? encodeDeckCode(deck.cards) : '';
 
   // -------------------------------------------------------------------------
@@ -367,6 +405,14 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
               <span>{validation.errors[0]}</span>
             )}
           </div>
+          {missingCards.length > 0 && (
+            <p className="builder-needs-list">
+              Needs from your collection:{' '}
+              {missingCards
+                .map((m) => `${m.card.name} (${m.have}/${m.need})`)
+                .join(' · ')}
+            </p>
+          )}
 
           <div className="builder-section-head">
             <h3>Bosses</h3>
@@ -392,6 +438,76 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
             </div>
           </div>
 
+          <div className="collection-toolbar collection-toolbar--filters">
+            <select
+              className="collection-select"
+              value={expansionFilter}
+              onChange={(e) => setExpansionFilter(e.target.value)}
+              aria-label="Filter bosses by expansion"
+            >
+              <option value="all">All expansions</option>
+              {EXPANSIONS.map((exp) => (
+                <option key={exp.id} value={exp.id}>
+                  {exp.name}
+                </option>
+              ))}
+            </select>
+            <select
+              className="collection-select"
+              value={keywordFilter}
+              onChange={(e) => setKeywordFilter(e.target.value)}
+              aria-label="Filter bosses by keyword"
+            >
+              <option value="all">All keywords</option>
+              {KEYWORD_IDS.map((id) => (
+                <option key={id} value={id}>
+                  {KEYWORDS[id].name}
+                </option>
+              ))}
+            </select>
+            <select
+              className="collection-select"
+              value={rarityFilter}
+              onChange={(e) => setRarityFilter(e.target.value)}
+              aria-label="Filter bosses by rarity"
+            >
+              <option value="all">All rarities</option>
+              <option value="common">Common</option>
+              <option value="rare">Rare</option>
+              <option value="epic">Epic</option>
+              <option value="legendary">Legendary</option>
+            </select>
+            <select
+              className="collection-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort bosses"
+            >
+              <option value="type">Sort: Type</option>
+              <option value="name">Sort: Name</option>
+              <option value="hp">Sort: HP (high → low)</option>
+              <option value="attack">Sort: Attack damage</option>
+              <option value="cost">Sort: Attack cost</option>
+            </select>
+            {(expansionFilter !== 'all' || keywordFilter !== 'all' || rarityFilter !== 'all') && (
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  setExpansionFilter('all');
+                  setKeywordFilter('all');
+                  setRarityFilter('all');
+                }}
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+
+          {visibleBosses.length === 0 && (
+            <p className="collection-empty">No bosses match your filters.</p>
+          )}
+
           <div className="collection-grid">
             {visibleBosses.map((card) => {
               const t = TYPES[card.type];
@@ -414,6 +530,19 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
                     {owned === 0 && <span className="col-lock">Not owned</span>}
                     <RarityGem rarity={card.rarity} />
                     {copies > 0 && <span className="col-in-deck">×{copies} in deck</span>}
+                    {bossKeywords(card).length > 0 && (
+                      <div className="col-keywords">
+                        {bossKeywords(card).map((kw) => (
+                          <span
+                            key={kw}
+                            className={`keyword-chip keyword-chip--${kw}`}
+                            title={KEYWORDS[kw].name}
+                          >
+                            {KEYWORDS[kw].short || KEYWORDS[kw].name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div className="col-body">
                     <div className="col-name">{card.name}</div>

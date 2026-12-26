@@ -32,45 +32,63 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 
 - **Simple, readable rules** — draw, channel Might, play bosses, cast one spell, retreat,
   then attack. Attacking ends your turn.
-- **1,067 bosses** — the full WoW catalog through **Midnight** (raids, lairs and dungeons)
-  across **8 types**: Fire, Frost, Nature, Shadow, Arcane, Fel, **Holy** and **Physical**.
-  Strong attacks deal **double damage** on an 8-type wheel. Bosses have a character portrait
-  on cards and board units (SVG emblems remain as a fallback if an image is missing); spell
-  cards use classic WoW ability/item icons.
+- **1,136 bosses** — the full WoW catalog through **Midnight** (raids, lairs and dungeons)
+  **plus 69 open-world bosses** across **8 types**: Fire, Frost, Nature, Shadow, Arcane, Fel,
+  **Holy** and **Physical**. Strong attacks deal **double damage** on an 8-type wheel. Bosses
+  have a character portrait on cards and board units (SVG emblems remain as a fallback for a
+  few world bosses); spell cards use classic WoW ability/item icons.
+- **Raid Leaders** — choose one of 8 commanders with a free once-per-turn power (Ragnaros
+  blasts the enemy active boss, Malfurion heals, Sylvanas drains, Medivh draws, Illidan
+  barrages the enemy board, Garrosh strips Might, and more). The AI uses its own commander
+  power too.
 - **Boss keywords** — **Taunt**, **Spell Shield**, **Battlecry**, **Enrage** and
   **Regenerate** give iconic bosses signature rules. Each is a one-line automatic effect
   shown as a colored badge on cards and board units.
 - **Collection, packs & deck building** — earn coins from battles, open illustrated booster
-  packs with an animated card-flip reveal (or **Skip Reveal** to see all five instantly),
-  collect cards by rarity (Common / Rare / Epic / Legendary), and build your own legal decks
+  packs with an animated card-flip reveal, **Open 5 Packs** at once, or set a remembered
+  **Reveal animations Off** preference. Track expansion completion bars, filter/sort cards by
+  expansion, keyword, rarity, HP, attack damage or attack cost, and build your own legal decks
   in a full deck builder. Progress is saved automatically in `localStorage` — no account
   needed.
 - **5 preset raid decks** (12 cards each: 6 bosses + 5 spells + 1 terrain) are used by the AI opponent.
-- **14 spells** — Healing Potion, Arcane Intellect, Shadow Bolt, Bloodlust, Shadowstep,
+- **20 spells** — Healing Potion, Arcane Intellect, Shadow Bolt, Bloodlust, Shadowstep,
   Prayer of Healing, Frost Nova, Innervate, Rallying Cry, Disarm, Cleave, Drain Life,
-  Sprint, Resurrection.
+  Sprint, Resurrection, **Pyroblast, Shield Breaker, Execute, Mend, Warhorn and Overload**.
 - **12 expansion packs** — choose any expansion from Classic through **Midnight**. Each
   50-coin pack contains 5 boss cards: 4 from your chosen expansion + 1 wildcard boss (Rare or
   better) from any expansion. **Spells and terrain cards are crafted only** and no longer
   appear in packs.
-- **16 collectible Terrain cards** — a third card kind alongside bosses and spells. Every
+- **20 collectible Terrain cards** — a third card kind alongside bosses and spells. Every
   deck has **1 terrain slot**; both decks' terrain cards apply their location modifier to the
-  whole battle. Browse all **1,097 cards** with type filters and search in the Collection tab;
-  extra copies beyond 2 can be dusted for **Arcane Dust** and spent to craft missing cards,
-  spells and terrains.
+  whole battle. Browse all **1,176 cards** with type, expansion, keyword and rarity filters
+  plus sorting and search in the Collection tab; extra copies beyond 2 can be dusted for
+  **Arcane Dust** and spent to craft missing cards, spells and terrains.
 - **Arena Draft mode** — pay 100 coins to draft 6 bosses, 5 spells and 1 terrain from scratch
   (pick 1 of 3 each round), then fight preset raid decks until 3 wins or 2 losses for up to
   400 coins.
+- **Modes hub** — Campaign, Boss Rush, Arena Draft, Daily Challenge and Pass & Play live under
+  one **Modes** tab (cleaner navigation, especially on mobile).
 - **Campaign — 12 chapters, 48 missions** — one chapter per expansion through Midnight with
-  four fixed encounters each. Later missions add enemy battle modifiers (+HP, +attack,
-  starting Might). First clears pay coins and dust; completing a chapter unlocks the next and
-  grants a **Legendary card**.
+  four fixed encounters each. Each chapter has **Normal / Hard** difficulty (Hard adds +10
+  enemy HP and +5 attack per mission and pays +50% coins/dust), enemy boss keywords and spells
+  are shown on mission cards, and wins earn a **1–3★ rating** with a one-time 3★ bonus. First
+  clears pay coins and dust; completing a chapter unlocks the next and grants a **Legendary
+  card**. Victory overlays offer **Next Mission / Next Chapter**.
 - **Boss Rush / Gauntlet** — no entry fee. Fight eight waves of escalating expansion raid
-  decks (+enemy HP and attack each wave). Cleared waves build a coin/dust payout that you can
+  decks (+enemy HP and attack each wave, rarity ramp), preview the next wave, or toggle
+  **Endless Mode** to keep going past wave 8. Cleared waves build a coin/dust payout you can
   bank by retiring or win by surviving; clear all eight for the **Gauntlet Champion** bonus.
-- **Achievements & titles** — 16 long-term goals across battles, packs, collection, crafting,
-  Arena, Campaign and Boss Rush. Claim coin/dust rewards and equip cosmetic titles shown on
-  the Battle screen.
+- **Daily Challenge** — one seeded encounter per day (same enemy deck, terrain and modifier
+  for everyone) with shareable daily seed. First clear pays 150 coins + 20 dust + 60 XP.
+- **Pass & Play** — local two-player hotseat on one device. Each player picks a deck and Raid
+  Leader, the screen hides hands and prompts when to pass, and both sides use the full battle
+  engine (matchup badges, leader powers, keywords, terrain).
+- **Achievements, levels & cosmetics** — 22 long-term goals across battles, packs, collection,
+  crafting, Arena, Campaign, Boss Rush and Daily Challenges. Claim coin/dust rewards and
+  equip cosmetic titles, card backs and menu themes. Earn XP from every activity to level up
+  (level 1–30) and unlock cosmetics.
+- **AI difficulty** — Easy / Normal / Hard selector saved on your profile. Easy skips spells,
+  leader powers and retreats; Hard uses every tool in the AI's arsenal.
 - **Deck share codes** — share any complete deck as a text code (`RB1:…`) and import decks
   from friends in the Decks tab.
 - **Battle Arenas / Terrain** — **16 raid/dungeon location cards** (Molten Core, Icecrown
@@ -83,13 +101,21 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   the setting is remembered.
 - **Daily rewards & quests** — claim a free booster pack every day and complete four daily
   quests (win a battle, cast spells, play bosses, open packs) for bonus coins.
-- **Sound effects with a mute toggle** — synthesized Web Audio SFX for packs, battles,
-  crafting and rewards (no audio files needed), with a sound button in the nav and battle
-  topbar.
-- **105 unit tests** covering the battle engine, boss keywords, battle modifiers, Terrain
-  cards & Battle Arenas, AI, expansion packs, Campaign, Boss Rush, Achievements, the
-  1,067-boss roster and 8-type wheel, expansion mapping, crafting, daily quests, Arena
-  drafting, deck codes, deck validation and save data.
+- **Audio controls** — synthesized Web Audio SFX for packs, battles, crafting and rewards
+  (no audio files needed), plus an **optional ambient music loop**. Mute toggle on the nav and
+  battle topbar; the audio panel has separate SFX and music volume sliders saved per device.
+- **Tutorial & onboarding** — a 7-step interactive Quick Tutorial appears on first visit and
+  can be replayed from the Battle screen.
+- **Stats, history & save backup** — level/XP progress, win rate, best single hit, campaign
+  completion bars, recent match history, cosmetic selection, and **Export / Import Save** JSON
+  backups in Awards → Stats, Cosmetics & Save.
+- **PWA / offline support** — installable web app manifest with icons and a service worker
+  that caches the app shell and assets for offline play after the first visit.
+- **117 unit tests** covering the battle engine, boss keywords, Raid Leaders, battle
+  modifiers, Terrain cards & Battle Arenas, AI difficulties, expansion packs, Campaign,
+  Boss Rush, Daily Challenge, Achievements, XP/levels/cosmetics, the 1,136-boss roster
+  (including world bosses) and 8-type wheel, expansion mapping, crafting, daily quests,
+  Arena drafting, deck codes, deck validation and save data.
 - **AI opponent** that channels Might, builds a bench, uses spells, retreats wounded bosses,
   promotes wisely, and goes for lethal.
 - **Full battle UI** — a centered battlefield with each bench lined up *behind* its active
@@ -97,8 +123,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   attack they already have the Might for. Plus hand cards, live damage previews (including
   ×2 weakness badges), battle log, floating damage numbers, attack lunge / hit shake / flash
   animations, battle modifier chips, targeting highlights, starter choice and promotion
-  prompts. Bench bosses show **▲ Strong / ▼ Weak** badges against the opposing active boss's
-  type so you can plan promotions and retreats at a glance.
+  prompts. Bench bosses **and hand cards** show **▲ Strong / ▼ Weak** badges against the
+  opposing active boss's type so you can plan plays, promotions and retreats at a glance. A
+  collapsible battle log toggle is available on mobile.
 - **Responsive** layout for desktop, tablet and mobile (sticky hand bar on phones).
 - **No backend** — the whole game runs in the browser, and the engine is pure,
   deterministic JavaScript covered by unit tests.
@@ -171,31 +198,31 @@ loses.
 > [`docs/wow-boss-catalog.md`](docs/wow-boss-catalog.md) (machine-readable:
 > [`docs/wow-boss-catalog.json`](docs/wow-boss-catalog.json)) — 1,081 raid / lair / dungeon
 > boss entries plus 70 world bosses from Classic through Midnight. **The catalog is now
-> implemented in-game** as **1,067 boss cards** (the original 156 plus 911 new bosses),
-> **14 spells** and **16 terrain cards**, for **1,097 cards** total. Every boss now has a
-> local portrait image (alternative official art was sourced for the last 28).
+> implemented in-game** as **1,136 boss cards** (the original 156 + 911 raid/dungeon bosses
+> + 69 world bosses), **20 spells** and **20 terrain cards**, for **1,176 cards** total.
+> 1,131 bosses have local portrait art; five world bosses currently use the SVG emblem fallback.
 
-### Bosses (1,067 — 8 types)
+### Bosses (1,136 — 8 types)
 
 | Type | Bosses |
 | --- | ---: |
-| Fire | 86 |
-| Frost | 56 |
-| Nature | 205 |
-| Shadow | 249 |
-| Arcane | 173 |
-| Fel | 65 |
-| **Holy** | 53 |
-| **Physical** | 180 |
+| Fire | 87 |
+| Frost | 57 |
+| Nature | 217 |
+| Shadow | 267 |
+| Arcane | 174 |
+| Fel | 66 |
+| **Holy** | 56 |
+| **Physical** | 212 |
 
 | Expansion | Bosses | Expansion | Bosses |
 | --- | ---: | --- | ---: |
-| Classic | 210 | Legion | 100 |
-| The Burning Crusade | 103 | Battle for Azeroth | 90 |
-| Wrath of the Lich King | 102 | Shadowlands | 68 |
-| Cataclysm | 80 | Dragonflight | 66 |
-| Mists of Pandaria | 64 | The War Within | 58 |
-| Warlords of Draenor | 63 | **Midnight** | 63 |
+| Classic | 210 | Legion | 120 |
+| The Burning Crusade | 103 | Battle for Azeroth | 104 |
+| Wrath of the Lich King | 102 | Shadowlands | 74 |
+| Cataclysm | 80 | Dragonflight | 72 |
+| Mists of Pandaria | 73 | The War Within | 64 |
+| Warlords of Draenor | 67 | **Midnight** | 67 |
 
 Every boss has two attacks with a Might cost (1–3) and base damage (20–85), with HP scaled
 by rarity (Common 100–110, Rare 110–120, Epic 120–130, Legendary 130–140 for the new cards).
@@ -216,7 +243,7 @@ assigned deterministically so every expansion and type has variety.
 | **Enrage** | While damaged, this boss's attacks deal +10 damage (added before weakness doubling). |
 | **Regenerate** | At the start of its owner's turn, heal 10 HP. |
 
-### Spells (14)
+### Spells (20)
 
 | Spell | Rarity | Effect |
 | --- | --- | --- |
@@ -234,8 +261,14 @@ assigned deterministically so every expansion and type has variety.
 | **Drain Life** | Rare | Deal 20 damage to an enemy boss. Restore 20 HP to your active boss (ignores type). |
 | **Sprint** | Rare | Draw 3 cards. |
 | **Resurrection** | Common | Return the last boss in your discard pile to your hand. |
+| **Pyroblast** | Epic | Deal 30 damage to one of your opponent's bosses (ignores type). |
+| **Shield Breaker** | Rare | Remove Spell Shield from an enemy boss, then deal 15 damage to it. |
+| **Execute** | Epic | Deal 25 damage to an enemy boss, or 40 if it is already damaged. |
+| **Mend** | Rare | Heal one of your bosses 20 HP and attach 1 Might to it. |
+| **Warhorn** | Rare | Attach 1 Might to one of your bosses and draw 1 card. |
+| **Overload** | Rare | Deal 10 damage to an enemy boss and remove up to 2 of its Might. |
 
-### Terrain cards — Battle Arenas (16 locations)
+### Terrain cards — Battle Arenas (20 locations)
 
 Terrain is the **third card kind** alongside bosses and spells. Every deck has exactly **1
 terrain slot**, and both decks' terrain cards are active for the whole fight — their
@@ -259,15 +292,24 @@ modifiers apply to **both sides**.
 | Halls of Valor | Holy | At the start of their turn, the active Holy boss heals 10 HP. | Rare |
 | Blackrock Foundry | Physical | Physical bosses' attacks deal +10 damage. | Common |
 | Siege of Orgrimmar | Physical | Physical bosses gain +1 Might when they enter play. | Rare |
+| Blackwing Descent | Fire | Fire bosses' attacks deal +15 damage. | Rare |
+| Eye of Eternity | Frost | At the start of their turn, the active Frost boss gains +2 Might. | Rare |
+| Uldir | Shadow | Shadow bosses gain +2 Might when they enter play. | Epic |
+| Tomb of Sargeras | Fel | Fel bosses' attacks deal +15 damage. | Epic |
 
 - Terrain cards are **crafted only** (no packs). The starter collection includes 2 copies of
-  all 8 Common terrains; the 8 Rare terrains can be crafted with Arcane Dust.
+  all 8 Common terrains; the 8 original Rare terrains, 2 new Rare and 2 Epic terrains can be
+  crafted with Arcane Dust.
 - Both decks' terrains appear as banners at the top of the battlefield ("Your Terrain" /
   "Enemy Terrain"). Effects stack if both terrains match (e.g., two Fire damage terrains give
   +20). The attack-damage bonus is added before weakness doubling (like Bloodlust).
 - A rematch keeps the same two terrain cards; a new battle uses each deck's own terrain.
 
 ### AI raid decks (5)
+
+The AI difficulty selector on the Battle screen (Easy / Normal / Hard) is saved to your
+profile. Easy skips spells, leader powers and retreats; Normal uses the full spell/leader/
+retreat logic; Hard uses every tool at its disposal.
 
 The AI opponent picks one of these five preset decks at random. Each contains one boss of
 every type, so AI matchups stay varied.
@@ -313,7 +355,7 @@ own show a Craft button; cards with extra copies show a Dust button.
 | Legendary | 150 | 600 |
 
 The Collection tab includes a **Dust all extras** shortcut, per-card dust/craft buttons,
-and a searchable, type-filterable grid of all 1,067 bosses and 14 spells with a card preview.
+and a searchable, filterable grid of all 1,136 bosses, 20 spells and 20 terrain cards with a card preview.
 Spells and terrain cards are crafted only (apart from the starter collection), so dusting
 duplicate bosses is the main way to build your spell and terrain collection.
 
@@ -368,15 +410,15 @@ the selection is remembered.
 - Packs are added to your collection automatically when opened; the reveal is just the
   celebration.
 
-### Rarity breakdown (1,097 cards)
+### Rarity breakdown (1,176 cards)
 
 | Rarity | Bosses | Spells | Terrains | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Common | 402 | 7 | 8 | 417 |
-| Rare | 326 | 7 | 8 | 341 |
-| Epic | 219 | 0 | 0 | 219 |
-| Legendary | 120 | 0 | 0 | 120 |
-| **Total** | **1,067** | **14** | **16** | **1,097** |
+| Common | 430 | 7 | 8 | 445 |
+| Rare | 353 | 11 | 10 | 374 |
+| Epic | 230 | 2 | 2 | 234 |
+| Legendary | 123 | 0 | 0 | 123 |
+| **Total** | **1,136** | **20** | **20** | **1,176** |
 
 See [`docs/wow-boss-catalog.md`](docs/wow-boss-catalog.md) for the full boss list with
 proposed types and instance names.
@@ -414,6 +456,13 @@ The **Campaign** tab has **12 chapters** — one per expansion from Classic to M
 
 - Rewards scale up slightly with each chapter, and first clears also progress the daily
   "Win a battle" quest.
+- **Difficulty:** each chapter can be set to **Normal** or **Hard**. Hard adds +10 enemy HP
+  and +5 enemy attack to every mission in that chapter and increases first-clear coins, dust
+  and chapter rewards by **+50%**.
+- **3★ rating:** a win is rated 1–3 stars based on how many bosses survive (3 bosses = 3★).
+  The first clear with 3★ earns an extra **+60 coins +15 dust** bonus.
+- **Enemy intel:** mission cards list every enemy boss (with keyword indicators), the enemy
+  terrain, all five enemy spells, and the exact difficulty-adjusted modifiers and rewards.
 - Clearing all four missions in a chapter unlocks the next chapter and grants a one-time
   chapter bonus (+200+ coins, +25+ dust and **1 copy of a Legendary boss card** from that
   expansion).
@@ -428,21 +477,58 @@ The **Rush** tab is a no-entry-fee, eight-wave survival gauntlet:
 
 - Pick any battle-ready deck; each wave is a random expansion's raid deck (6 bosses + 5
   spells + 1 terrain).
-- Enemy difficulty escalates every wave: **+5 enemy boss HP per wave** and **+5 enemy
-  attack per two waves** (wave 8: +35 HP, +15 attack).
+- Enemy difficulty escalates every wave: **+5 enemy boss HP per wave**, **+5 enemy attack
+  per two waves** (wave 8: +35 HP, +15 attack), and boss rarity ramps from commons/rares in
+  early waves to epics/legendaries in later waves.
 - Every cleared wave banks **40 coins + 5 dust**. Retire at any time to claim the banked
   payout; losing ends the run but still pays out the waves already cleared.
 - Clearing all **8 waves** also awards the champion bonus: **+150 coins + 25 dust** and
   counts toward the Gauntlet Champion achievement. Your best streak is saved.
+- **Next wave preview** shows the upcoming expansion and modifiers before you commit, and
+  **Endless Mode** lets you keep going past wave 8 with continued scaling and payout.
+- Victory overlays offer a direct **Next Wave** button, and an active run is saved across page
+  refreshes.
 
 ### Achievements & titles
 
-The **Awards** tab tracks 16 achievements, including First Blood, Raid Veteran, Pack Rat,
-Collector, Legend Hunter, Spellbook, World Tour, Arena Champion, Campaign Trail, Chapter
-Master, Gauntlet Champion, Master Crafter and Dust Buster. Progress is derived from your
-save automatically; completed achievements can be claimed once for coins/dust and, for
-some, a cosmetic title. Claimed titles can be equipped from the Awards tab and appear as a
-chip on the Battle screen.
+The **Awards** tab tracks 22 achievements, including First Blood, Raid Veteran, Pack Rat,
+Collector, Legend Hunter, Spellbook, World Tour, Arena Champion, Arena Veteran, Campaign
+Trail, Chapter Master, Raidbound Champion, Gauntlet Champion, Endless Conqueror, Master
+Crafter, Dust Buster, Daily Devotee, Rising Raid Leader and Veteran Commander. Progress is
+derived from your save automatically; completed achievements can be claimed once for
+coins/dust and, for some, a cosmetic title. Claimed titles can be equipped from the Awards
+tab and appear as a chip on the Battle screen.
+
+**Awards → Stats, Cosmetics & Save** adds:
+- Account level/XP progress (earn XP from battles, packs, crafting and modes).
+- Stats: battles, win rate, wins/losses, best single hit, packs opened, Arena
+  championships, Rush best streak and Daily clears.
+- Campaign progress bars for all 12 chapters and a recent match history table.
+- Cosmetic card backs and menu themes unlocked by level (5 card backs, 4 themes).
+- Save Data: **Export Save** downloads a JSON backup; **Import Save** restores and migrates
+  one from a file.
+
+### Daily Challenge
+
+The **Daily Challenge** (Modes → Daily Challenge) is a seeded encounter shared by everyone
+each local day:
+
+- Deterministic enemy deck (6 bosses + 5 spells + 1 terrain) and one rotating modifier
+  (Fortified +15 enemy HP, Frenzied +10 enemy attack, or Overcharged +10 HP / +5 attack /
+  +1 starting Might).
+- First clear pays **150 coins + 20 dust + 60 XP** once per day; replays count as practice.
+- Copy the **Daily Seed** (`YYYY-MM-DD`) to share the challenge with friends.
+
+### Pass & Play
+
+**Modes → Pass & Play** is local two-player hotseat on one device:
+
+- Player 1 uses one of your collected battle-ready decks and your selected Raid Leader;
+  Player 2 picks one of the five preset raid decks and any Raid Leader.
+- After every turn the screen prompts you to pass the device and hides the active hand until
+  the next player confirms they are ready.
+- Both players use the full rules: terrain, keywords, matchup badges, leader powers, spells,
+  retreats, promotions and attack previews.
 
 ### Deck rules
 
@@ -454,13 +540,15 @@ In the **Decks** tab you can:
 
 - Create up to 12 decks (`+ New Deck`), rename them inline, delete them, and mark one as
   your **Active Deck** (used by default on the Battle tab).
-- Browse all 1,067 bosses (filterable by 8 types), 14 spells and 16 terrain cards — unowned
+- Browse all 1,136 bosses (filterable by 8 types, expansion, keyword, rarity and sortable), 20 spells and 20 terrain cards — unowned
   cards are shown greyed out so you can see what to seek in packs or craft in the Collection
   tab.
 - See owned count, how many copies are in the deck, and each boss's attack summary
   (Might cost + damage) right on the tile; hover a card for a full card preview.
 - Add/remove copies with **− / +**; the builder tracks `Bosses x/6` and `Spells x/5` live
-  and explains why a card can't be added (not owned, copy limit, slot full).
+  and explains why a card can't be added (not owned, copy limit, slot full). It also lists any
+  cards the deck needs from your collection, and filters/sorts by expansion, keyword, rarity,
+  name, HP, attack damage and attack cost.
 - Click **Go to Battle** once the deck is complete.
 - Click **Share** on any complete deck to get a code like
   `RB1:fyrakk.helya.cenarius.denathrius.algalon.mannoroth.potion.potion.intellect.shadowbolt.bloodlust`.
@@ -484,8 +572,10 @@ battles.
 ├─ netlify.toml               # Netlify build + SPA redirect config
 ├─ public/
 │  ├─ favicon.svg
-│  ├─ portraits/              # 1,067 boss portrait images (every boss)
-│  └─ spells/                 # 14 spell icon images (<spell-id>.png)
+│  ├─ portraits/              # 1,131 boss portrait images
+│  ├─ spells/                 # 19 spell icon images (emblem fallback for Execute)
+│  ├─ manifest.webmanifest    # PWA manifest + icon-192.png / icon-512.png
+│  └─ sw.js                   # Service worker (offline app shell + asset cache)
 ├─ docs/                      # README screenshots + wow-boss-catalog.md/.json
 ├─ src/
 │  ├─ main.jsx                # React bootstrap
@@ -493,12 +583,15 @@ battles.
 │  ├─ audio.js                # Tiny Web Audio synth for sound effects + mute setting
 │  ├─ styles.css              # Full visual design (fantasy TCG theme, responsive)
 │  ├─ data/
-│  │  ├─ cards.js             # 8-type wheel, 1,067 bosses, 14 spells, lookup helpers
+│  │  ├─ cards.js             # 8-type wheel, 1,136 bosses, 20 spells, 20 terrains, lookup helpers
 │  │  ├─ keywords.js          # Boss keyword definitions, glyphs and Battlecry text
-│  │  ├─ achievements.js      # 16 achievement definitions, rewards and titles
+│  │  ├─ leaders.js           # 8 Raid Leaders + once-per-turn commander powers
+│  │  ├─ worldBosses.js       # 69 generated open-world bosses (from the catalog)
+│  │  ├─ cosmetics.js         # Card backs + menu themes unlocked by level
+│  │  ├─ achievements.js      # 22 achievement definitions, rewards and titles
 │  │  ├─ campaign.js          # 12 expansion chapters, 48 deterministic preset missions
 │  │  ├─ decks.js             # 5 preset decks
-│  │  ├─ arenas.js            # 16 terrain / Battle Arena location cards
+│  │  ├─ arenas.js            # 20 terrain / Battle Arena location cards
 │  │  ├─ expansions.js        # 12 expansions, raid/dungeon maps, expansion pack pools
 │  │  └─ missingPortraits.js  # IDs without local art (currently none; fallback skips 404s)
 │  ├─ game/
@@ -508,16 +601,24 @@ battles.
 │  │  ├─ campaign.js          # Campaign unlocks, reward previews and clear records
 │  │  ├─ rush.js              # Boss Rush waves, scaling, payouts and opponent generator
 │  │  ├─ achievements.js      # Achievement evaluation, claim rewards and title equipping
+│  │  ├─ daily.js             # Seeded Daily Challenge generation + rewards
+│  │  ├─ level.js             # Account XP / level curve helpers
 │  │  ├─ rules.js             # Battle modifier normalization + UI rule lines/chips
 │  │  ├─ speed.js             # AI speed setting + action delay helpers
-│  │  └─ collection.js        # Coins, dust, packs, deck validation, share codes, save data
+│  │  └─ collection.js        # Coins, dust, packs, decks, XP, history, save data
 │  └─ components/
 │     ├─ TopNav.jsx           # Battle / Campaign / Rush / Arena / Decks / Collection / Packs / Awards
 │     ├─ PlayScreen.jsx       # Battle tab: pick a deck, preview it, start a battle
-│     ├─ CampaignScreen.jsx   # Campaign tab: 12 chapters, mission cards, deck picker
-│     ├─ RushScreen.jsx       # Rush tab: gauntlet intro, wave tracker, opponent, payouts
-│     ├─ AchievementsScreen.jsx # Awards tab: progress, claims, equippable titles
-│     ├─ ModeDeckPicker.jsx   # Shared battle-ready deck picker for Campaign & Rush
+│     ├─ CampaignScreen.jsx   # Campaign: 12 chapters, difficulty, stars, mission cards
+│     ├─ RushScreen.jsx       # Boss Rush: gauntlet intro, endless toggle, wave preview
+│     ├─ DailyScreen.jsx      # Daily Challenge: seeded encounter + shareable seed
+│     ├─ PassPlayScreen.jsx   # Pass & Play setup: decks + leaders for two players
+│     ├─ PassPlayGame.jsx     # Local hotseat battle screen with hand-hiding pass overlay
+│     ├─ AchievementsScreen.jsx # Awards hub: achievements + Stats/Cosmetics/Save tabs
+│     ├─ StatsProfilePanel.jsx # Level, stats, campaign bars, history, cosmetics, save I/O
+│     ├─ AudioSettings.jsx    # Mute, SFX/music sliders, ambient music toggle
+│     ├─ TutorialModal.jsx    # 7-step interactive onboarding tutorial
+│     ├─ ModeDeckPicker.jsx   # Shared battle-ready deck picker for special modes
 │     ├─ ArenaScreen.jsx      # Arena tab: draft 6 bosses + 5 spells + 1 terrain, run battles
 │     ├─ ArenaBanner.jsx      # Terrain banner shown at the top of the battlefield
 │     ├─ DeckBuilder.jsx      # Decks tab: edit decks, share/import codes
@@ -536,6 +637,7 @@ battles.
 │  ├─ collection.test.js      # Packs, pity, rarity odds, decks, crafting, dailies, save
 │  ├─ arena.test.js           # Arena drafting/payouts, AI speed, deck share codes
 │  ├─ modes.test.js           # Keywords, battle rules, Campaign, Boss Rush, Achievements, v5 save
+│  ├─ extra.test.js           # Leaders, new spells, world bosses, XP/history/cosmetics, daily, endless
 │  └─ expansions.test.js      # Expansion mapping, pack pools and roster balance
 ```
 
@@ -565,8 +667,10 @@ battles.
   `public/portraits/ragnaros.jpg`, matching the card `id` in `src/data/cards.js`).
   They were pulled from [Warcraft Wiki](https://warcraft.wiki.gg) via its MediaWiki API and
   resized/compressed to ~400 px JPEGs. All character art remains the property of Blizzard
-  Entertainment and is used here for a non-commercial fan project.
-- **Alternative art for the last 28 bosses:** Warcraft Wiki Adventure Guide boss banners
+  Entertainment and is used here for a non-commercial fan project. 64 of the 69 world bosses
+  have local Warcraft Wiki portraits; five (Rukhmar, Aggregation of Horrors, Cragpine,
+  Lu'ashal and Predaxas) currently use the SVG emblem fallback.
+- **Alternative art for the last 28 base-roster bosses:** Warcraft Wiki Adventure Guide boss banners
   (the Seven — four faction-leader banners in a 2×2 grid, Opera Hall: Beautiful Beast,
   Ring of Booty's Freehold arena screenshot, Chopper Redhook, Hadal Darkfathom, Jes Howlis,
   The Nine, and the available Midnight dungeon bosses) plus transparent NPC model renders
@@ -594,9 +698,9 @@ battles.
 npm test
 ```
 
-The suite (105 tests) covers:
+The suite (117 tests) covers:
 
-- card/deck data integrity (1,067 bosses, 14 spells, 16 terrain cards, rarities, 5 AI raid decks)
+- card/deck data integrity (1,136 bosses including 69 world bosses, 20 spells, 20 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
 - opening hands always contain a boss (mulligan), setup and first-turn draw
 - Might attachment limits, bench limits, retreat cost, one-spell-per-turn
@@ -621,7 +725,7 @@ The suite (105 tests) covers:
   all four rarities, correct expansion pools, every boss mapped to an expansion
 - 8-type wheel (strong/weak links form a complete 8-type cycle), 8 types represented, and
   every boss has valid HP (90–150), two attacks, Might cost 1–3 and damage 20–90
-- Terrain / Battle Arenas: 16 terrain cards covering every type, both decks' terrains applied
+- Terrain / Battle Arenas: 20 terrain cards covering every type, both decks' terrains applied
   at `createGame`, and all four modifiers (+10 attack damage by type, +1 Might on enter, +1
   Might at start of turn, 10 HP heal at start of turn) — including weakness stacking and
   no-op cases for non-matching bosses
@@ -647,6 +751,16 @@ The suite (105 tests) covers:
   champion settlement, best-streak tracking and retire/finish helpers
 - Achievements: completion metrics, one-time claims, title unlocks/equipping and rewards
 - save version 5 migration from v4 with campaign/achievement/title sanitization
+- Raid Leaders: 8 leaders / 8 types, every power effect, once-per-turn lock + reset, AI
+  leader usage and leader-powered games
+- AI difficulty: normalization, Easy skipping spells/leader powers, Normal using them
+- new spells: Pyroblast, Shield Breaker, Execute (25/40), Mend, Warhorn, Overload + shield
+  interactions
+- world bosses (69) + new terrains integrated into the catalog with valid stats
+- profile XP/levels, match history trimming, best hit, leader/settings sanitization and
+  level-gated cosmetics
+- Campaign Hard mode rules/rewards, 3★ bonus + star tracking; Rush next-wave preview and
+  Endless Mode past wave 8; Daily Challenge determinism and one-time first-clear rewards
 
 ---
 
@@ -698,12 +812,8 @@ instructions (Netlify offers free `*.netlify.app` HTTPS out of the box).
 
 ## Ideas for future updates
 
-- Raid leaders / hero powers for extra deck identity (and more keyword variety, e.g. summoning)
 - Future raids/dungeons from patches beyond Midnight 12.2.0 (and the Forever expansion)
-- Daily challenge mode with special rules or seeded modifiers
-- Puzzle challenges ("win this turn" boards)
-- Background music and holographic legendary cards
-- Interactive first-time tutorial / onboarding
-- PWA/offline support
-- Local pass-and-play or online multiplayer (Netlify Functions + WebSockets/Firebase)
+- Puzzle challenges ("win this turn" boards) and a weekly Tavern Brawl modifier
+- Online asynchronous or real-time multiplayer (Netlify Functions + database/WebSockets)
+- Holographic legendary cards and more boss-summoning keyword variety
 - GitHub repository link for automatic Netlify deploys on push

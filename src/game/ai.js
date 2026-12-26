@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------------------
 
 import { getCard, TYPES } from '../data/cards.js';
+import { getLeader } from '../data/leaders.js';
 import {
   AI,
   PLAYER,
@@ -15,6 +16,16 @@ import {
   hasActiveShield,
   tauntBlocksSwitch,
 } from './engine.js';
+
+export const AI_DIFFICULTIES = [
+  { id: 'easy', name: 'Easy' },
+  { id: 'normal', name: 'Normal' },
+  { id: 'hard', name: 'Hard' },
+];
+
+export function normalizeAiDifficulty(value) {
+  return AI_DIFFICULTIES.some((d) => d.id === value) ? value : 'normal';
+}
 
 function bestAttackDamage(card) {
   return Math.max(...card.attacks.map((a) => a.damage));
@@ -82,7 +93,8 @@ export function chooseAiPromotion(state, side = AI) {
 // Next action
 // ---------------------------------------------------------------------------
 
-export function nextAiAction(state, side = AI) {
+export function nextAiAction(state, side = AI, difficulty = 'normal') {
+  const diff = normalizeAiDifficulty(difficulty);
   if (state.phase !== 'battle' || state.winner) return null;
 
   if (state.pending) {
@@ -138,6 +150,28 @@ export function nextAiAction(state, side = AI) {
     return { type: 'playBoss', side, uid: pick.c.uid };
   }
 
+  // 3b. Use the raid leader power once per turn (Normal / Hard).
+  if (diff !== 'easy' && !ai.leaderUsed && state.leaders?.[side]) {
+    const leader = getLeader(state.leaders[side]);
+    const effect = leader.power.effect;
+    const amount = leader.power.amount || 0;
+    let useLeader = false;
+    if (effect === 'damage' || effect === 'drain') {
+      useLeader = !!foe.active;
+    } else if (effect === 'sweep') {
+      useLeader = [foe.active, ...foe.bench].filter(Boolean).length > 0;
+    } else if (effect === 'heal') {
+      useLeader = !!(active && active.damage >= Math.min(amount, 10));
+    } else if (effect === 'might') {
+      useLeader = !!(active && activeCard && active.might < maxAttackCost(activeCard));
+    } else if (effect === 'intimidate') {
+      useLeader = !!(foe.active && foe.active.might > 0);
+    } else if (effect === 'draw') {
+      useLeader = ai.deck.length > 0 && ai.hand.length <= 4;
+    }
+    if (useLeader) return { type: 'leaderPower', side };
+  }
+
   const affordable = activeCard.attacks
     .map((atk, index) => ({ ...atk, index }))
     .filter((atk) => atk.cost <= active.might)
@@ -158,8 +192,8 @@ export function nextAiAction(state, side = AI) {
     effectiveHp(healthiestBench) >= 50 &&
     effectiveHp(healthiestBench) > effectiveHp(active) + 20;
 
-  // 4. Cast one spell.
-  if (!ai.spellPlayed && spellCards.length > 0) {
+  // 4. Cast one spell (Normal / Hard).
+  if (diff !== 'easy' && !ai.spellPlayed && spellCards.length > 0) {
     const findSpell = (effect) =>
       spellCards.find((c) => getCard(c.cardId).effect === effect);
 
@@ -175,6 +209,18 @@ export function nextAiAction(state, side = AI) {
       }
     }
 
+    // 4a-2. Mend a damaged boss and attach Might with it.
+    const mend = findSpell('mend');
+    if (mend) {
+      const own = teamBosses(ai)
+        .map((b) => ({ b, card: getCard(b.cardId), dmg: b.damage }))
+        .filter((x) => x.dmg >= 20)
+        .sort((a, b) => b.dmg - a.dmg);
+      if (own.length) {
+        return { type: 'spell', side, uid: mend.uid, targetUid: own[0].b.uid };
+      }
+    }
+
     // 4b. Prayer of Healing when several of our bosses are hurt.
     const prayer = findSpell('healAll');
     if (prayer) {
@@ -185,16 +231,54 @@ export function nextAiAction(state, side = AI) {
       }
     }
 
-    // 4c. Shadow Bolt to finish off the enemy active boss.
-    const bolt = findSpell('damage');
-    if (bolt) {
-      if (foe.active && !hasActiveShield(foe.active) && effectiveHp(foe.active) <= 20) {
+    // 4c. Damage spells (Shadow Bolt / Pyroblast) to finish off an enemy boss.
+    const damageSpells = spellCards
+      .filter((c) => getCard(c.cardId).effect === 'damage')
+      .sort((a, b) => getCard(b.cardId).amount - getCard(a.cardId).amount);
+    for (const bolt of damageSpells) {
+      const amount = getCard(bolt.cardId).amount;
+      if (foe.active && !hasActiveShield(foe.active) && effectiveHp(foe.active) <= amount) {
         return { type: 'spell', side, uid: bolt.uid, targetUid: foe.active.uid };
       }
-      const weakBench = foe.bench.find((b) => !hasActiveShield(b) && effectiveHp(b) <= 20);
+      const weakBench = foe.bench.find(
+        (b) => !hasActiveShield(b) && effectiveHp(b) <= amount,
+      );
       if (!willRetreat && weakBench) {
         return { type: 'spell', side, uid: bolt.uid, targetUid: weakBench.uid };
       }
+    }
+
+    // 4c-1. Execute a damaged enemy boss within its 40-damage range.
+    const execute = findSpell('execute');
+    if (execute) {
+      const ex = getCard(execute.cardId);
+      const range = ex.bonus || 40;
+      const targets = [foe.active, ...foe.bench].filter(Boolean);
+      const hit = targets.find((b) => b.damage > 0 && effectiveHp(b) <= range);
+      if (hit) return { type: 'spell', side, uid: execute.uid, targetUid: hit.uid };
+    }
+
+    // 4c-1b. Shield Breaker on a Spell Shield boss it can finish (or open up).
+    const shieldbreak = findSpell('shieldbreak');
+    if (shieldbreak) {
+      const amount = getCard(shieldbreak.cardId).amount;
+      const shielded = [foe.active, ...foe.bench].filter(Boolean).filter(hasActiveShield);
+      const lethal = shielded.find((b) => effectiveHp(b) <= amount);
+      if (lethal) return { type: 'spell', side, uid: shieldbreak.uid, targetUid: lethal.uid };
+      if (foe.active && hasActiveShield(foe.active) && foe.active.might >= 2) {
+        return { type: 'spell', side, uid: shieldbreak.uid, targetUid: foe.active.uid };
+      }
+    }
+
+    // 4c-1c. Overload a threatened enemy boss or finish with it.
+    const overload = findSpell('overload');
+    if (overload) {
+      const oc = getCard(overload.cardId);
+      const targets = [foe.active, ...foe.bench].filter(Boolean);
+      const best = targets.find(
+        (b) => !hasActiveShield(b) && (effectiveHp(b) <= oc.amount || (b.might > 0 && effectiveHp(b) <= oc.amount + 15)),
+      );
+      if (best) return { type: 'spell', side, uid: overload.uid, targetUid: best.uid };
     }
 
     // 4c-2. Drain Life to finish a boss or patch up our active boss.
@@ -339,6 +423,22 @@ export function nextAiAction(state, side = AI) {
       }
     }
 
+    // 4h-3. Warhorn: attach Might to the active boss and draw a card.
+    const warhorn = findSpell('inspire');
+    if (warhorn) {
+      const amount = getCard(warhorn.cardId).amount || 1;
+      if (active && active.might < maxAttackCost(activeCard)) {
+        return { type: 'spell', side, uid: warhorn.uid, targetUid: active.uid };
+      }
+      const benchNeeding = ai.bench
+        .filter((b) => b.might < maxAttackCost(getCard(b.cardId)))
+        .map((b) => ({ b, card: getCard(b.cardId) }))
+        .sort((a, b) => bestAttackDamage(b.card) - bestAttackDamage(a.card));
+      if (benchNeeding.length) {
+        return { type: 'spell', side, uid: warhorn.uid, targetUid: benchNeeding[0].b.uid };
+      }
+    }
+
     // 4i. Resurrection when we are out of bosses in hand.
     const revive = findSpell('revive');
     if (
@@ -356,8 +456,8 @@ export function nextAiAction(state, side = AI) {
     }
   }
 
-  // 5. Retreat a wounded active boss.
-  if (willRetreat) {
+  // 5. Retreat a wounded active boss (Normal / Hard).
+  if (diff !== 'easy' && willRetreat) {
     return { type: 'retreat', side, benchUid: healthiestBench.uid };
   }
 

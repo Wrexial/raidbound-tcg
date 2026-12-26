@@ -537,7 +537,7 @@ test('achievements track progress, claim rewards once and unlock titles', () => 
 test('save version 5 migrates v4 saves and sanitizes new fields', () => {
   assert.equal(SAVE_VERSION, 5);
   const starter = createStarterProfile();
-  assert.deepEqual(starter.campaign, { cleared: {}, chapterRewarded: {} });
+  assert.deepEqual(starter.campaign, { cleared: {}, chapterRewarded: {}, difficulty: {}, stars: {} });
   assert.deepEqual(starter.achievements, { claimed: [] });
   assert.equal(starter.activeTitle, '');
 
@@ -556,7 +556,7 @@ test('save version 5 migrates v4 saves and sanitizes new fields', () => {
   assert.equal(migrated.stats.wins, 7);
   assert.equal(migrated.stats.packsOpened, 4);
   assert.equal(migrated.stats.rushBest, 0);
-  assert.deepEqual(migrated.campaign, { cleared: {}, chapterRewarded: {} });
+  assert.deepEqual(migrated.campaign, { cleared: {}, chapterRewarded: {}, difficulty: {}, stars: {} });
   assert.deepEqual(migrated.achievements, { claimed: [] });
 
   const repaired = normalizeProfile({
@@ -577,6 +577,8 @@ test('save version 5 migrates v4 saves and sanitizes new fields', () => {
   assert.deepEqual(repaired.campaign, {
     cleared: { 'classic-1': true },
     chapterRewarded: { classic: true },
+    difficulty: {},
+    stars: {},
   });
   assert.deepEqual(repaired.achievements, { claimed: ['first-win'] });
   assert.equal(repaired.activeTitle, '');
@@ -593,5 +595,5 @@ test('save version 5 migrates v4 saves and sanitizes new fields', () => {
 // keep unused data imports referenced for completeness
 test('campaign arena lookup data is intact', () => {
   assert.ok(ARENA_BY_ID['molten-core']);
-  assert.ok(SPELL_IDS.length === 14);
+  assert.ok(SPELL_IDS.length === 20);
 });

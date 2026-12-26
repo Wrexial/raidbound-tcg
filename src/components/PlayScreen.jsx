@@ -11,9 +11,24 @@ import {
 } from '../game/collection.js';
 import { HandCard } from './CardView.jsx';
 import { Emblem, TypeIcon, CoinIcon } from './icons.jsx';
+import { LEADERS } from '../data/leaders.js';
+import { AI_DIFFICULTIES, normalizeAiDifficulty } from '../game/ai.js';
+import { setLeader, setAiDifficulty } from '../game/collection.js';
+import { levelInfo } from '../game/level.js';
+import { playSound } from '../audio.js';
 import { Portrait } from './Portrait.jsx';
 
-export default function PlayScreen({ profile, onStart, onEditDeck, onGoDecks }) {
+export default function PlayScreen({
+  profile,
+  setProfile,
+  onStart,
+  onEditDeck,
+  onGoDecks,
+  onTutorial,
+}) {
+  const level = levelInfo(profile.xp || 0).level;
+  const difficulty = normalizeAiDifficulty(profile.settings?.aiDifficulty);
+  const selectedLeaderId = profile.leaderId || 'ragnaros';
   const [selectedId, setSelectedId] = useState(
     () => profile.activeDeckId || profile.decks[0]?.id || null,
   );
@@ -63,11 +78,81 @@ export default function PlayScreen({ profile, onStart, onEditDeck, onGoDecks }) 
           </span>
           <span className="reward-chip">Loss +{LOSS_REWARD}</span>
           <span className="reward-chip">Pack {PACK_COST} coins</span>
+          <span className="reward-chip">Lv {level}</span>
           {profile.activeTitle && (
             <span className="reward-chip reward-chip--title">🏆 {profile.activeTitle}</span>
           )}
         </div>
       </header>
+
+      <section className="play-config">
+        <div className="play-config__block play-config__block--leader">
+          <div className="play-config__head">
+            <h3>Raid Leader</h3>
+            <span>Once-per-turn commander power</span>
+          </div>
+          <div className="leader-grid">
+            {LEADERS.map((leader) => {
+              const t = TYPES[leader.type];
+              const active = leader.id === selectedLeaderId;
+              return (
+                <button
+                  key={leader.id}
+                  type="button"
+                  className={`leader-option ${active ? 'is-selected' : ''}`}
+                  style={{ '--tc': t.color, '--tc2': t.color2 }}
+                  onClick={() => {
+                    setProfile((prev) => setLeader(prev, leader.id));
+                    playSound('click');
+                  }}
+                  title={`${leader.name}, ${leader.title} — ${leader.power.name}: ${leader.power.text} (once per turn)`}
+                >
+                  <span className="leader-option__top">
+                    <TypeIcon type={leader.type} size={11} />
+                    <b>{leader.name}</b>
+                  </span>
+                  <span className="leader-option__power">{leader.power.name}</span>
+                  <span className="leader-option__text">{leader.power.text}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="play-config__side">
+          <div className="play-config__block">
+            <div className="play-config__head">
+              <h3>AI Difficulty</h3>
+            </div>
+            <div className="difficulty-toggle" role="group" aria-label="AI difficulty">
+              {AI_DIFFICULTIES.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  className={`btn ${difficulty === d.id ? 'btn--active' : ''}`}
+                  onClick={() => {
+                    setProfile((prev) => setAiDifficulty(prev, d.id));
+                    playSound('click');
+                  }}
+                >
+                  {d.name}
+                </button>
+              ))}
+            </div>
+            <p className="play-config__note">
+              {difficulty === 'easy'
+                ? 'Easy: the AI attacks and plays bosses, but skips spells, leader powers and retreats.'
+                : difficulty === 'hard'
+                  ? 'Hard: the AI uses every spell, leader power and retreat in its arsenal.'
+                  : 'Normal: the AI uses spells, leader powers and smart retreats.'}
+            </p>
+          </div>
+          {onTutorial && (
+            <button type="button" className="btn play-tutorial-btn" onClick={onTutorial}>
+              🎓 Quick Tutorial
+            </button>
+          )}
+        </div>
+      </section>
 
       {validDecks.length === 0 ? (
         <section className="empty-panel">

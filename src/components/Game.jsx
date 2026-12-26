@@ -13,6 +13,7 @@ import {
 } from '../game/engine.js';
 import { nextAiAction, chooseAiStarter } from '../game/ai.js';
 import { ruleLines, hasAnyRules } from '../game/rules.js';
+import { getLeader } from '../data/leaders.js';
 import { WIN_REWARD, LOSS_REWARD } from '../game/collection.js';
 import { HandCard } from './CardView.jsx';
 import { BossUnit } from './BossUnit.jsx';
@@ -29,7 +30,8 @@ import {
   aiActionDelay,
 } from '../game/speed.js';
 
-function buildGame(playerDeck, aiDeck, rules = null) {
+function buildGame(playerDeck, aiDeck, options = {}) {
+  const { rules = null, playerLeaderId = null, aiLeaderId = null } = options;
   return createGame({
     playerDeck: deckList(playerDeck),
     aiDeck: deckList(aiDeck),
@@ -38,6 +40,7 @@ function buildGame(playerDeck, aiDeck, rules = null) {
       ai: aiDeck.terrain || null,
     },
     rules,
+    leaders: { player: playerLeaderId, ai: aiLeaderId },
   });
 }
 
@@ -49,25 +52,35 @@ export default function Game({
   rules = null,
   mode: modeProp = null,
   modeInfo = null,
+  playerLeaderId = null,
+  aiLeaderId = null,
+  aiDifficulty = 'normal',
+  cardBack = 'default',
+  onNext = null,
   onExit,
   onResult,
   onQuestProgress,
   onOpenPacks,
 }) {
   const gameMode = modeProp || (arenaMode ? 'arena' : 'casual');
-  const [game, setGame] = useState(() => buildGame(playerDeck, aiDeck, rules));
+  const buildOpts = { rules, playerLeaderId, aiLeaderId };
+  const [game, setGame] = useState(() => buildGame(playerDeck, aiDeck, buildOpts));
   const [mode, setMode] = useState(null);
   const [toast, setToast] = useState(null);
   const [showRules, setShowRules] = useState(false);
   const [reward, setReward] = useState(null);
   const [speed, setSpeed] = useState(() => getStoredSpeed());
+  const [logOpen, setLogOpen] = useState(false);
   const speedOption = SPEED_OPTIONS.find((s) => s.id === speed) || SPEED_OPTIONS[0];
   const reportedRef = useRef(false);
   const logRef = useRef(null);
+  const maxHitRef = useRef(0);
   const sndRef = useRef({ logSeq: game.logSeq || 0, hitSeq: game.hitSeq || 0 });
 
   const player = game.players[PLAYER];
   const ai = game.players[AI];
+  const playerLeader = game.leaders?.player ? getLeader(game.leaders.player) : null;
+  const aiLeader = game.leaders?.ai ? getLeader(game.leaders.ai) : null;
 
   const choosingStarter = game.phase === 'setup' && !player.active;
   const isMyTurn =
@@ -103,6 +116,7 @@ export default function Game({
     const kinds = new Set(newLogs.map((l) => l.kind));
     if (kinds.has('attack')) playSound('attack');
     if (kinds.has('spell')) playSound('spell');
+    if (kinds.has('leader')) playSound('leader');
     if (kinds.has('heal')) setTimeout(() => playSound('heal'), kinds.has('spell') ? 120 : 0);
     if (game.hitSeq > prev.hitSeq && game.lastHit) {
       const delay = kinds.has('attack') ? 70 : 0;
@@ -116,22 +130,29 @@ export default function Game({
     sndRef.current = { logSeq: game.logSeq || 0, hitSeq: game.hitSeq || 0 };
   }, [game]);
 
+  // Keep track of the biggest single hit this battle for stats/history.
+  useEffect(() => {
+    if (game.lastHit && game.lastHit.amount > maxHitRef.current) {
+      maxHitRef.current = game.lastHit.amount;
+    }
+  }, [game.hitSeq, game.lastHit]);
+
   // Keep the battle log scrolled to the newest entry.
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
-  }, [game.log.length]);
+  }, [game.log.length, logOpen]);
 
   // AI picks its starting boss right after the player picks theirs.
   useEffect(() => {
     if (game.phase === 'setup' && player.active && !ai.active) {
-      const uid = chooseAiStarter(game);
+      const uid = chooseAiStarter(game, AI, aiDifficulty);
       if (uid == null) return;
       setGame((g) => {
         if (g.phase !== 'setup' || !g.players[PLAYER].active || g.players[AI].active) return g;
         return applyAction(g, { type: 'chooseStarter', side: AI, uid });
       });
     }
-  }, [game, player.active, ai.active]);
+  }, [game, player.active, ai.active, aiDifficulty]);
 
   // Drive the AI's turn one action at a time.
   useEffect(() => {
@@ -139,7 +160,7 @@ export default function Game({
     if (game.pending && game.pending.player !== AI) return undefined;
     if (!game.pending && game.activePlayer !== AI) return undefined;
 
-    const action = nextAiAction(game);
+    const action = nextAiAction(game, AI, aiDifficulty);
     if (!action) return undefined;
 
     const delay = aiActionDelay(action.type, speed);
@@ -171,7 +192,7 @@ export default function Game({
     }, delay);
 
     return () => clearTimeout(timer);
-  }, [game, speed]);
+  }, [game, speed, aiDifficulty]);
 
   // Report the finished battle exactly once (grants coins in the profile).
   useEffect(() => {
@@ -179,8 +200,16 @@ export default function Game({
     reportedRef.current = true;
     const amount = game.winner === PLAYER ? WIN_REWARD : LOSS_REWARD;
     setReward(gameMode === 'casual' ? amount : null);
-    if (onResult) onResult(game.winner, gameMode === 'casual' ? amount : 0);
-  }, [game.winner, onResult, gameMode]);
+    const survivors =
+      (game.players[PLAYER].active ? 1 : 0) + game.players[PLAYER].bench.length;
+    const meta = {
+      turns: game.turn,
+      stars: game.winner === PLAYER ? (survivors >= 3 ? 3 : survivors >= 2 ? 2 : 1) : 0,
+      maxHit: maxHitRef.current,
+      survivors,
+    };
+    if (onResult) onResult(game.winner, gameMode === 'casual' ? amount : 0, meta);
+  }, [game.winner, game, onResult, gameMode]);
 
   function toggleSpeed() {
     const next = nextSpeed(speed);
@@ -214,8 +243,9 @@ export default function Game({
 
   function restart() {
     reportedRef.current = false;
+    maxHitRef.current = 0;
     setReward(null);
-    setGame(buildGame(playerDeck, aiDeck, rules));
+    setGame(buildGame(playerDeck, aiDeck, buildOpts));
     setMode(null);
     setToast(null);
   }
@@ -476,7 +506,7 @@ export default function Game({
   // -------------------------------------------------------------------------
 
   return (
-    <div className="game">
+    <div className="game" data-card-back={cardBack}>
       <header className="topbar">
         <div className="topbar__brand">
           <span className="topbar__logo">Raidbound</span>
@@ -502,6 +532,15 @@ export default function Game({
             aria-label={`AI speed: ${speedOption.name}`}
           >
             {speedOption.label}
+          </button>
+          <button
+            type="button"
+            className="btn btn--ghost log-toggle"
+            onClick={() => setLogOpen((v) => !v)}
+            aria-expanded={logOpen}
+            title="Show or hide the battle log"
+          >
+            {logOpen ? 'Hide Log' : 'Log'}
           </button>
           <button type="button" className="btn btn--ghost" onClick={() => setShowRules(true)}>
             How to Play
@@ -549,6 +588,14 @@ export default function Game({
               </span>
               <span className="meta-chip">Deck {ai.deck.length}</span>
               <span className="meta-chip">Discard {ai.discard.length}</span>
+              {aiLeader && (
+                <span
+                  className="meta-chip meta-chip--leader"
+                  title={`Enemy raid leader: ${aiLeader.name} — ${aiLeader.power.name}: ${aiLeader.power.text}`}
+                >
+                  Leader · {aiLeader.name}
+                </span>
+              )}
               <span className="meta-chip meta-chip--name">{aiDeck.name}</span>
             </div>
 
@@ -643,8 +690,26 @@ export default function Game({
           </section>
         </main>
 
-        <aside className="log">
-          <div className="log__title">Battle Log</div>
+        {logOpen && (
+          <button
+            type="button"
+            className="log-backdrop"
+            aria-label="Close battle log"
+            onClick={() => setLogOpen(false)}
+          />
+        )}
+        <aside className={`log ${logOpen ? 'log--open' : ''}`}>
+          <div className="log__title">
+            <span>Battle Log</span>
+            <button
+              type="button"
+              className="log__close"
+              onClick={() => setLogOpen(false)}
+              aria-label="Close battle log"
+            >
+              ×
+            </button>
+          </div>
           <div className="log__entries" ref={logRef}>
             {log.map((entry) => (
               <div className={`log-entry log-entry--${entry.kind}`} key={entry.id}>
@@ -659,6 +724,20 @@ export default function Game({
       <footer className="bottom">
         <div className="bottom__inner">
           <div className="action-bar">
+            {playerLeader && (
+              <button
+                type="button"
+                className={`btn action-btn leader-btn ${player.leaderUsed ? 'is-used' : ''}`}
+                onClick={() => {
+                  if (tryRun({ type: 'leaderPower', side: PLAYER })) setMode(null);
+                }}
+                disabled={!isMyTurn || player.leaderUsed}
+                title={`${playerLeader.name} — ${playerLeader.power.name}: ${playerLeader.power.text} (once per turn)`}
+              >
+                ✦ {playerLeader.power.name}
+                {player.leaderUsed ? ' ✓' : ''}
+              </button>
+            )}
             <button
               type="button"
               className={`btn action-btn ${mode?.kind === 'attach' ? 'btn--active' : ''}`}
@@ -712,6 +791,7 @@ export default function Game({
                   card={card}
                   playable={playable}
                   selected={selectedSpellUid === cardInst.uid}
+                  matchupCard={ai.active ? getCard(ai.active.cardId) : null}
                   onClick={() => handleHandClick(cardInst)}
                 />
               );
@@ -773,6 +853,7 @@ export default function Game({
                   <HandCard
                     card={getCard(b.cardId)}
                     playable
+                    matchupCard={ai.active ? getCard(ai.active.cardId) : null}
                     onClick={() => tryRun({ type: 'promote', side: PLAYER, uid: b.uid })}
                   />
                   <div className="promote-option__meta">
@@ -846,8 +927,17 @@ export default function Game({
               ) : gameMode === 'campaign' ? (
                 game.winner === PLAYER ? (
                   <>
-                    <button type="button" className="btn btn--primary" onClick={onExit}>
-                      Continue
+                    {onNext && modeInfo?.nextLabel ? (
+                      <button type="button" className="btn btn--primary" onClick={onNext}>
+                        {modeInfo.nextLabel}
+                      </button>
+                    ) : (
+                      <button type="button" className="btn btn--primary" onClick={onExit}>
+                        Continue
+                      </button>
+                    )}
+                    <button type="button" className="btn" onClick={onExit}>
+                      Back to Campaign
                     </button>
                     {onOpenPacks && (
                       <button type="button" className="btn" onClick={onOpenPacks}>
@@ -867,9 +957,20 @@ export default function Game({
                 )
               ) : gameMode === 'rush' ? (
                 <>
-                  <button type="button" className="btn btn--primary" onClick={onExit}>
-                    Continue
-                  </button>
+                  {game.winner === PLAYER && onNext && modeInfo?.nextLabel ? (
+                    <button type="button" className="btn btn--primary" onClick={onNext}>
+                      {modeInfo.nextLabel}
+                    </button>
+                  ) : (
+                    <button type="button" className="btn btn--primary" onClick={onExit}>
+                      Continue
+                    </button>
+                  )}
+                  {game.winner === PLAYER && onNext && modeInfo?.nextLabel && (
+                    <button type="button" className="btn" onClick={onExit}>
+                      Back to Rush
+                    </button>
+                  )}
                   {onOpenPacks && (
                     <button type="button" className="btn" onClick={onOpenPacks}>
                       Open Packs
