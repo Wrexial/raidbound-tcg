@@ -32,9 +32,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 
 - **Simple, readable rules** — draw, channel Might, play bosses, cast one spell, retreat,
   then attack. Attacking ends your turn.
-- **96 raid bosses** across **6 elemental types** (Fire, Frost, Nature, Shadow, Arcane, Fel —
-  16 per type) — every raid in World of Warcraft history (all 56 instances from Classic
-  through The War Within) is represented, with at least 8 bosses in every expansion.
+- **126 raid bosses** across **6 elemental types** (Fire, Frost, Nature, Shadow, Arcane, Fel —
+  21 per type) — every raid in World of Warcraft history (all 56 instances from Classic
+  through The War Within) is represented, with at least 11 bosses in every expansion.
   with a clean rock-paper-scissors-style type wheel: strong attacks deal **double damage** —
   each with a character portrait on its card and board unit, and spell cards use classic
   WoW ability/item icons (SVG emblems remain as a fallback if an image is missing).
@@ -51,7 +51,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   Legion, BFA, Shadowlands, Dragonflight or The War Within). Each 60-coin pack contains 3
   boss cards: 2 from your chosen expansion + 1 wildcard boss (Rare or better) from any
   expansion. **Spells are crafted only** and no longer appear in packs.
-- **Collection tab with crafting & dusting** — browse all 110 cards with type filters and
+- **Collection tab with crafting & dusting** — browse all 140 cards with type filters and
   search; extra copies beyond 2 can be dusted for **Arcane Dust** and spent to craft the
   cards (and spells) you're missing.
 - **Arena Draft mode** — pay 100 coins to draft 6 bosses and 5 spells from scratch (pick 1 of
@@ -65,8 +65,8 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Sound effects with a mute toggle** — synthesized Web Audio SFX for packs, battles,
   crafting and rewards (no audio files needed), with a sound button in the nav and battle
   topbar.
-- **84 unit tests** covering the battle engine, AI, expansion packs, crafting, daily quests,
-  Arena drafting, deck codes, deck validation and save data.
+- **84 unit tests** covering the battle engine, AI, expansion packs, the 126-boss roster,
+  crafting, daily quests, Arena drafting, deck codes, deck validation and save data.
 - **AI opponent** that channels Might, builds a bench, uses spells, retreats wounded bosses,
   promotes wisely, and goes for lethal.
 - **Full battle UI** — a centered battlefield with each bench lined up *behind* its active
@@ -138,95 +138,95 @@ loses.
 
 ## Cards
 
-### Bosses (96 — 16 per type)
+### Bosses (126 — 21 per type)
 
 | Type | Bosses |
 | --- | --- |
-| **Fire** | Ragnaros, Deathwing, Fyrakk, Nefarian, Onyxia, Baron Geddon, Alysrazor, Sartharion, Blackhand, Halion, Magmaw, Baleroc, Flamebender Ka'graz, Painsmith Raznal, Tindral Sageswift, Sprocketmonger Lockenstock |
-| **Frost** | The Lich King, Kel'Thuzad, Sindragosa, Helya, Sapphiron, Hodir, Anub'arak, Lady Vashj, Toravon the Ice Watcher, Jaina Proudmoore, Queen Azshara, Hagara, Mistress Sassz'ine, Remnant of Ner'zhul, Broodkeeper Diurna, Rasha'nan |
-| **Nature** | G'huun, Raszageth, Queen Ansurek, Cenarius, Hakkar, Al'Akir, Freya, Gruul the Dragonkiller, Zul'jin, Lei Shen, Grand Empress Shek'zeer, Garalon, Eonar, Ra-den, Kurog Grimtotem, Broodtwister Ovi'nax |
-| **Shadow** | C'Thun, Yogg-Saron, N'Zoth, Garrosh Hellscream, Sire Denathrius, Sylvanas Windrunner, Xavius, Cho'gall, Sha of Fear, Uu'nat, Dimensius the All-Devouring, Thaddius, Sha of Pride, King Rastakhan, Anduin Wrynn, Scalecommander Sarkareth |
-| **Arcane** | Argus the Unmaker, Algalon the Observer, The Jailer, Malygos, Kael'thas Sunstrider, Kalecgos, Prince Malchezaar, Ossirian the Unscarred, Elegon, Imperator Mar'gok, Chrome King Gallywix, Tsulong, High Tinker Mekkatorque, Artificer Xy'mox, Nymue, Plexus Sentinel |
-| **Fel** | Illidan Stormrage, Kil'jaeden, Archimonde, Gul'dan, Mannoroth, Magtheridon, Tichondrius, Argaloth, Fallen Avatar, Kazzara, Lord Jaraxxus, Xhul'horac, Tyrant Velhari, Zakuun, Soulrender Dormazain, Soulbinder Naazindhri |
+| **Fire** | Ragnaros, Deathwing, Fyrakk, Nefarian, Onyxia, Baron Geddon, Alysrazor, Sartharion, Blackhand, Halion, Magmaw, Baleroc, Flamebender Ka'graz, Painsmith Raznal, Tindral Sageswift, Sprocketmonger Lockenstock, Majordomo Executus, Majordomo Staghelm, Operator Thogar, Wrathion, Magmorax |
+| **Frost** | The Lich King, Kel'Thuzad, Sindragosa, Helya, Sapphiron, Hodir, Anub'arak, Lady Vashj, Toravon the Ice Watcher, Jaina Proudmoore, Queen Azshara, Hagara, Mistress Sassz'ine, Remnant of Ner'zhul, Broodkeeper Diurna, Rasha'nan, Patchwerk, Blood-Queen Lana'thel, Lei Shi, Orgozoa, The Tarragrue |
+| **Nature** | G'huun, Raszageth, Queen Ansurek, Cenarius, Hakkar, Al'Akir, Freya, Gruul the Dragonkiller, Zul'jin, Lei Shen, Grand Empress Shek'zeer, Garalon, Eonar, Ra-den, Kurog Grimtotem, Broodtwister Ovi'nax, Thorim, Tectus, Odyn, Huntsman Altimor, Dathea, Ascended |
+| **Shadow** | C'Thun, Yogg-Saron, N'Zoth, Garrosh Hellscream, Sire Denathrius, Sylvanas Windrunner, Xavius, Cho'gall, Sha of Fear, Uu'nat, Dimensius the All-Devouring, Thaddius, Sha of Pride, King Rastakhan, Anduin Wrynn, Scalecommander Sarkareth, Ultraxion, Gara'jal the Spiritbinder, Shadow-Lord Iskar, Echo of Neltharion, The Bloodbound Horror |
+| **Arcane** | Argus the Unmaker, Algalon the Observer, The Jailer, Malygos, Kael'thas Sunstrider, Kalecgos, Prince Malchezaar, Ossirian the Unscarred, Elegon, Imperator Mar'gok, Chrome King Gallywix, Tsulong, High Tinker Mekkatorque, Artificer Xy'mox, Nymue, Plexus Sentinel, Shade of Aran, Dark Animus, Elisande, Fatescribe Roh-Kalo, Nexus-King Salhadaar |
+| **Fel** | Illidan Stormrage, Kil'jaeden, Archimonde, Gul'dan, Mannoroth, Magtheridon, Tichondrius, Argaloth, Fallen Avatar, Kazzara, Lord Jaraxxus, Xhul'horac, Tyrant Velhari, Zakuun, Soulrender Dormazain, Soulbinder Naazindhri, Brutallus, Occu'thar, Varimathras, Vectis, Forgeweaver Araz |
 
 Each boss has two attacks with a Might cost (1–3) and base damage (20–85).
 
 ### Raid coverage (all 56 raids)
 
 Every instanced raid in WoW history — from Classic through The War Within — has at least one
-boss card in Raidbound. The roster is spread across **11 expansions** so every expansion has
-at least 8 bosses: Classic 10, TBC 10, Wrath 12, Cataclysm 8, MoP 8, WoD 8, Legion 8, BFA 8,
-Shadowlands 8, Dragonflight 8, The War Within 8.
+boss card in Raidbound. The roster is spread across **11 expansions** with at least 11 bosses
+per expansion: Classic 12, TBC 12, Wrath 14, Cataclysm 11, MoP 11, WoD 11, Legion 11, BFA 11,
+Shadowlands 11, Dragonflight 11, The War Within 11.
 
 | Raid | Boss(es) in Raidbound |
 | --- | --- |
 | **Classic** | |
-| Molten Core | Ragnaros, Baron Geddon |
+| Molten Core | Ragnaros, Baron Geddon, Majordomo Executus |
 | Onyxia's Lair | Onyxia |
 | Blackwing Lair | Nefarian |
 | Zul'Gurub | Hakkar |
 | Ruins of Ahn'Qiraj | Ossirian the Unscarred |
 | Temple of Ahn'Qiraj | C'Thun |
-| Naxxramas | Kel'Thuzad, Sapphiron, Thaddius |
+| Naxxramas | Kel'Thuzad, Sapphiron, Thaddius, Patchwerk |
 | **The Burning Crusade** | |
-| Karazhan | Prince Malchezaar |
+| Karazhan | Prince Malchezaar, Shade of Aran |
 | Gruul's Lair | Gruul the Dragonkiller |
 | Magtheridon's Lair | Magtheridon |
 | Serpentshrine Cavern | Lady Vashj |
 | Tempest Keep | Kael'thas Sunstrider |
 | Battle for Mount Hyjal | Tichondrius |
 | Black Temple | Illidan Stormrage |
-| Sunwell Plateau | Kil'jaeden, Kalecgos |
+| Sunwell Plateau | Kil'jaeden, Kalecgos, Brutallus |
 | Zul'Aman | Zul'jin |
 | **Wrath of the Lich King** | |
 | Eye of Eternity | Malygos |
 | Obsidian Sanctum | Sartharion |
-| Ulduar | Yogg-Saron, Algalon the Observer, Hodir, Freya |
+| Ulduar | Yogg-Saron, Algalon the Observer, Hodir, Freya, Thorim |
 | Trial of the Crusader | Anub'arak, Lord Jaraxxus |
-| Icecrown Citadel | The Lich King, Sindragosa |
+| Icecrown Citadel | The Lich King, Sindragosa, Blood-Queen Lana'thel |
 | Vault of Archavon | Toravon the Ice Watcher |
 | Ruby Sanctum | Halion |
 | **Cataclysm** | |
 | Blackwing Descent | Magmaw |
 | Bastion of Twilight | Cho'gall |
 | Throne of the Four Winds | Al'Akir |
-| Firelands | Alysrazor, Baleroc |
-| Dragon Soul | Deathwing, Hagara |
-| Baradin Hold | Argaloth |
+| Firelands | Alysrazor, Baleroc, Majordomo Staghelm |
+| Dragon Soul | Deathwing, Hagara, Ultraxion |
+| Baradin Hold | Argaloth, Occu'thar |
 | **Mists of Pandaria** | |
-| Mogu'shan Vaults | Elegon |
+| Mogu'shan Vaults | Elegon, Gara'jal the Spiritbinder |
 | Heart of Fear | Grand Empress Shek'zeer, Garalon |
-| Terrace of Endless Spring | Sha of Fear, Tsulong |
-| Throne of Thunder | Lei Shen |
+| Terrace of Endless Spring | Sha of Fear, Tsulong, Lei Shi |
+| Throne of Thunder | Lei Shen, Dark Animus |
 | Siege of Orgrimmar | Garrosh Hellscream, Sha of Pride |
 | **Warlords of Draenor** | |
-| Highmaul | Imperator Mar'gok |
-| Blackrock Foundry | Blackhand, Flamebender Ka'graz |
-| Hellfire Citadel | Archimonde, Mannoroth, Xhul'horac, Tyrant Velhari, Zakuun |
+| Highmaul | Imperator Mar'gok, Tectus |
+| Blackrock Foundry | Blackhand, Flamebender Ka'graz, Operator Thogar |
+| Hellfire Citadel | Archimonde, Mannoroth, Xhul'horac, Tyrant Velhari, Zakuun, Shadow-Lord Iskar |
 | **Legion** | |
 | Emerald Nightmare | Cenarius, Xavius |
-| Trial of Valor | Helya |
-| The Nighthold | Gul'dan |
+| Trial of Valor | Helya, Odyn |
+| The Nighthold | Gul'dan, Elisande |
 | Tomb of Sargeras | Fallen Avatar, Mistress Sassz'ine |
-| Antorus | Argus the Unmaker, Eonar |
+| Antorus | Argus the Unmaker, Eonar, Varimathras |
 | **Battle for Azeroth** | |
-| Uldir | G'huun |
+| Uldir | G'huun, Vectis |
 | Battle of Dazar'alor | Jaina Proudmoore, King Rastakhan, High Tinker Mekkatorque |
 | Crucible of Storms | Uu'nat |
-| The Eternal Palace | Queen Azshara |
-| Ny'alotha | N'Zoth, Ra-den |
+| The Eternal Palace | Queen Azshara, Orgozoa |
+| Ny'alotha | N'Zoth, Ra-den, Wrathion |
 | **Shadowlands** | |
-| Castle Nathria | Sire Denathrius, Artificer Xy'mox |
-| Sanctum of Domination | Sylvanas Windrunner, Soulrender Dormazain, Painsmith Raznal, Remnant of Ner'zhul |
+| Castle Nathria | Sire Denathrius, Artificer Xy'mox, Huntsman Altimor |
+| Sanctum of Domination | Sylvanas Windrunner, Soulrender Dormazain, Painsmith Raznal, Remnant of Ner'zhul, Fatescribe Roh-Kalo, The Tarragrue |
 | Sepulcher of the First Ones | The Jailer, Anduin Wrynn |
 | **Dragonflight** | |
-| Vault of the Incarnates | Raszageth, Broodkeeper Diurna, Kurog Grimtotem |
-| Aberrus | Kazzara, Scalecommander Sarkareth |
+| Vault of the Incarnates | Raszageth, Broodkeeper Diurna, Kurog Grimtotem, Dathea, Ascended |
+| Aberrus | Kazzara, Scalecommander Sarkareth, Echo of Neltharion, Magmorax |
 | Amirdrassil | Fyrakk, Tindral Sageswift, Nymue |
 | **The War Within** | |
-| Nerub-ar Palace | Queen Ansurek, Rasha'nan, Broodtwister Ovi'nax |
+| Nerub-ar Palace | Queen Ansurek, Rasha'nan, Broodtwister Ovi'nax, The Bloodbound Horror |
 | Liberation of Undermine | Chrome King Gallywix, Sprocketmonger Lockenstock |
-| Manaforge Omega | Dimensius the All-Devouring, Soulbinder Naazindhri, Plexus Sentinel |
+| Manaforge Omega | Dimensius the All-Devouring, Soulbinder Naazindhri, Plexus Sentinel, Nexus-King Salhadaar, Forgeweaver Araz |
 
 Trial of the Crusader also includes Lord Jaraxxus as an extra boss from an already-covered
 raid.
@@ -295,7 +295,7 @@ own show a Craft button; cards with extra copies show a Dust button.
 | Legendary | 150 | 600 |
 
 The Collection tab includes a **Dust all extras** shortcut, per-card dust/craft buttons,
-and a searchable, type-filterable grid of all 96 bosses and 14 spells with a card preview.
+and a searchable, type-filterable grid of all 126 bosses and 14 spells with a card preview.
 Spells are crafted only (apart from the starter spells), so dusting duplicate bosses is the
 main way to build your spell collection.
 
@@ -334,9 +334,9 @@ Every pack costs **60 coins** and contains **3 boss cards**:
 | Expansion slots 1–2 | 70% | 24% | 5% | 1% |
 | Wildcard slot 3 (Rare+) | — | 72% | 23% | 5% |
 
-Choose the expansion pack on the Packs tab (Classic 10 bosses, TBC 10, Wrath 12, Cataclysm 8,
-MoP 8, WoD 8, Legion 8, BFA 8, Shadowlands 8, Dragonflight 8, The War Within 8). The daily
-free pack uses the same selected expansion, and the selection is remembered.
+Choose the expansion pack on the Packs tab (Classic 12 bosses, TBC 12, Wrath 14, Cataclysm 11,
+MoP 11, WoD 11, Legion 11, BFA 11, Shadowlands 11, Dragonflight 11, The War Within 11). The
+daily free pack uses the same selected expansion, and the selection is remembered.
 
 - Every pack is guaranteed at least one **Rare or better** (the wildcard slot).
 - A **Legendary** is guaranteed within **20 packs** (shared pity timer across all pack types;
@@ -349,12 +349,12 @@ free pack uses the same selected expansion, and the selection is remembered.
 - Packs are added to your collection automatically when opened; the reveal is just the
   celebration.
 
-### Rarity breakdown (110 cards)
+### Rarity breakdown (140 cards)
 
-- **Legendary (15):** Deathwing, The Lich King, C'Thun, Argus the Unmaker, Illidan Stormrage, Al'Akir, Sylvanas Windrunner, Blackhand, Jaina Proudmoore, Queen Azshara, Lei Shen, Dimensius the All-Devouring, Chrome King Gallywix, Lord Jaraxxus, Scalecommander Sarkareth
-- **Epic (23):** Ragnaros, Kel'Thuzad, G'huun, N'Zoth, The Jailer, Kil'jaeden, Baron Geddon, Xavius, Kalecgos, Sartharion, Lady Vashj, Grand Empress Shek'zeer, Cho'gall, Imperator Mar'gok, Fallen Avatar, Sha of Pride, Zakuun, Eonar, Anduin Wrynn, Kurog Grimtotem, Nymue, Plexus Sentinel, Broodtwister Ovi'nax
-- **Rare (36):** Nefarian, Helya, Raszageth, Queen Ansurek, Yogg-Saron, Garrosh Hellscream, Malygos, Kael'thas Sunstrider, Archimonde, Gul'dan, Alysrazor, Anub'arak, Prince Malchezaar, Magtheridon, Halion, Gruul the Dragonkiller, Sha of Fear, Elegon, Argaloth, Thaddius, Baleroc, Xhul'horac, Tyrant Velhari, Mistress Sassz'ine, King Rastakhan, Remnant of Ner'zhul, Artificer Xy'mox, Broodkeeper Diurna, Soulbinder Naazindhri, Shadow Bolt, Shadowstep, Innervate, Frost Nova, Rallying Cry, Drain Life, Sprint
-- **Common (36):** Fyrakk, Onyxia, Sindragosa, Sapphiron, Cenarius, Hakkar, Sire Denathrius, Algalon the Observer, Mannoroth, Hodir, Freya, Tichondrius, Magmaw, Toravon the Ice Watcher, Zul'jin, Uu'nat, Ossirian the Unscarred, Kazzara, Hagara, Garalon, Tsulong, Flamebender Ka'graz, High Tinker Mekkatorque, Ra-den, Soulrender Dormazain, Painsmith Raznal, Tindral Sageswift, Sprocketmonger Lockenstock, Rasha'nan, Healing Potion, Arcane Intellect, Bloodlust, Prayer of Healing, Disarm, Cleave, Resurrection
+- **Legendary (16):** Deathwing, The Lich King, C'Thun, Argus the Unmaker, Illidan Stormrage, Al'Akir, Sylvanas Windrunner, Blackhand, Jaina Proudmoore, Queen Azshara, Lei Shen, Dimensius the All-Devouring, Chrome King Gallywix, Lord Jaraxxus, Scalecommander Sarkareth, Echo of Neltharion
+- **Epic (30):** Ragnaros, Kel'Thuzad, G'huun, N'Zoth, The Jailer, Kil'jaeden, Baron Geddon, Xavius, Kalecgos, Sartharion, Lady Vashj, Grand Empress Shek'zeer, Cho'gall, Imperator Mar'gok, Fallen Avatar, Sha of Pride, Zakuun, Eonar, Anduin Wrynn, Kurog Grimtotem, Nymue, Plexus Sentinel, Broodtwister Ovi'nax, Patchwerk, Brutallus, Blood-Queen Lana'thel, Ultraxion, Dark Animus, Elisande, Nexus-King Salhadaar
+- **Rare (46):** Nefarian, Helya, Raszageth, Queen Ansurek, Yogg-Saron, Garrosh Hellscream, Malygos, Kael'thas Sunstrider, Archimonde, Gul'dan, Alysrazor, Anub'arak, Prince Malchezaar, Magtheridon, Halion, Gruul the Dragonkiller, Sha of Fear, Elegon, Argaloth, Thaddius, Baleroc, Xhul'horac, Tyrant Velhari, Mistress Sassz'ine, King Rastakhan, Remnant of Ner'zhul, Artificer Xy'mox, Broodkeeper Diurna, Soulbinder Naazindhri, Majordomo Executus, Shade of Aran, Thorim, Majordomo Staghelm, Gara'jal the Spiritbinder, Shadow-Lord Iskar, Odyn, Wrathion, Fatescribe Roh-Kalo, Dathea, Ascended, Shadow Bolt, Shadowstep, Innervate, Frost Nova, Rallying Cry, Drain Life, Sprint
+- **Common (48):** Fyrakk, Onyxia, Sindragosa, Sapphiron, Cenarius, Hakkar, Sire Denathrius, Algalon the Observer, Mannoroth, Hodir, Freya, Tichondrius, Magmaw, Toravon the Ice Watcher, Zul'jin, Uu'nat, Ossirian the Unscarred, Kazzara, Hagara, Garalon, Tsulong, Flamebender Ka'graz, High Tinker Mekkatorque, Ra-den, Soulrender Dormazain, Painsmith Raznal, Tindral Sageswift, Sprocketmonger Lockenstock, Rasha'nan, Occu'thar, Lei Shi, Tectus, Operator Thogar, Varimathras, Vectis, Orgozoa, Huntsman Altimor, The Tarragrue, Magmorax, The Bloodbound Horror, Forgeweaver Araz, Healing Potion, Arcane Intellect, Bloodlust, Prayer of Healing, Disarm, Cleave, Resurrection
 
 ### Arena Draft
 
@@ -384,7 +384,7 @@ In the **Decks** tab you can:
 
 - Create up to 12 decks (`+ New Deck`), rename them inline, delete them, and mark one as
   your **Active Deck** (used by default on the Battle tab).
-- Browse all 96 bosses (filterable by type) and all 14 spells — unowned cards are shown
+- Browse all 126 bosses (filterable by type) and all 14 spells — unowned cards are shown
   greyed out so you can see what to seek in packs or craft in the Collection tab.
 - See owned count, how many copies are in the deck, and each boss's attack summary
   (Might cost + damage) right on the tile; hover a card for a full card preview.
@@ -413,7 +413,7 @@ battles.
 ├─ netlify.toml               # Netlify build + SPA redirect config
 ├─ public/
 │  ├─ favicon.svg
-│  ├─ portraits/              # 96 boss portrait images (<boss-id>.jpg)
+│  ├─ portraits/              # 126 boss portrait images (<boss-id>.jpg)
 │  └─ spells/                 # 14 spell icon images (<spell-id>.png)
 ├─ docs/                      # README screenshots
 ├─ src/
@@ -422,7 +422,7 @@ battles.
 │  ├─ audio.js                # Tiny Web Audio synth for sound effects + mute setting
 │  ├─ styles.css              # Full visual design (fantasy TCG theme, responsive)
 │  ├─ data/
-│  │  ├─ cards.js             # Type chart, 96 bosses, 14 spells, lookup helpers
+│  │  ├─ cards.js             # Type chart, 126 bosses, 14 spells, lookup helpers
 │  │  ├─ decks.js             # 5 preset decks
 │  │  └─ expansions.js        # 11 expansions, raid map, expansion pack pools
 │  ├─ game/
@@ -496,7 +496,7 @@ npm test
 
 The suite (84 tests) covers:
 
-- card/deck data integrity (96 bosses, 14 spells, rarities, 5 AI raid decks)
+- card/deck data integrity (126 bosses, 14 spells, rarities, 5 AI raid decks)
 - every WoW raid instance (all 56, Classic through The War Within) has at least one boss card
 - opening hands always contain a boss (mulligan), setup and first-turn draw
 - Might attachment limits, bench limits, retreat cost, one-spell-per-turn
@@ -513,8 +513,8 @@ The suite (84 tests) covers:
   Legendary pity timer
 - `openPack` coin deduction, collection updates, “new card” flags and pity counter resets
 - battle reward constants (+200 win / +100 loss) and save-data repair/normalization
-- expansion data: 11 expansions covering all 56 raids, every expansion has at least 8 bosses
-  and all four rarities, correct expansion pools, 16 bosses per type and even HP totals
+- expansion data: 11 expansions covering all 56 raids, every expansion has at least 11 bosses
+  and all four rarities, correct expansion pools, 21 bosses per type and even HP totals
 - crafting & dusting: 2-copy limit, dust values by rarity, dust one card, dust all extras,
   craft costs, insufficient dust and max-copy errors
 - daily free pack from the selected expansion (once per day, next-day reset, coin-free,

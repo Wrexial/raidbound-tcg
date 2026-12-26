@@ -25,12 +25,12 @@ test('every boss and raid maps to a valid expansion', () => {
   assert.equal(expansionForRaid('Not A Real Raid'), 'classic');
 });
 
-test('every expansion has at least 8 bosses and all four rarities', () => {
+test('every expansion has at least 11 bosses and all four rarities', () => {
   let sum = 0;
   for (const exp of EXPANSIONS) {
     const pools = EXPANSION_BOSS_POOLS[exp.id];
     const total = RARITY_ORDER.reduce((n, r) => n + pools[r].length, 0);
-    assert.ok(total >= 8, `${exp.id} has only ${total} bosses`);
+    assert.ok(total >= 11, `${exp.id} has only ${total} bosses`);
     assert.equal(total, EXPANSION_BOSS_COUNTS[exp.id]);
     for (const rarity of RARITY_ORDER) {
       assert.ok(pools[rarity].length >= 1, `${exp.id} has no ${rarity} bosses`);
@@ -38,7 +38,7 @@ test('every expansion has at least 8 bosses and all four rarities', () => {
     sum += total;
   }
   assert.equal(sum, BOSS_LIST.length);
-  assert.equal(BOSS_LIST.length, 96);
+  assert.equal(BOSS_LIST.length, 126);
 });
 
 test('expansion pools match the boss data exactly', () => {
@@ -52,18 +52,18 @@ test('expansion pools match the boss data exactly', () => {
   }
 });
 
-test('boss roster is balanced: 16 of each type and even total HP', () => {
+test('boss roster is balanced: 21 of each type and even total HP', () => {
   const types = ['fire', 'frost', 'nature', 'shadow', 'arcane', 'fel'];
   const totals = [];
   for (const type of types) {
     const list = BOSS_LIST.filter((b) => b.type === type);
-    assert.equal(list.length, 16, type);
+    assert.equal(list.length, 21, type);
     const hp = list.reduce((sum, b) => sum + b.hp, 0);
     totals.push(hp);
-    assert.ok(hp >= 1750 && hp <= 1950, `${type} total HP ${hp}`);
+    assert.ok(hp >= 2300 && hp <= 2600, `${type} total HP ${hp}`);
   }
   assert.ok(Math.max(...totals) - Math.min(...totals) <= 100);
-  assert.equal(BOSS_LIST.length, 96);
+  assert.equal(BOSS_LIST.length, 126);
   // rarities remain well represented overall
   for (const rarity of RARITY_ORDER) assert.ok(BOSS_POOLS[rarity].length >= 15, rarity);
 });
