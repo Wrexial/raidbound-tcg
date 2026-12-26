@@ -36,8 +36,8 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   every raid in World of Warcraft history (all 56 instances from Classic through The War
   Within) is represented.
   with a clean rock-paper-scissors-style type wheel: strong attacks deal **double damage** —
-  each with a character portrait on its card and board unit (SVG emblems remain as a
-  fallback if an image is missing).
+  each with a character portrait on its card and board unit, and spell cards use classic
+  WoW ability/item icons (SVG emblems remain as a fallback if an image is missing).
 - **Collection, packs & deck building** — earn coins from battles, open illustrated booster
   packs with an animated card-flip reveal, collect cards by rarity (Common / Rare / Epic /
   Legendary), and build your own legal decks in a full deck builder. Progress is saved
@@ -371,7 +371,8 @@ In the **Decks** tab you can:
 ├─ netlify.toml               # Netlify build + SPA redirect config
 ├─ public/
 │  ├─ favicon.svg
-│  └─ portraits/              # 66 boss portrait images (<boss-id>.jpg)
+│  ├─ portraits/              # 66 boss portrait images (<boss-id>.jpg)
+│  └─ spells/                 # 14 spell icon images (<spell-id>.png)
 ├─ docs/                      # README screenshots
 ├─ src/
 │  ├─ main.jsx                # React bootstrap
@@ -395,6 +396,7 @@ In the **Decks** tab you can:
 │     ├─ CardView.jsx         # Full card rendering (bosses + spells)
 │     ├─ BossUnit.jsx         # Active / bench board units + attack buttons
 │     ├─ Portrait.jsx         # Boss portrait <img> with graceful fallback
+│     ├─ SpellIcon.jsx        # Spell icon <img> with SVG emblem fallback
 │     ├─ SoundToggle.jsx      # Mute/unmute button (nav + battle topbar)
 │     ├─ RulesModal.jsx       # "How to Play" modal + type chips
 │     └─ icons.jsx            # SVG type icons, Might, coin, dust, rarity gem, emblems
@@ -423,13 +425,18 @@ In the **Decks** tab you can:
   They were pulled from [Warcraft Wiki](https://warcraft.wiki.gg) via its MediaWiki API and
   resized/compressed to ~680 px JPEGs. All character art remains the property of Blizzard
   Entertainment and is used here for a non-commercial fan project.
-- Cards render like this: `<Portrait id={card.id} />` over a type-colored gradient with the
-  original SVG emblem underneath. If an image is missing it hides itself and the emblem
-  shows instead — no code changes needed to swap art.
+- **Spell icons** live in `public/spells/` as `<spell-id>.png` (e.g.
+  `public/spells/frostnova.png`, matching the spell `id` in `src/data/cards.js`). They are
+  classic World of Warcraft ability/item icons sourced from Warcraft Wiki and remain the
+  property of Blizzard Entertainment. Each icon also has its original SVG emblem as a
+  fallback (`SpellIcon.jsx` hides a missing image so the emblem shows through).
+- Cards render like this: `<Portrait id={card.id} />` over a type-colored gradient, and
+  `<SpellIcon id={card.id} />` in the spell art frame. If an image is missing it hides
+  itself and the emblem shows instead — no code changes needed to swap art.
 - **To use your own art:** replace the file at `public/portraits/<boss-id>.jpg` (landscape
-  or portrait both work; images are cropped with `object-fit: cover`). To add portraits
-  for new bosses, add the card to `src/data/cards.js` with a matching `id` and drop in the
-  image.
+  or portrait both work; images are cropped with `object-fit: cover`) or
+  `public/spells/<spell-id>.png`. To add portraits/icons for new cards, add the card to
+  `src/data/cards.js` with a matching `id` and drop in the image.
 - The card frames, type icons, Might icon, spell glyphs, UI, and all code are original to
   this project.
 

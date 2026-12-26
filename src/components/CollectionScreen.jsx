@@ -20,6 +20,7 @@ import {
 import { HandCard, SPELL_VISUALS } from './CardView.jsx';
 import { Emblem, TypeIcon, MightIcon, RarityGem, DustIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
+import { SpellIcon } from './SpellIcon.jsx';
 import { playSound } from '../audio.js';
 
 const TYPE_INDEX = Object.fromEntries(TYPE_ORDER.map((t, i) => [t, i]));
@@ -345,7 +346,12 @@ export default function CollectionScreen({ profile, setProfile }) {
                     onClick={() => select(card.id)}
                   >
                     <div className="spell-row__icon">
-                      <Emblem name={visual.emblem} />
+                      <SpellIcon
+                        id={card.id}
+                        emblem={visual.emblem}
+                        className="spell-row__img"
+                        fallbackClassName="spell-row__emblem"
+                      />
                     </div>
                     <div className="spell-row__info">
                       <div className="spell-row__name">

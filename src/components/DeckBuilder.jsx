@@ -24,6 +24,7 @@ import {
 import { HandCard, SPELL_VISUALS } from './CardView.jsx';
 import { Emblem, TypeIcon, MightIcon, RarityGem } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
+import { SpellIcon } from './SpellIcon.jsx';
 
 const TYPE_INDEX = Object.fromEntries(TYPE_ORDER.map((t, i) => [t, i]));
 const BOSSES_SORTED = [...BOSS_LIST].sort((a, b) => {
@@ -368,7 +369,12 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
                   onClick={() => setPreviewId(card.id)}
                 >
                   <div className="spell-row__icon">
-                    <Emblem name={visual.emblem} />
+                    <SpellIcon
+                      id={card.id}
+                      emblem={visual.emblem}
+                      className="spell-row__img"
+                      fallbackClassName="spell-row__emblem"
+                    />
                   </div>
                   <div className="spell-row__info">
                     <div className="spell-row__name">

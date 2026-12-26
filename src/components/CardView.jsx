@@ -1,6 +1,7 @@
 import { TYPES } from '../data/cards.js';
 import { Emblem, MightIcon, TypeIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
+import { SpellIcon } from './SpellIcon.jsx';
 
 export function CostPips({ cost, size = 10 }) {
   return (
@@ -78,7 +79,12 @@ export function HandCard({
           <span className="card__kind">Spell</span>
         </div>
         <div className="card__art card__art--spell">
-          <Emblem name={visual.emblem} className="card__emblem" />
+          <SpellIcon
+            id={card.id}
+            emblem={visual.emblem}
+            className="card__spell-img"
+            fallbackClassName="card__emblem"
+          />
         </div>
         <div className="card__text">{card.text}</div>
         <div className="card__foot">
