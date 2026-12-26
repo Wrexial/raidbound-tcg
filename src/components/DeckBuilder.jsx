@@ -104,6 +104,7 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
   const previewCardId = previewId && CARDS[previewId] ? previewId : deck.cards[0] || null;
   const previewCard = previewCardId ? getCard(previewCardId) : null;
   const filteredBosses = BOSSES_SORTED.filter((b) => {
+    if ((profile.collection[b.id] || 0) <= 0) return false;
     if (filter !== 'all' && b.type !== filter) return false;
     if (expansionFilter !== 'all' && expansionForBoss(b) !== expansionFilter) return false;
     if (rarityFilter !== 'all' && b.rarity !== rarityFilter) return false;
@@ -137,6 +138,25 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
       need: n,
       have: profile.collection[id] || 0,
     }));
+
+  // Group the current deck for the side panel, preserving card order.
+  const deckEntries = [];
+  for (const id of deck.cards) {
+    if (!CARDS[id]) continue;
+    const found = deckEntries.find((entry) => entry.id === id);
+    if (found) found.count += 1;
+    else deckEntries.push({ id, count: 1 });
+  }
+  const deckGroups = {
+    boss: deckEntries.filter((e) => CARDS[e.id].kind === 'boss'),
+    spell: deckEntries.filter((e) => CARDS[e.id].kind === 'spell'),
+    terrain: deckEntries.filter((e) => CARDS[e.id].kind === 'terrain'),
+  };
+
+  function removeFromDeck(id) {
+    removeCard(id);
+    playSound('click');
+  }
   const shareCode = modal === 'share' ? encodeDeckCode(deck.cards) : '';
 
   // -------------------------------------------------------------------------
@@ -457,7 +477,12 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
           </div>
 
           <div className="builder-section-head">
-            <h3>Bosses</h3>
+            <div className="builder-section-head__title">
+              <h3>Bosses</h3>
+              <span className="builder-section-note">
+                Owned only · {visibleBosses.length} shown
+              </span>
+            </div>
             <div className="filter-chips" role="group" aria-label="Filter bosses by type">
               <button
                 type="button"
@@ -560,9 +585,10 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
               return (
                 <div
                   key={card.id}
-                  className={`col-card ${owned === 0 ? 'is-locked' : ''} ${copies > 0 ? 'in-deck' : ''}`}
+                  className={`col-card ${owned === 0 ? 'is-locked' : ''} ${copies > 0 ? 'in-deck' : ''} ${previewId === card.id ? 'is-previewing' : ''}`}
                   style={{ '--tc': t.color, '--tc2': t.color2, '--rc': rarity.color }}
                   onMouseEnter={() => setPreviewId(card.id)}
+                  onFocus={() => setPreviewId(card.id)}
                   onClick={() => setPreviewId(card.id)}
                   title={`${card.name} — ${card.title}. Owned ${owned}.`}
                 >
@@ -647,10 +673,10 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
 
           <div className="builder-section-head builder-section-head--spells">
             <h3>Spells</h3>
-            <span className="builder-section-note">Cast 1 per turn · ignore type matchups</span>
+            <span className="builder-section-note">Owned only · Cast 1 per turn · ignore type matchups</span>
           </div>
           <div className="spell-grid">
-            {SPELLS_SORTED.map((card) => {
+            {SPELLS_SORTED.filter((card) => (profile.collection[card.id] || 0) > 0).map((card) => {
               const rarity = RARITIES[card.rarity];
               const owned = profile.collection[card.id] || 0;
               const copies = copiesOf(card.id);
@@ -659,9 +685,10 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
               return (
                 <div
                   key={card.id}
-                  className={`spell-row ${owned === 0 ? 'is-locked' : ''} ${copies > 0 ? 'in-deck' : ''}`}
+                  className={`spell-row ${owned === 0 ? 'is-locked' : ''} ${copies > 0 ? 'in-deck' : ''} ${previewId === card.id ? 'is-previewing' : ''}`}
                   style={{ '--rc': rarity.color }}
                   onMouseEnter={() => setPreviewId(card.id)}
+                  onFocus={() => setPreviewId(card.id)}
                   onClick={() => setPreviewId(card.id)}
                 >
                   <div className="spell-row__icon">
@@ -718,10 +745,10 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
 
           <div className="builder-section-head builder-section-head--spells">
             <h3>Terrain</h3>
-            <span className="builder-section-note">1 per deck · modifies the whole battle for both players</span>
+            <span className="builder-section-note">Owned only · 1 per deck · modifies the whole battle for both players</span>
           </div>
           <div className="spell-grid">
-            {TERRAINS_SORTED.map((card) => {
+            {TERRAINS_SORTED.filter((card) => (profile.collection[card.id] || 0) > 0).map((card) => {
               const rarity = RARITIES[card.rarity];
               const owned = profile.collection[card.id] || 0;
               const copies = copiesOf(card.id);
@@ -788,26 +815,129 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
           </div>
         </section>
 
-        <aside className="builder__preview">
-          <div className="detail-label">Card Preview</div>
-          {previewCard ? (
-            <div className="builder-preview-card" aria-hidden="true">
-              <HandCard card={previewCard} />
-            </div>
-          ) : (
-            <div className="builder-preview-empty">Hover a card to preview it.</div>
-          )}
-          {previewCard && (
-            <p className="builder-preview-name">
-              {previewCard.name}
-              {previewCard.kind === 'boss' && (
-                <span> · Weak to {TYPES[TYPES[previewCard.type].weak].name}</span>
-              )}
+        <aside className="builder__side">
+          <div className="builder-preview-box">
+            <div className="detail-label">Card Preview</div>
+            {previewCard ? (
+              <div className="builder-preview-card" aria-hidden="true">
+                <HandCard card={previewCard} />
+              </div>
+            ) : (
+              <div className="builder-preview-empty">Hover a card to preview it.</div>
+            )}
+            {previewCard && (
+              <p className="builder-preview-name">
+                {previewCard.name}
+                {previewCard.kind === 'boss' && (
+                  <span> · Weak to {TYPES[TYPES[previewCard.type].weak].name}</span>
+                )}
+              </p>
+            )}
+            <p className="builder-preview-note">
+              Hover or tap any card to inspect it. Use − / + to add or remove copies; up to 2
+              copies of any card you own.
             </p>
-          )}
-          <p className="builder-preview-note">
-            Use − / + to add or remove copies. You can run up to 2 copies of any card you own.
-          </p>
+          </div>
+
+          <div className="builder-deck-panel">
+            <div className="builder-deck-panel__head">
+              <div className="detail-label">Current Deck</div>
+              <span className="builder-deck-panel__total">{deck.cards.length} / 12 cards</span>
+            </div>
+            <div className="builder-deck-panel__counts">
+              <span className={bossCount === DECK_BOSSES ? 'is-ok' : 'is-warn'}>
+                Bosses {bossCount}/{DECK_BOSSES}
+              </span>
+              <span className={spellCount === DECK_SPELLS ? 'is-ok' : 'is-warn'}>
+                Spells {spellCount}/{DECK_SPELLS}
+              </span>
+              <span className={terrainCount === DECK_TERRAINS ? 'is-ok' : 'is-warn'}>
+                Terrain {terrainCount}/{DECK_TERRAINS}
+              </span>
+            </div>
+
+            <div className="builder-deck-list">
+              {[
+                { key: 'boss', label: 'Bosses', entries: deckGroups.boss, target: DECK_BOSSES },
+                { key: 'spell', label: 'Spells', entries: deckGroups.spell, target: DECK_SPELLS },
+                { key: 'terrain', label: 'Terrain', entries: deckGroups.terrain, target: DECK_TERRAINS },
+              ].map((group) => (
+                <div className={`deck-group deck-group--${group.key}`} key={group.key}>
+                  <div className="deck-group__head">
+                    <span>{group.label}</span>
+                    <b>
+                      {group.entries.reduce((sum, e) => sum + e.count, 0)}/{group.target}
+                    </b>
+                  </div>
+                  {group.entries.length === 0 ? (
+                    <p className="deck-group__empty">None yet</p>
+                  ) : (
+                    group.entries.map(({ id, count }) => {
+                      const card = getCard(id);
+                      const t = card.kind === 'boss' ? TYPES[card.type] : null;
+                      const visual = SPELL_VISUALS[card.id] || { emblem: 'star' };
+                      return (
+                        <div
+                          className={`deck-item ${previewId === card.id ? 'is-active' : ''}`}
+                          key={id}
+                          style={
+                            t
+                              ? { '--tc': t.color, '--tc2': t.color2 }
+                              : undefined
+                          }
+                          onMouseEnter={() => setPreviewId(card.id)}
+                          onFocus={() => setPreviewId(card.id)}
+                          onClick={() => setPreviewId(card.id)}
+                          title={`${card.name} — click to preview`}
+                        >
+                          <span className={`deck-item__art deck-item__art--${card.kind}`}>
+                            {card.kind === 'boss' ? (
+                              <>
+                                <Emblem name={card.emblem} />
+                                <Portrait id={card.id} />
+                              </>
+                            ) : card.kind === 'spell' ? (
+                              <SpellIcon
+                                id={card.id}
+                                emblem={visual.emblem}
+                                className="deck-item__img"
+                                fallbackClassName="deck-item__emblem"
+                              />
+                            ) : (
+                              <Emblem name={card.emblem} />
+                            )}
+                          </span>
+                          <span className="deck-item__info">
+                            <span className="deck-item__name">{card.name}</span>
+                            <span className="deck-item__meta">
+                              {card.kind === 'boss'
+                                ? `${t.name} · ${card.hp} HP`
+                                : card.kind === 'spell'
+                                  ? card.rarity
+                                  : `${TYPES[card.type].name} terrain`}
+                            </span>
+                          </span>
+                          <span className="deck-item__count">×{count}</span>
+                          <button
+                            type="button"
+                            className="deck-item__remove"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeFromDeck(id);
+                            }}
+                            aria-label={`Remove one copy of ${card.name} from the deck`}
+                            title={`Remove ${card.name}`}
+                          >
+                            −
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
         </aside>
       </div>
 

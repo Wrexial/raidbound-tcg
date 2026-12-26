@@ -542,9 +542,12 @@ In the **Decks** tab you can:
 
 - Create up to 12 decks (`+ New Deck`), rename them inline, delete them, and mark one as
   your **Active Deck** (used by default on the Battle tab).
-- Browse all 1,136 bosses (filterable by 8 types, expansion, keyword, rarity and sortable), 20 spells and 20 terrain cards — unowned
-  cards are shown greyed out so you can see what to seek in packs or craft in the Collection
-  tab.
+- The catalog shows **only cards you own** (unowned cards are hidden here; use the Collection
+  tab to browse everything and craft what you're missing). Bosses can be filtered by 8 types,
+  expansion, keyword and rarity, plus sorted by name, HP, attack damage or attack cost.
+- Hover or tap any catalog card to preview it in the **side panel**; the same panel lists your
+  **Current Deck** grouped into Bosses / Spells / Terrain with copy counts and one-click removal,
+  plus the deck's Raid Leader picker and live validation.
 - See owned count, how many copies are in the deck, and each boss's attack summary
   (Might cost + damage) right on the tile; hover a card for a full card preview.
 - Add/remove copies with **− / +**; the builder tracks `Bosses x/6` and `Spells x/5` live
