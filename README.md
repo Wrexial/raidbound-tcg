@@ -36,8 +36,10 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **AI opponent** that channels Might, builds a bench, uses spells, retreats wounded bosses,
   promotes wisely, and goes for lethal.
 - **Full battle UI** — a centered battlefield with each bench lined up *behind* its active
-  boss, hand cards, live damage previews (including ×2 weakness badges), battle log,
-  floating damage numbers, targeting highlights, starter choice and promotion prompts.
+  boss. Bench bosses still show their attacks (cost pips, name, damage) and highlight any
+  attack they already have the Might for. Plus hand cards, live damage previews (including
+  ×2 weakness badges), battle log, floating damage numbers, targeting highlights, starter
+  choice and promotion prompts.
 - **Responsive** layout for desktop, tablet and mobile (sticky hand bar on phones).
 - **No backend** — the whole game runs in the browser, and the engine is pure,
   deterministic JavaScript covered by unit tests.

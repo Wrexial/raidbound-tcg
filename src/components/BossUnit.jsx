@@ -60,7 +60,10 @@ export function BossUnit({ boss, zone, highlight = false, onClick, attacks, hit 
     '--tc2': type.color2,
     '--tglow': type.glow,
   };
-  const title = `${card.name}, ${card.title} — ${card.raid}. Weak to ${TYPES[type.weak].name}.`;
+  const attacksSummary = card.attacks
+    .map((atk) => `${atk.name} (${atk.cost} Might, ${atk.damage} dmg)`)
+    .join('; ');
+  const title = `${card.name}, ${card.title} — ${card.raid}. Weak to ${TYPES[type.weak].name}. Attacks: ${attacksSummary}.`;
   const targetClass = highlight ? 'is-target' : '';
 
   if (zone === 'bench') {
@@ -77,17 +80,41 @@ export function BossUnit({ boss, zone, highlight = false, onClick, attacks, hit 
           <div className="unit__art-shade" aria-hidden="true" />
           {localHit && <HitPop hit={localHit} />}
         </div>
-        <div className="unit__name">{card.name}</div>
+        <div className="unit__bench-head">
+          <span className="unit__bench-type" title={type.name}>
+            <TypeIcon type={card.type} size={9} />
+          </span>
+          <span className="unit__name">{card.name}</span>
+          <span className="unit__bench-might" title={`${boss.might} Might attached`}>
+            <MightIcon size={9} /> {boss.might}
+          </span>
+        </div>
         <div className="unit__bench-hp">
           <HpBar hp={hp} max={card.hp} />
         </div>
-        <div className="unit__bench-foot">
-          <span className="unit__type-chip">
-            <TypeIcon type={card.type} size={9} /> {type.name}
-          </span>
-          <span className="unit__bench-might" title={`${boss.might} Might attached`}>
-            <MightIcon size={10} /> {boss.might}
-          </span>
+        <div className="unit__bench-attacks">
+          {card.attacks.map((atk) => {
+            const affordable = boss.might >= atk.cost;
+            return (
+              <div
+                className={`bench-atk ${affordable ? 'is-affordable' : ''}`}
+                key={atk.name}
+                title={`${atk.name}: costs ${atk.cost} Might, deals ${atk.damage} base damage.`}
+              >
+                <span className="bench-atk__pips">
+                  {Array.from({ length: atk.cost }, (_, p) => (
+                    <MightIcon
+                      key={p}
+                      size={7}
+                      className={p < boss.might ? 'is-filled' : ''}
+                    />
+                  ))}
+                </span>
+                <span className="bench-atk__name">{atk.name}</span>
+                <span className="bench-atk__dmg">{atk.damage}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
     );

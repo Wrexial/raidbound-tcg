@@ -768,78 +768,134 @@ button {
 .unit--bench {
   display: flex;
   flex-direction: column;
-  min-height: 92px;
+  min-height: 98px;
   min-width: 0;
 }
 
 .unit--bench .unit__art {
-  height: 40px;
+  height: 32px;
   flex: 0 0 auto;
 }
 
 .unit--bench .unit__portrait {
-  object-position: 50% 26%;
+  object-position: 50% 24%;
 }
 
 .unit--bench .unit__emblem {
-  width: 27px;
-  height: 27px;
+  width: 22px;
+  height: 22px;
+}
+
+.unit__bench-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 3px 6px 0;
+}
+
+.unit__bench-type {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  color: var(--tc);
 }
 
 .unit--bench .unit__name {
-  display: block;
-  padding: 4px 6px 0;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
   font-family: var(--font-body);
   font-size: 10.5px;
   font-weight: 700;
-  text-align: center;
-}
-
-.unit__bench-hp {
-  padding: 3px 7px 0;
-}
-
-.unit__bench-hp .hpbar {
-  height: 10px;
-}
-
-.unit__bench-hp .hpbar__label {
-  font-size: 8px;
-}
-
-.unit__bench-hp .hpbar__label small {
-  font-size: 7px;
-}
-
-.unit__bench-foot {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 3px 7px 4px;
-}
-
-.unit__type-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--tc);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
+  text-align: left;
 }
 
 .unit__bench-might {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   color: #ffe4a3;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   flex: 0 0 auto;
+}
+
+.unit__bench-hp {
+  padding: 2px 6px 0;
+}
+
+.unit__bench-hp .hpbar {
+  height: 9px;
+}
+
+.unit__bench-hp .hpbar__label {
+  font-size: 7.5px;
+}
+
+.unit__bench-hp .hpbar__label small {
+  font-size: 6.5px;
+}
+
+.unit__bench-attacks {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: auto;
+  padding: 3px 4px 4px;
+}
+
+.bench-atk {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 14px;
+  padding: 1px 3px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.bench-atk__pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  flex: 0 0 auto;
+  color: rgba(255, 255, 255, 0.22);
+}
+
+.bench-atk__pips .is-filled {
+  color: #ffd86b;
+  filter: drop-shadow(0 0 2px rgba(255, 205, 100, 0.5));
+}
+
+.bench-atk__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 8.5px;
+  font-weight: 600;
+  color: #e9e1d2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bench-atk__dmg {
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 11.5px;
+  line-height: 1;
+  color: #fff;
+}
+
+.bench-atk.is-affordable {
+  border-color: rgba(233, 200, 119, 0.35);
+  background: rgba(233, 200, 119, 0.08);
+}
+
+.bench-atk.is-affordable .bench-atk__dmg {
+  color: var(--gold-bright);
 }
 
 /* Target highlight */
@@ -1077,7 +1133,7 @@ button {
   display: grid;
   place-items: center;
   width: 100%;
-  min-height: 92px;
+  min-height: 98px;
   border-radius: 12px;
   border: 1px dashed rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.015);
@@ -1982,7 +2038,7 @@ button {
   }
 
   .bench-slot-empty {
-    min-height: 90px;
+    min-height: 96px;
   }
 
   .active-empty {
@@ -1990,7 +2046,7 @@ button {
   }
 
   .unit--bench {
-    min-height: 90px;
+    min-height: 96px;
   }
 
   .card {
@@ -2128,21 +2184,29 @@ button {
   }
 
   .unit--bench {
-    min-height: 82px;
+    min-height: 88px;
   }
 
   .unit--bench .unit__art {
-    height: 34px;
+    height: 26px;
   }
 
   .unit--bench .unit__emblem {
-    width: 24px;
-    height: 24px;
+    width: 18px;
+    height: 18px;
+  }
+
+  .unit__bench-head {
+    gap: 3px;
+    padding: 2px 4px 0;
   }
 
   .unit--bench .unit__name {
-    padding: 3px 3px 0;
     font-size: 9px;
+  }
+
+  .unit__bench-might {
+    font-size: 8.5px;
   }
 
   .unit__bench-hp {
@@ -2150,32 +2214,41 @@ button {
   }
 
   .unit__bench-hp .hpbar {
-    height: 9px;
+    height: 8px;
   }
 
   .unit__bench-hp .hpbar__label {
-    font-size: 7px;
+    font-size: 6.5px;
   }
 
   .unit__bench-hp .hpbar__label small {
-    font-size: 6px;
+    font-size: 5.5px;
   }
 
   .hpbar__label {
     font-size: 7.5px;
   }
 
-  .unit__bench-foot {
-    padding: 2px 5px 4px;
-    justify-content: center;
+  .unit__bench-attacks {
+    padding: 2px 3px 3px;
   }
 
-  .unit__type-chip {
-    display: none;
+  .bench-atk {
+    min-height: 13px;
+    gap: 2px;
+    padding: 0 2px;
+  }
+
+  .bench-atk__name {
+    font-size: 7.5px;
+  }
+
+  .bench-atk__dmg {
+    font-size: 10px;
   }
 
   .bench-slot-empty {
-    min-height: 82px;
+    min-height: 88px;
     font-size: 8px;
     letter-spacing: 0.08em;
   }
@@ -2339,53 +2412,65 @@ button {
   }
 
   .unit--bench {
-    min-height: 70px;
+    min-height: 78px;
   }
 
   .unit--bench .unit__art {
-    height: 28px;
+    height: 22px;
   }
 
   .unit--bench .unit__emblem {
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
+  }
+
+  .unit__bench-head {
+    padding: 1px 6px 0;
   }
 
   .unit--bench .unit__name {
-    padding: 2px 6px 0;
-    font-size: 9.5px;
-  }
-
-  .unit__bench-hp {
-    padding: 2px 7px 0;
-  }
-
-  .unit__bench-hp .hpbar {
-    height: 8px;
-  }
-
-  .unit__bench-hp .hpbar__label {
-    font-size: 7px;
-  }
-
-  .unit__bench-hp .hpbar__label small {
-    font-size: 6px;
-  }
-
-  .unit__bench-foot {
-    padding: 2px 7px 3px;
-  }
-
-  .unit__type-chip {
-    font-size: 7.5px;
-  }
-
-  .unit__bench-might {
     font-size: 9px;
   }
 
+  .unit__bench-might {
+    font-size: 8.5px;
+  }
+
+  .unit__bench-hp {
+    padding: 1px 6px 0;
+  }
+
+  .unit__bench-hp .hpbar {
+    height: 7px;
+  }
+
+  .unit__bench-hp .hpbar__label {
+    font-size: 6.5px;
+  }
+
+  .unit__bench-hp .hpbar__label small {
+    font-size: 5.5px;
+  }
+
+  .unit__bench-attacks {
+    padding: 2px 4px 3px;
+  }
+
+  .bench-atk {
+    min-height: 12px;
+    padding: 0 2px;
+  }
+
+  .bench-atk__name {
+    font-size: 7.5px;
+  }
+
+  .bench-atk__dmg {
+    font-size: 10px;
+  }
+
   .bench-slot-empty {
-    min-height: 70px;
+    min-height: 78px;
   }
 
   .unit--active {
