@@ -140,6 +140,13 @@ loses.
 
 ## Cards
 
+> **Complete WoW boss catalog:** see [`docs/wow-boss-catalog.md`](docs/wow-boss-catalog.md)
+> (machine-readable: [`docs/wow-boss-catalog.json`](docs/wow-boss-catalog.json)) for all
+> **1,081 raid / lair / dungeon boss entries from Classic through Midnight** (including the
+> 7 Midnight raids, 2 lairs and 10 dungeons) plus 70 world bosses, with a proposed **8-type**
+> assignment (adds **Holy** and **Physical**) while keeping the 6-boss deck limit. That
+> catalog is a planning document — the live game currently has the 156 bosses below.
+
 ### Bosses (156 — 26 per type)
 
 | Type | Bosses |
