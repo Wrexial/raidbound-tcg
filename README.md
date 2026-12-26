@@ -32,7 +32,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 
 - **Simple, readable rules** — draw, channel Might, play bosses, cast one spell, retreat,
   then attack. Attacking ends your turn.
-- **30 raid bosses** across **6 elemental types** (Fire, Frost, Nature, Shadow, Arcane, Fel)
+- **42 raid bosses** across **6 elemental types** (Fire, Frost, Nature, Shadow, Arcane, Fel)
   with a clean rock-paper-scissors-style type wheel: strong attacks deal **double damage** —
   each with a character portrait on its card and board unit (SVG emblems remain as a
   fallback if an image is missing).
@@ -42,8 +42,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   automatically in `localStorage` — no account needed.
 - **5 preset raid decks** (11 cards each: 6 bosses + 5 spells, one boss of each type) are
   used by the AI opponent.
-- **5 spells** — Healing Potion, Arcane Intellect, Shadow Bolt, Bloodlust, Shadowstep.
-- **45 unit tests** covering the battle engine, AI, packs, deck validation and save data.
+- **8 spells** — Healing Potion, Arcane Intellect, Shadow Bolt, Bloodlust, Shadowstep,
+  Prayer of Healing, Frost Nova, Innervate.
+- **53 unit tests** covering the battle engine, AI, packs, deck validation and save data.
 - **AI opponent** that channels Might, builds a bench, uses spells, retreats wounded bosses,
   promotes wisely, and goes for lethal.
 - **Full battle UI** — a centered battlefield with each bench lined up *behind* its active
@@ -107,34 +108,38 @@ loses.
 - Decks have exactly **6 bosses + 5 spells** (11 cards) with at most **2 copies** of any
   card you own. If your deck runs out you simply stop drawing — no penalty.
 - Retreating is the only thing that consumes Might.
-- Battles earn coins: **+50 for a win, +20 for a loss**. A booster pack costs **100 coins**.
+- Battles earn coins: **+200 for a win (two packs' worth) and +100 for a loss**. A booster
+  pack costs **100 coins**.
 
 ---
 
 ## Cards
 
-### Bosses (30 — 5 per type)
+### Bosses (42 — 7 per type)
 
 | Type | Bosses |
 | --- | --- |
-| **Fire** | Ragnaros, Deathwing, Fyrakk, Nefarian, Onyxia |
-| **Frost** | The Lich King, Kel'Thuzad, Sindragosa, Helya, Sapphiron |
-| **Nature** | G'huun, Raszageth, Queen Ansurek, Cenarius, Hakkar |
-| **Shadow** | C'Thun, Yogg-Saron, N'Zoth, Garrosh Hellscream, Sire Denathrius |
-| **Arcane** | Argus the Unmaker, Algalon the Observer, The Jailer, Malygos, Kael'thas Sunstrider |
-| **Fel** | Illidan Stormrage, Kil'jaeden, Archimonde, Gul'dan, Mannoroth |
+| **Fire** | Ragnaros, Deathwing, Fyrakk, Nefarian, Onyxia, Baron Geddon, Alysrazor |
+| **Frost** | The Lich King, Kel'Thuzad, Sindragosa, Helya, Sapphiron, Hodir, Anub'arak |
+| **Nature** | G'huun, Raszageth, Queen Ansurek, Cenarius, Hakkar, Al'Akir, Freya |
+| **Shadow** | C'Thun, Yogg-Saron, N'Zoth, Garrosh Hellscream, Sire Denathrius, Sylvanas Windrunner, Xavius |
+| **Arcane** | Argus the Unmaker, Algalon the Observer, The Jailer, Malygos, Kael'thas Sunstrider, Kalecgos, Prince Malchezaar |
+| **Fel** | Illidan Stormrage, Kil'jaeden, Archimonde, Gul'dan, Mannoroth, Magtheridon, Tichondrius |
 
 Each boss has two attacks with a Might cost (1–3) and base damage (20–85).
 
-### Spells (5)
+### Spells (8)
 
-| Spell | Effect |
-| --- | --- |
-| **Healing Potion** | Restore 40 HP to one of your bosses. |
-| **Arcane Intellect** | Draw 2 cards. |
-| **Shadow Bolt** | Deal 20 damage to one of your opponent's bosses (ignores type). |
-| **Bloodlust** | Your next attack this turn deals +20 damage. |
-| **Shadowstep** | Switch your active boss with a benched boss for free. |
+| Spell | Rarity | Effect |
+| --- | --- | --- |
+| **Healing Potion** | Common | Restore 40 HP to one of your bosses. |
+| **Arcane Intellect** | Common | Draw 2 cards. |
+| **Shadow Bolt** | Rare | Deal 20 damage to one of your opponent's bosses (ignores type). |
+| **Bloodlust** | Common | Your next attack this turn deals +20 damage. |
+| **Shadowstep** | Rare | Switch your active boss with a benched boss for free. |
+| **Prayer of Healing** | Common | Restore 25 HP to all of your bosses. |
+| **Frost Nova** | Rare | Deal 10 damage to all of your opponent's bosses (ignores type). |
+| **Innervate** | Rare | Attach 2 Might to one of your bosses. |
 
 ### AI raid decks (5)
 
@@ -157,12 +162,13 @@ every type, so AI matchups stay varied.
 
 | Action | Coins |
 | --- | --- |
-| Win a battle | **+50** |
-| Lose a battle | **+20** |
+| Win a battle | **+200** (two packs) |
+| Lose a battle | **+100** (one pack) |
 | Open a booster pack | **−100** |
 
-You start with **300 coins** (enough for 3 packs), a **Starter Deck**, 12 starter bosses
-(two of each type, one copy each) and **2 copies of every spell**.
+You start with **1000 coins** (enough for 10 packs), a **Starter Deck**, 12 starter bosses
+(two of each type, one copy each) and **2 copies of the 5 original spells**. The three new
+spells (Prayer of Healing, Frost Nova, Innervate) are found in booster packs.
 
 ### Booster packs
 
@@ -185,14 +191,18 @@ Every pack contains **5 cards: 4 bosses + 1 spell**.
 - Packs are added to your collection automatically when opened; the reveal is just the
   celebration.
 
-### Rarity breakdown (35 cards)
+### Rarity breakdown (50 cards)
 
-- **Legendary (5):** Deathwing, The Lich King, C'Thun, Argus the Unmaker, Illidan Stormrage
-- **Epic (6):** Ragnaros, Kel'Thuzad, G'huun, N'Zoth, The Jailer, Kil'jaeden
-- **Rare (12):** Nefarian, Helya, Raszageth, Queen Ansurek, Yogg-Saron, Garrosh Hellscream,
-  Malygos, Kael'thas Sunstrider, Archimonde, Gul'dan, Shadow Bolt, Shadowstep
-- **Common (12):** Onyxia, Fyrakk, Sapphiron, Sindragosa, Cenarius, Hakkar, Sire Denathrius,
-  Algalon the Observer, Mannoroth, Healing Potion, Arcane Intellect, Bloodlust
+- **Legendary (7):** Deathwing, The Lich King, C'Thun, Argus the Unmaker, Illidan Stormrage,
+  Al'Akir, Sylvanas Windrunner
+- **Epic (9):** Ragnaros, Kel'Thuzad, G'huun, N'Zoth, The Jailer, Kil'jaeden, Baron Geddon,
+  Xavius, Kalecgos
+- **Rare (18):** Nefarian, Helya, Raszageth, Queen Ansurek, Yogg-Saron, Garrosh Hellscream,
+  Malygos, Kael'thas Sunstrider, Archimonde, Gul'dan, Alysrazor, Anub'arak,
+  Prince Malchezaar, Magtheridon, Shadow Bolt, Shadowstep, Innervate, Frost Nova
+- **Common (16):** Onyxia, Fyrakk, Sapphiron, Sindragosa, Cenarius, Hakkar, Sire Denathrius,
+  Algalon the Observer, Mannoroth, Hodir, Freya, Tichondrius, Healing Potion, Arcane Intellect,
+  Bloodlust, Prayer of Healing
 
 ### Deck rules
 
@@ -204,7 +214,7 @@ In the **Decks** tab you can:
 
 - Create up to 12 decks (`+ New Deck`), rename them inline, delete them, and mark one as
   your **Active Deck** (used by default on the Battle tab).
-- Browse all 30 bosses (filterable by type) and all 5 spells — unowned cards are shown
+- Browse all 42 bosses (filterable by type) and all 8 spells — unowned cards are shown
   greyed out so you can see what to chase in packs.
 - See owned count, how many copies are in the deck, and each boss's attack summary
   (Might cost + damage) right on the tile; hover a card for a full card preview.
@@ -226,14 +236,14 @@ Progress (coins, collection, decks, stats) is stored in `localStorage` under the
 ├─ netlify.toml               # Netlify build + SPA redirect config
 ├─ public/
 │  ├─ favicon.svg
-│  └─ portraits/              # 30 boss portrait images (<boss-id>.jpg)
+│  └─ portraits/              # 42 boss portrait images (<boss-id>.jpg)
 ├─ docs/                      # README screenshots
 ├─ src/
 │  ├─ main.jsx                # React bootstrap
 │  ├─ App.jsx                 # Menu ↔ Game screen switch
 │  ├─ styles.css              # Full visual design (fantasy TCG theme, responsive)
 │  ├─ data/
-│  │  ├─ cards.js             # Type chart, 30 bosses, 5 spells, lookup helpers
+│  │  ├─ cards.js             # Type chart, 42 bosses, 8 spells, lookup helpers
 │  │  └─ decks.js             # 5 preset decks
 │  ├─ game/
 │  │  ├─ engine.js            # Pure game state machine (no React, no DOM)
@@ -291,21 +301,23 @@ Progress (coins, collection, decks, stats) is stored in `localStorage` under the
 npm test
 ```
 
-The suite (45 tests) covers:
+The suite (53 tests) covers:
 
-- card/deck data integrity (30 bosses, 5 spells, rarities, 5 AI raid decks)
+- card/deck data integrity (42 bosses, 8 spells, rarities, 5 AI raid decks)
 - opening hands always contain a boss (mulligan), setup and first-turn draw
 - Might attachment limits, bench limits, retreat cost, one-spell-per-turn
 - attack damage, weakness doubling, Bloodlust stacking, first-turn restriction
 - knockouts, promotion prompts, last-boss win condition
-- every spell effect, including Shadow Bolt KOs during your turn
+- every spell effect, including Shadow Bolt KOs, Frost Nova board wipes (with promotions
+  and victory) and Prayer of Healing across all friendly bosses
 - full games played to completion for every AI deck pairing and a player-built starter deck
 - starter profile, starter collection and deck validation (counts, ownership, copy limit)
 - `canAddCard` limit explanations and all deck CRUD helpers (create/rename/delete/active)
 - pack generation: 4 bosses + 1 spell, guaranteed Rare+ slot, deterministic seeds,
   duplicate-softening and the 20-pack Legendary pity timer
 - `openPack` coin deduction, collection updates, “new card” flags and pity counter resets
-- battle rewards (+50 win / +20 loss) and save-data repair/normalization
+- battle rewards (+200 win / +100 loss, i.e. two packs and one pack) and save-data
+  repair/normalization
 
 ---
 

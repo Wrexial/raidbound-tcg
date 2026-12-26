@@ -589,10 +589,214 @@ const BOSSES = [
     ],
     flavor: 'My blood burns with rage.',
   },
+
+  // ---------------------------- MORE FIRE ----------------------------------
+  {
+    id: 'baron-geddon',
+    kind: 'boss',
+    name: 'Baron Geddon',
+    title: 'The Living Bomb',
+    raid: 'Molten Core',
+    type: 'fire',
+    rarity: 'epic',
+    hp: 120,
+    emblem: 'flame',
+    attacks: [
+      { name: 'Sunder', cost: 1, damage: 30 },
+      { name: 'Living Bomb', cost: 2, damage: 60 },
+    ],
+    flavor: 'Your mana betrays you.',
+  },
+  {
+    id: 'alysrazor',
+    kind: 'boss',
+    name: 'Alysrazor',
+    title: 'The Firebird',
+    raid: 'Firelands',
+    type: 'fire',
+    rarity: 'rare',
+    hp: 110,
+    emblem: 'flame',
+    attacks: [
+      { name: 'Blazing Claw', cost: 1, damage: 25 },
+      { name: 'Firestorm', cost: 2, damage: 55 },
+    ],
+    flavor: 'The sky burns at her wings.',
+  },
+
+  // ---------------------------- MORE FROST ---------------------------------
+  {
+    id: 'hodir',
+    kind: 'boss',
+    name: 'Hodir',
+    title: 'Keeper of Winter',
+    raid: 'Ulduar',
+    type: 'frost',
+    rarity: 'common',
+    hp: 100,
+    emblem: 'rune',
+    attacks: [
+      { name: 'Frozen Blows', cost: 1, damage: 25 },
+      { name: 'Flash Freeze', cost: 2, damage: 50 },
+    ],
+    flavor: "Winter's grip is absolute.",
+  },
+  {
+    id: 'anubarak',
+    kind: 'boss',
+    name: "Anub'arak",
+    title: 'The Traitor King',
+    raid: 'Trial of the Crusader',
+    type: 'frost',
+    rarity: 'rare',
+    hp: 110,
+    emblem: 'spider',
+    attacks: [
+      { name: 'Leeching Swarm', cost: 1, damage: 25 },
+      { name: 'Freezing Slash', cost: 2, damage: 55 },
+    ],
+    flavor: 'The nerubian king rises again.',
+  },
+
+  // --------------------------- MORE NATURE ---------------------------------
+  {
+    id: 'alakir',
+    kind: 'boss',
+    name: "Al'Akir",
+    title: 'The Windlord',
+    raid: 'Throne of the Four Winds',
+    type: 'nature',
+    rarity: 'legendary',
+    hp: 130,
+    emblem: 'storm',
+    attacks: [
+      { name: 'Wind Shear', cost: 1, damage: 30 },
+      { name: 'Thunderstorm', cost: 3, damage: 80 },
+    ],
+    flavor: 'The winds obey my command.',
+  },
+  {
+    id: 'freya',
+    kind: 'boss',
+    name: 'Freya',
+    title: 'Keeper of Life',
+    raid: 'Ulduar',
+    type: 'nature',
+    rarity: 'common',
+    hp: 100,
+    emblem: 'leaf',
+    attacks: [
+      { name: 'Thorn Lash', cost: 1, damage: 25 },
+      { name: 'Iron Roots', cost: 2, damage: 50 },
+    ],
+    flavor: 'Life finds a way.',
+  },
+
+  // --------------------------- MORE SHADOW ---------------------------------
+  {
+    id: 'sylvanas',
+    kind: 'boss',
+    name: 'Sylvanas Windrunner',
+    title: 'The Banshee Queen',
+    raid: 'Sanctum of Domination',
+    type: 'shadow',
+    rarity: 'legendary',
+    hp: 130,
+    emblem: 'arrow',
+    attacks: [
+      { name: 'Wailing Arrow', cost: 1, damage: 30 },
+      { name: 'Domination Arrow', cost: 2, damage: 60 },
+    ],
+    flavor: 'The Dark Lady watches.',
+  },
+  {
+    id: 'xavius',
+    kind: 'boss',
+    name: 'Xavius',
+    title: 'The Nightmare Lord',
+    raid: 'Emerald Nightmare',
+    type: 'shadow',
+    rarity: 'epic',
+    hp: 120,
+    emblem: 'void',
+    attacks: [
+      { name: 'Nightmare Slash', cost: 1, damage: 25 },
+      { name: 'Corruption', cost: 2, damage: 60 },
+    ],
+    flavor: 'The Nightmare never ends.',
+  },
+
+  // --------------------------- MORE ARCANE ---------------------------------
+  {
+    id: 'kalecgos',
+    kind: 'boss',
+    name: 'Kalecgos',
+    title: 'The Azure Aspect',
+    raid: 'Sunwell Plateau',
+    type: 'arcane',
+    rarity: 'epic',
+    hp: 120,
+    emblem: 'dragon',
+    attacks: [
+      { name: 'Arcane Pulse', cost: 1, damage: 25 },
+      { name: 'Spellfrost Breath', cost: 2, damage: 60 },
+    ],
+    flavor: "The Sunwell's power is mine to guard.",
+  },
+  {
+    id: 'malchezaar',
+    kind: 'boss',
+    name: 'Prince Malchezaar',
+    title: 'Lord of Karazhan',
+    raid: 'Karazhan',
+    type: 'arcane',
+    rarity: 'rare',
+    hp: 110,
+    emblem: 'star',
+    attacks: [
+      { name: 'Axe Toss', cost: 1, damage: 30 },
+      { name: 'Infernal Strike', cost: 2, damage: 55 },
+    ],
+    flavor: 'All realities, all dimensions — mine.',
+  },
+
+  // ----------------------------- MORE FEL ----------------------------------
+  {
+    id: 'magtheridon',
+    kind: 'boss',
+    name: 'Magtheridon',
+    title: 'The Pit Lord',
+    raid: "Magtheridon's Lair",
+    type: 'fel',
+    rarity: 'rare',
+    hp: 120,
+    emblem: 'demon',
+    attacks: [
+      { name: 'Tainted Claw', cost: 1, damage: 30 },
+      { name: 'Blast Nova', cost: 2, damage: 55 },
+    ],
+    flavor: 'The pit lord breaks free.',
+  },
+  {
+    id: 'tichondrius',
+    kind: 'boss',
+    name: 'Tichondrius',
+    title: 'The Darkener',
+    raid: 'Battle for Mount Hyjal',
+    type: 'fel',
+    rarity: 'common',
+    hp: 100,
+    emblem: 'demon',
+    attacks: [
+      { name: 'Dread Blade', cost: 1, damage: 25 },
+      { name: 'Vampiric Aura', cost: 2, damage: 50 },
+    ],
+    flavor: 'Your blood belongs to the Legion.',
+  },
 ];
 
 // ---------------------------------------------------------------------------
-// Spells (5)
+// Spells (8)
 // ---------------------------------------------------------------------------
 
 const SPELLS = [
@@ -654,6 +858,42 @@ const SPELLS = [
     targeting: 'ownBench',
     text: 'Switch your active boss with a benched boss. (No retreat cost.)',
     flavor: 'Now you see me.',
+  },
+  {
+    id: 'innervate',
+    kind: 'spell',
+    name: 'Innervate',
+    rarity: 'rare',
+    type: 'spell',
+    effect: 'charge',
+    amount: 2,
+    targeting: 'own',
+    text: 'Attach 2 Might to one of your bosses.',
+    flavor: 'The druids answer the call.',
+  },
+  {
+    id: 'frostnova',
+    kind: 'spell',
+    name: 'Frost Nova',
+    rarity: 'rare',
+    type: 'spell',
+    effect: 'sweep',
+    amount: 10,
+    targeting: null,
+    text: "Deal 10 damage to all of your opponent's bosses.",
+    flavor: 'A shard of ice for every foe.',
+  },
+  {
+    id: 'prayer',
+    kind: 'spell',
+    name: 'Prayer of Healing',
+    rarity: 'common',
+    type: 'spell',
+    effect: 'healAll',
+    amount: 25,
+    targeting: null,
+    text: 'Restore 25 HP to all of your bosses.',
+    flavor: 'The Light mends every wound.',
   },
 ];
 

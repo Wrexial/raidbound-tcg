@@ -172,7 +172,17 @@ export function nextAiAction(state, side = AI) {
       }
     }
 
-    // 4b. Shadow Bolt to finish off the enemy active boss.
+    // 4b. Prayer of Healing when several of our bosses are hurt.
+    const prayer = findSpell('healAll');
+    if (prayer) {
+      const amount = getCard(prayer.cardId).amount;
+      const potential = teamBosses(ai).reduce((sum, b) => sum + Math.min(b.damage, amount), 0);
+      if (potential >= 35) {
+        return { type: 'spell', side, uid: prayer.uid };
+      }
+    }
+
+    // 4c. Shadow Bolt to finish off the enemy active boss.
     const bolt = findSpell('damage');
     if (bolt) {
       if (foe.active && effectiveHp(foe.active) <= 20) {
@@ -184,20 +194,61 @@ export function nextAiAction(state, side = AI) {
       }
     }
 
-    // 4c. Shadowstep out of danger.
+    // 4d. Frost Nova when it knocks out any enemy boss.
+    const nova = findSpell('sweep');
+    if (nova) {
+      const amount = getCard(nova.cardId).amount;
+      const targets = [foe.active, ...foe.bench].filter(Boolean);
+      if (targets.some((b) => effectiveHp(b) <= amount)) {
+        return { type: 'spell', side, uid: nova.uid };
+      }
+    }
+
+    // 4e. Shadowstep out of danger.
     const step = findSpell('switch');
     if (step && willRetreat) {
       return { type: 'spell', side, uid: step.uid, targetUid: healthiestBench.uid };
     }
 
-    // 4d. Bloodlust before attacking.
+    // 4f. Innervate when it unlocks a stronger attack right now.
+    const charge = findSpell('charge');
+    if (charge) {
+      const amount = getCard(charge.cardId).amount;
+      const options = activeCard.attacks.map((atk, index) => ({
+        ...atk,
+        ...previewAttack(state, side, index),
+      }));
+      const currentBest = options
+        .filter((atk) => atk.cost <= active.might)
+        .reduce((best, atk) => Math.max(best, atk.damage), 0);
+      const chargedBest = options
+        .filter((atk) => atk.cost <= active.might + amount)
+        .reduce((best, atk) => Math.max(best, atk.damage), 0);
+      if (chargedBest > currentBest) {
+        return { type: 'spell', side, uid: charge.uid, targetUid: active.uid };
+      }
+    }
+
+    // 4g. Bloodlust before attacking.
     const lust = findSpell('buff');
     const canAtk = canAttackNow(state, side);
     if (lust && canAtk && !willRetreat && affordable.length > 0) {
       return { type: 'spell', side, uid: lust.uid };
     }
 
-    // 4e. Arcane Intellect — always fine if nothing better to do.
+    // 4h. Innervate a benched boss if the active one is already charged.
+    if (charge) {
+      const amount = getCard(charge.cardId).amount;
+      const benchNeeding = ai.bench
+        .filter((b) => b.might < maxAttackCost(getCard(b.cardId)))
+        .map((b) => ({ b, card: getCard(b.cardId) }))
+        .sort((a, b) => bestAttackDamage(b.card) - bestAttackDamage(a.card));
+      if (benchNeeding.length) {
+        return { type: 'spell', side, uid: charge.uid, targetUid: benchNeeding[0].b.uid };
+      }
+    }
+
+    // 4i. Arcane Intellect — always fine if nothing better to do.
     const intellect = findSpell('draw');
     if (intellect) {
       return { type: 'spell', side, uid: intellect.uid };

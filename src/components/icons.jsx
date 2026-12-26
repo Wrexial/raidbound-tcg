@@ -280,6 +280,28 @@ const EMBLEMS = {
       />
     </>
   ),
+  snowflake: (
+    <g stroke="currentColor" strokeWidth="7" strokeLinecap="round" fill="none">
+      <path d="M50 8v84M14 29l72 42M86 29 14 71" />
+      <path
+        d="M50 22 38 12M50 22l12-10M50 78l-12 10M50 78l12 10M26 40l-14-2M26 40l2-14M74 40l14-2M74 40l-2-14M26 60l-14 2M26 60l2 14M74 60l14 2M74 60l-2 14"
+        strokeWidth="5"
+      />
+    </g>
+  ),
+  arrow: (
+    <>
+      <path d="M16 84 80 20" stroke="currentColor" strokeWidth="7" strokeLinecap="round" fill="none" />
+      <path d="M86 14 58 21 79 42z" fill="currentColor" />
+      <path
+        d="M16 84 10 66M16 84l18-6M20 80l-2-12"
+        stroke="currentColor"
+        strokeWidth="6"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </>
+  ),
   potion: (
     <>
       <path

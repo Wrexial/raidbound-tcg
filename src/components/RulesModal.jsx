@@ -1,4 +1,5 @@
 import { TYPES, TYPE_ORDER } from '../data/cards.js';
+import { WIN_REWARD, LOSS_REWARD, PACK_COST } from '../game/collection.js';
 import { TypeIcon } from './icons.jsx';
 
 export function TypeChip({ type, small = false }) {
@@ -88,7 +89,12 @@ export function RulesModal({ onClose }) {
             <li>Attacks do not consume Might — only retiring a boss costs 1 Might.</li>
             <li>Each deck contains 6 bosses and 5 spells, with at most 2 copies of any card. If your deck runs out, you simply stop drawing.</li>
             <li>Spells ignore type matchups.</li>
-            <li>Win battles to earn coins (+50 win, +20 loss). Packs cost 100 coins and add 5 cards to your collection.</li>
+            <li>42 bosses and 8 spells to collect — open packs to find them all.</li>
+            <li>
+              Win battles to earn coins: <b>+{WIN_REWARD} for a win</b> (two packs' worth) and{' '}
+              <b>+{LOSS_REWARD} for a loss</b>. Packs cost {PACK_COST} coins and add 5 cards to
+              your collection.
+            </li>
           </ul>
         </div>
       </div>

@@ -194,7 +194,12 @@ export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onOp
         setToast('You need an active boss and a benched boss to switch.');
         return;
       }
-      setMode({ kind: 'spell', uid: cardInst.uid, targeting: card.targeting });
+      setMode({
+        kind: 'spell',
+        uid: cardInst.uid,
+        targeting: card.targeting,
+        effect: card.effect,
+      });
       return;
     }
 
@@ -241,7 +246,9 @@ export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onOp
     if (mode.kind === 'retreat') return side === PLAYER && zone === 'bench';
     if (mode.kind === 'spell') {
       if (mode.targeting === 'enemy') return side === AI;
-      if (mode.targeting === 'own') return side === PLAYER && boss.damage > 0;
+      if (mode.targeting === 'own') {
+        return side === PLAYER && (mode.effect === 'heal' ? boss.damage > 0 : true);
+      }
       if (mode.targeting === 'ownBench') return side === PLAYER && zone === 'bench';
     }
     return false;
@@ -353,6 +360,7 @@ export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onOp
   } else if (mode && mode.kind === 'spell') {
     if (mode.targeting === 'enemy') hint = 'Choose an enemy boss.';
     else if (mode.targeting === 'ownBench') hint = 'Choose a bench boss.';
+    else if (mode.effect === 'charge') hint = 'Choose one of your bosses to gain Might.';
     else hint = 'Choose one of your bosses to heal.';
   } else if (game.turn === 1 && game.activePlayer === PLAYER) {
     hint = 'Turn 1: you cannot attack yet. Play cards, then end your turn.';

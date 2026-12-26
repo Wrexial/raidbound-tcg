@@ -59,9 +59,9 @@ export default function PlayScreen({ profile, onStart, onEditDeck, onGoDecks }) 
         </p>
         <div className="reward-strip">
           <span className="reward-chip">
-            <CoinIcon size={13} /> Win +{WIN_REWARD}
+            <CoinIcon size={13} /> Win +{WIN_REWARD} (2 packs)
           </span>
-          <span className="reward-chip">Loss +{LOSS_REWARD}</span>
+          <span className="reward-chip">Loss +{LOSS_REWARD} (1 pack)</span>
           <span className="reward-chip">Pack {PACK_COST} coins</span>
         </div>
       </header>

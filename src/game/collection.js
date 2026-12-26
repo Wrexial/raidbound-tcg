@@ -22,11 +22,11 @@ export const PACK_BOSS_SLOTS = 4;
 export const PACK_COST = 100;
 export const LEGENDARY_PITY = 20;
 
-export const WIN_REWARD = 50;
-export const LOSS_REWARD = 20;
-export const STARTING_COINS = 300;
+export const WIN_REWARD = 200;
+export const LOSS_REWARD = 100;
+export const STARTING_COINS = 1000;
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const STORAGE_KEY = 'raidbound-save-v1';
 
 // ---------------------------------------------------------------------------

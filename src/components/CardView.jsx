@@ -18,6 +18,9 @@ export const SPELL_VISUALS = {
   shadowbolt: { emblem: 'shadowbolt', label: 'Shadow' },
   bloodlust: { emblem: 'storm', label: 'Shout' },
   shadowstep: { emblem: 'void', label: 'Shadow' },
+  innervate: { emblem: 'leaf', label: 'Nature' },
+  frostnova: { emblem: 'snowflake', label: 'Frost' },
+  prayer: { emblem: 'sun', label: 'Holy' },
 };
 
 /**

@@ -247,6 +247,7 @@ function dealDamage(s, targetSide, targetUid, amount, strong = false) {
 
   if (!tp.active && tp.bench.length === 0) {
     s.winner = otherSide(targetSide);
+    s.pending = null;
     addLog(s, `${label(s.winner)} win${s.winner === PLAYER ? '' : 's'} the battle!`, 'win');
     return { ko: true, activeKo: zone === 'active', winner: s.winner };
   }
@@ -348,6 +349,32 @@ export function playSpell(state, side, handUid, targetUid = null) {
       dealDamage(s, foeSide, targetUid, card.amount);
       return s;
     }
+    case 'charge': {
+      if (targetUid == null) throw new Error('Choose one of your bosses.');
+      const found = findOwnBoss(p, targetUid);
+      if (!found) throw new Error('Choose one of your bosses.');
+      found.boss.might += card.amount;
+      addLog(
+        s,
+        `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name} — ${getCard(found.boss.cardId).name} gains ${card.amount} Might.`,
+        'spell',
+      );
+      break;
+    }
+    case 'healAll': {
+      const own = [p.active, ...p.bench].filter(Boolean);
+      let healed = 0;
+      for (const boss of own) {
+        const amount = Math.min(card.amount, boss.damage);
+        if (amount > 0) {
+          boss.damage -= amount;
+          healed += amount;
+        }
+      }
+      if (healed === 0) throw new Error('Your bosses are already at full health.');
+      addLog(s, `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name} (+${healed} HP total).`, 'spell');
+      break;
+    }
     case 'buff': {
       p.bloodlust = true;
       addLog(s, `${label(side)} cast${side === PLAYER ? '' : 's'} Bloodlust! (+20 damage to the next attack this turn)`, 'spell');
@@ -364,6 +391,21 @@ export function playSpell(state, side, handUid, targetUid = null) {
       p.bench.push(outgoing);
       addLog(s, `${label(side)} use${side === PLAYER ? '' : 's'} Shadowstep: ${getCard(incoming.cardId).name} takes the field.`, 'spell');
       break;
+    }
+    case 'sweep': {
+      addLog(s, `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name}!`, 'spell');
+      const targets = [foe.active, ...foe.bench].filter(Boolean).map((b) => b.uid);
+      // Remove the spell before damage resolves so the state stays consistent on KOs.
+      const [instance] = p.hand.splice(idx, 1);
+      p.discard.push({ uid: instance.uid, cardId: instance.cardId });
+      p.spellPlayed = true;
+      for (const uid of targets) {
+        if (s.winner) break;
+        if (findOwnBoss(s.players[foeSide], uid)) {
+          dealDamage(s, foeSide, uid, card.amount);
+        }
+      }
+      return s;
     }
     default:
       throw new Error('Unknown spell effect.');

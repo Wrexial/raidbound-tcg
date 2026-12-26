@@ -102,7 +102,7 @@ function makeState({
 // ---------------------------------------------------------------------------
 
 test('card database is complete and valid', () => {
-  assert.equal(BOSS_LIST.length, 30);
+  assert.equal(BOSS_LIST.length, 42);
   for (const boss of BOSS_LIST) {
     assert.ok(boss.hp >= 90, boss.id);
     assert.equal(boss.attacks.length, 2, boss.id);
@@ -400,6 +400,118 @@ test('Shadowstep switches without paying a retreat cost', () => {
 });
 
 // ---------------------------------------------------------------------------
+// New spells (Innervate, Frost Nova, Prayer of Healing)
+// ---------------------------------------------------------------------------
+
+test('Innervate attaches 2 Might to one of your bosses', () => {
+  let s = makeState({
+    playerHand: ['innervate'],
+    playerActive: 'ragnaros',
+    playerMight: 0,
+    playerBench: ['illidan'],
+  });
+  s = playSpell(s, PLAYER, 30, 10); // target the benched boss
+  assert.equal(s.players.player.bench[0].might, 2);
+  assert.equal(s.players.player.active.might, 0);
+  assert.equal(s.players.player.spellPlayed, true);
+  assert.equal(s.players.player.discard.length, 1);
+  assert.equal(s.players.player.hand.length, 0);
+
+  // cannot target an enemy boss or leave the target empty
+  assert.throws(
+    () => playSpell(makeState({ playerHand: ['innervate'] }), PLAYER, 30, 2),
+    /your bosses/i,
+  );
+  assert.throws(
+    () => playSpell(makeState({ playerHand: ['innervate'] }), PLAYER, 30),
+    /your bosses/i,
+  );
+});
+
+test('Frost Nova deals 10 damage to every enemy boss and nothing to yours', () => {
+  let s = makeState({
+    playerHand: ['frostnova'],
+    playerActive: 'ragnaros',
+    aiActive: 'illidan',
+    aiBench: ['guldan', 'kelthuzad'],
+  });
+  s = playSpell(s, PLAYER, 30);
+  assert.equal(s.players.ai.active.damage, 10);
+  assert.deepEqual(
+    s.players.ai.bench.map((b) => b.damage),
+    [10, 10],
+  );
+  assert.equal(s.players.player.active.damage, 0);
+  assert.equal(s.players.player.spellPlayed, true);
+  assert.equal(s.players.player.discard.length, 1);
+  assert.equal(s.pending, null);
+});
+
+test('Frost Nova handles knockouts, promotion prompts and victory', () => {
+  // active boss at 5 HP → dies, bench survives (10 damage) → promotion pending
+  let s = makeState({
+    playerHand: ['frostnova'],
+    aiActive: 'illidan', // 120 HP
+    aiDamage: 115,
+    aiBench: ['guldan'], // 110 HP
+  });
+  s = playSpell(s, PLAYER, 30);
+  assert.equal(s.players.ai.active, null);
+  assert.equal(s.pending.type, 'promotion');
+  assert.equal(s.pending.player, AI);
+  assert.equal(s.pending.thenEndTurn, false);
+  assert.equal(s.players.ai.bench[0].damage, 10);
+  assert.equal(s.winner, null);
+
+  // only a bench boss dies → active still damaged, no promotion prompt
+  let b = makeState({
+    playerHand: ['frostnova'],
+    aiActive: 'illidan',
+    aiBench: ['guldan'],
+  });
+  b.players.ai.bench[0].damage = 105; // 5 HP left
+  b = playSpell(b, PLAYER, 30);
+  assert.equal(b.players.ai.active.damage, 10);
+  assert.equal(b.players.ai.bench.length, 0);
+  assert.equal(b.pending, null);
+
+  // active and last bench boss both die → win, no pending prompt left behind
+  let w = makeState({
+    playerHand: ['frostnova'],
+    aiActive: 'illidan',
+    aiDamage: 115,
+    aiBench: ['guldan'],
+  });
+  w.players.ai.bench[0].damage = 105;
+  w = playSpell(w, PLAYER, 30);
+  assert.equal(w.winner, PLAYER);
+  assert.equal(w.pending, null);
+  assert.equal(w.players.ai.active, null);
+  assert.equal(w.players.ai.bench.length, 0);
+});
+
+test('Prayer of Healing restores 25 HP to every friendly boss (capped)', () => {
+  let s = makeState({
+    playerHand: ['prayer'],
+    playerActive: 'ragnaros',
+    playerDamage: 40,
+    playerBench: ['illidan', 'guldan'],
+  });
+  s.players.player.bench[0].damage = 10; // only 10 to heal
+  s.players.player.bench[1].damage = 0; // already full
+  s = playSpell(s, PLAYER, 30);
+  assert.equal(s.players.player.active.damage, 15);
+  assert.equal(s.players.player.bench[0].damage, 0);
+  assert.equal(s.players.player.bench[1].damage, 0);
+  assert.equal(s.players.ai.active.damage, 0); // enemies are not healed
+  assert.equal(s.players.player.spellPlayed, true);
+
+  // if everyone is already at full HP the spell is not wasted
+  const full = makeState({ playerHand: ['prayer'], playerDamage: 0 });
+  assert.throws(() => playSpell(full, PLAYER, 30), /full health/i);
+});
+
+// ---------------------------------------------------------------------------
 // Turn flow
 // ---------------------------------------------------------------------------
 
@@ -501,6 +613,72 @@ test('AI chooses a starter and plays a full game against a simple player', () =>
 
   assert.ok(game.winner, `game should finish (turn ${game.turn})`);
   assert.ok(guard < 600);
+});
+
+test('AI casts Frost Nova to finish off a wounded enemy boss', () => {
+  const s = makeState({
+    playerActive: 'illidan',
+    aiActive: 'ragnaros',
+    activePlayer: AI,
+    turn: 2,
+  });
+  s.players.player.active.damage = 115; // 5 HP left; Frost Nova deals 10
+  s.players.player.bench = []; // last boss → Frost Nova wins outright
+  s.players.ai.mightAttached = true;
+  s.players.ai.hand = [inst(99, 'frostnova')];
+
+  const action = nextAiAction(s);
+  assert.deepEqual(action, { type: 'spell', side: AI, uid: 99 });
+  const next = applyAction(s, action);
+  assert.equal(next.winner, AI);
+  assert.equal(next.pending, null);
+});
+
+test('AI casts Innervate to unlock a stronger attack', () => {
+  const s = makeState({
+    aiActive: 'ragnaros', // attacks: 30 @ 1 Might, 60 @ 2 Might
+    playerActive: 'illidan',
+    activePlayer: AI,
+    aiMight: 1,
+    turn: 2,
+  });
+  s.players.ai.mightAttached = true;
+  s.players.ai.hand = [inst(99, 'innervate')];
+
+  const action = nextAiAction(s);
+  assert.deepEqual(action, { type: 'spell', side: AI, uid: 99, targetUid: 2 });
+  const next = applyAction(s, action);
+  assert.equal(next.players.ai.active.might, 3);
+  assert.equal(next.players.ai.spellPlayed, true);
+
+  // after Innervate the AI should swing with the strongest attack (index 1)
+  const followUp = nextAiAction(next);
+  assert.equal(followUp.type, 'attack');
+  assert.equal(followUp.attackIndex, 1);
+});
+
+test('AI casts Prayer of Healing when multiple bosses are hurt', () => {
+  const s = makeState({
+    aiActive: 'ragnaros',
+    playerActive: 'illidan',
+    activePlayer: AI,
+    aiMight: 1,
+    turn: 2,
+  });
+  s.players.ai.active.damage = 25;
+  s.players.ai.mightAttached = true;
+  s.players.ai.bench = [
+    { ...inst(20, 'guldan'), damage: 20 },
+    { ...inst(21, 'kelthuzad'), damage: 20 },
+  ];
+  s.players.ai.hand = [inst(99, 'prayer')];
+
+  const action = nextAiAction(s);
+  assert.deepEqual(action, { type: 'spell', side: AI, uid: 99 });
+  const next = applyAction(s, action);
+  assert.equal(next.players.ai.active.damage, 0); // 25 healed
+  assert.equal(next.players.ai.bench[0].damage, 0); // 20 of 25 healed
+  assert.equal(next.players.ai.bench[1].damage, 0);
 });
 
 // ---------------------------------------------------------------------------

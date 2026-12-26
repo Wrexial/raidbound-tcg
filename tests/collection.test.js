@@ -45,6 +45,7 @@ import {
   normalizeProfile,
   loadProfile,
   saveProfile,
+  SAVE_VERSION,
 } from '../src/game/collection.js';
 import {
   PLAYER,
@@ -74,16 +75,18 @@ test('every card has a valid rarity', () => {
   for (const card of [...BOSS_LIST, ...SPELL_LIST]) {
     assert.ok(RARITIES[card.rarity], `${card.id} has invalid rarity`);
   }
+  assert.equal(BOSS_LIST.length, 42);
+  assert.equal(SPELL_LIST.length, 8);
   assert.deepEqual(
     RARITY_ORDER.map((r) => BOSS_POOLS[r].length),
-    [9, 10, 6, 5],
+    [12, 14, 9, 7],
   );
   assert.deepEqual(
     RARITY_ORDER.map((r) => SPELL_POOLS[r].length),
-    [3, 2, 0, 0],
+    [4, 4, 0, 0],
   );
   const total = Object.values(BOSS_POOLS).flat().length + Object.values(SPELL_POOLS).flat().length;
-  assert.equal(total, 35);
+  assert.equal(total, 50);
 });
 
 // ---------------------------------------------------------------------------
@@ -93,7 +96,7 @@ test('every card has a valid rarity', () => {
 test('starter profile has coins, a valid starter deck and a starter collection', () => {
   const profile = createStarterProfile();
   assert.equal(profile.coins, STARTING_COINS);
-  assert.equal(profile.version, 1);
+  assert.equal(profile.version, SAVE_VERSION);
   assert.equal(profile.stats.wins, 0);
   assert.equal(profile.stats.packsOpened, 0);
 
@@ -404,6 +407,12 @@ test('openPack throws when the player cannot afford a pack', () => {
 // Rewards
 // ---------------------------------------------------------------------------
 
+test('battle rewards are two packs for a win and one pack for a loss', () => {
+  assert.equal(WIN_REWARD, PACK_COST * 2);
+  assert.equal(LOSS_REWARD, PACK_COST);
+  assert.equal(STARTING_COINS, PACK_COST * 10);
+});
+
 test('recordGameResult awards coins and tracks wins/losses', () => {
   const profile = createStarterProfile();
   let res = recordGameResult(profile, PLAYER);
@@ -432,8 +441,13 @@ test('normalizeProfile repairs bad or incomplete saves', () => {
   assert.deepEqual(normalizeProfile('nonsense'), starter);
   assert.deepEqual(normalizeProfile({ version: 99 }), starter);
 
+  // saves from an older game version reset to the new starter profile
+  const legacy = normalizeProfile({ version: 1, coins: 350, collection: { fyrakk: 2 } });
+  assert.deepEqual(legacy, starter);
+  assert.equal(legacy.coins, 1000);
+
   const repaired = normalizeProfile({
-    version: 1,
+    version: SAVE_VERSION,
     coins: -50,
     collection: { fyrakk: 2, ragnaros: 0, bogus: 4, helya: 'x' },
     decks: [{ id: 'd1', name: 'Mine', cards: ['fyrakk', 'bogus', 'potion'] }],
