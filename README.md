@@ -46,8 +46,8 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   Prayer of Healing, Frost Nova, Innervate, Rallying Cry, Disarm, Cleave, Drain Life,
   Sprint, Resurrection.
 - **12 expansion packs** — choose any expansion from Classic through **Midnight**. Each
-  60-coin pack contains 3 boss cards: 2 from your chosen expansion + 1 wildcard boss (Rare
-  or better) from any expansion. **Spells and terrain cards are crafted only** and no longer
+  50-coin pack contains 5 boss cards: 4 from your chosen expansion + 1 wildcard boss (Rare or
+  better) from any expansion. **Spells and terrain cards are crafted only** and no longer
   appear in packs.
 - **16 collectible Terrain cards** — a third card kind alongside bosses and spells. Every
   deck has **1 terrain slot**; both decks' terrain cards apply their location modifier to the
@@ -139,7 +139,7 @@ loses.
   card you own. If your deck runs out you simply stop drawing — no penalty.
 - Retreating is the only thing that consumes Might.
 - Battles earn coins: **+200 for a win and +100 for a loss**. An expansion pack costs
-  **60 coins** and contains 3 boss cards. Spells don't drop from packs — craft them with
+  **50 coins** and contains 5 boss cards. Spells don't drop from packs — craft them with
   Arcane Dust.
 
 ---
@@ -256,9 +256,9 @@ every type, so AI matchups stay varied.
 | --- | --- |
 | Win a battle | **+200** |
 | Lose a battle | **+100** |
-| Open an expansion pack (3 bosses) | **−60** |
+| Open an expansion pack (5 bosses) | **−50** |
 
-You start with **1000 coins** (enough for 16 packs), a **Starter Deck** (which includes the
+You start with **1000 coins** (enough for 20 packs), a **Starter Deck** (which includes the
 Molten Core terrain), 12 starter bosses (two of each type, one copy each), **2 copies of the
 5 original spells** and **2 copies of all 8 Common terrain cards**. Spells no
 longer drop from packs: the other 9 spells (Prayer of Healing, Frost Nova, Innervate,
@@ -307,16 +307,16 @@ console.
 
 ### Expansion packs (12 expansions)
 
-Every pack costs **60 coins** and contains **3 boss cards**:
+Every pack costs **50 coins** and contains **5 boss cards**:
 
-- **2 bosses from your selected expansion** (slots 1–2)
-- **1 wildcard boss from any expansion** (slot 3), always **Rare or better**
+- **4 bosses from your selected expansion** (slots 1–4)
+- **1 wildcard boss from any expansion** (slot 5), always **Rare or better**
 - **No spells or terrain** — spells and terrain cards are crafted only in the Collection tab
 
 | Pack slot | Common | Rare | Epic | Legendary |
 | --- | --- | --- | --- | --- |
-| Expansion slots 1–2 | 70% | 24% | 5% | 1% |
-| Wildcard slot 3 (Rare+) | — | 72% | 23% | 5% |
+| Expansion slots 1–4 | 70% | 24% | 5% | 1% |
+| Wildcard slot 5 (Rare+) | — | 72% | 23% | 5% |
 
 Choose the expansion pack on the Packs tab (Classic 210 bosses, TBC 103, Wrath 102,
 Cataclysm 80, MoP 64, WoD 63, Legion 100, BFA 90, Shadowlands 68, Dragonflight 66,
@@ -504,7 +504,7 @@ The suite (89 tests) covers:
 - full games played to completion for every AI deck pairing and a player-built starter deck
 - starter profile, starter collection and deck validation (counts, ownership, copy limit)
 - `canAddCard` limit explanations and all deck CRUD helpers (create/rename/delete/active)
-- expansion packs: 3 bosses (2 from the selected expansion + 1 Rare+ wildcard), no spells,
+- expansion packs: 5 bosses (4 from the selected expansion + 1 Rare+ wildcard), no spells or terrain,
   deterministic seeds, duplicate-softening, unknown-expansion rejection and the 20-pack
   Legendary pity timer
 - `openPack` coin deduction, collection updates, “new card” flags and pity counter resets

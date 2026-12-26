@@ -18,10 +18,10 @@ export const DECK_TERRAINS = 1;
 export const MAX_COPIES = 2;
 export const MAX_DECKS = 12;
 
-export const PACK_SIZE = 3;
-export const PACK_BOSS_SLOTS = 3;
-export const PACK_EXPANSION_SLOTS = 2;
-export const PACK_COST = 60;
+export const PACK_SIZE = 5;
+export const PACK_BOSS_SLOTS = 5;
+export const PACK_EXPANSION_SLOTS = 4;
+export const PACK_COST = 50;
 export const LEGENDARY_PITY = 20;
 
 export const WIN_REWARD = 200;
@@ -525,9 +525,9 @@ export function craftCard(profile, cardId) {
 // Pack contents & opening
 // ---------------------------------------------------------------------------
 
-// Expansion packs contain 3 bosses: 2 from the chosen expansion using standard
+// Expansion packs contain 5 bosses: 4 from the chosen expansion using standard
 // odds, plus 1 wildcard boss from any expansion that is always Rare or better.
-// Spells are crafted only (not found in packs).
+// Spells and terrain cards are crafted only (not found in packs).
 const EXPANSION_SLOT_WEIGHTS = { common: 70, rare: 24, epic: 5, legendary: 1 };
 const WILDCARD_WEIGHTS = { rare: 72, epic: 23, legendary: 5 };
 
@@ -550,7 +550,7 @@ function pickCard(poolIds, collection, rng) {
 }
 
 /**
- * Roll the 3 boss card ids in an expansion pack: 2 bosses from the chosen
+ * Roll the 5 boss card ids in an expansion pack: 4 bosses from the chosen
  * expansion + 1 wildcard boss (Rare or better) from any expansion.
  * `profile.stats.packsSinceLegendary` drives the legendary pity timer (a
  * legendary is forced on the 20th pack's wildcard slot).

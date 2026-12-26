@@ -399,9 +399,9 @@ test('every raid instance in WoW history is represented by at least one boss', (
   assert.ok(covered.size >= 56);
 });
 
-test('expansion packs contain 3 bosses: 2 from the chosen expansion + 1 Rare+ wildcard', () => {
+test('expansion packs contain 5 bosses: 4 from the chosen expansion + 1 Rare+ wildcard', () => {
   const profile = createStarterProfile();
-  assert.equal(PACK_SIZE, 3);
+  assert.equal(PACK_SIZE, 5);
   for (const exp of EXPANSIONS) {
     for (let seed = 1; seed <= 8; seed += 1) {
       const pack = generatePack(profile, exp.id, seededRng(seed));
@@ -410,13 +410,14 @@ test('expansion packs contain 3 bosses: 2 from the chosen expansion + 1 Rare+ wi
         assert.ok(CARDS[id], `unknown id ${id}`);
         assert.equal(CARDS[id].kind, 'boss');
       }
-      // first two cards come from the selected expansion
-      assert.equal(expansionForBoss(CARDS[pack[0]]), exp.id);
-      assert.equal(expansionForBoss(CARDS[pack[1]]), exp.id);
+      // first four cards come from the selected expansion
+      for (let i = 0; i < 4; i += 1) {
+        assert.equal(expansionForBoss(CARDS[pack[i]]), exp.id);
+      }
       // the wildcard slot is guaranteed Rare or better
-      assert.ok(['rare', 'epic', 'legendary'].includes(CARDS[pack[2]].rarity));
-      // spells never appear in packs
-      assert.equal(pack.some((id) => CARDS[id].kind === 'spell'), false);
+      assert.ok(['rare', 'epic', 'legendary'].includes(CARDS[pack[4]].rarity));
+      // spells and terrains never appear in packs
+      assert.equal(pack.some((id) => CARDS[id].kind !== 'boss'), false);
     }
   }
 });
@@ -441,11 +442,10 @@ test('generatePack prefers cards the player owns fewer than 2 copies of', () => 
   const profile = { ...createStarterProfile(), collection };
   // rng constant 0 → common for expansion slots, rare for wildcard, first preferred card
   const pack = generatePack(profile, 'classic', () => 0);
-  assert.equal(pack[0], target);
-  assert.equal(pack[1], target);
+  assert.deepEqual(pack.slice(0, 4), [target, target, target, target]);
   const expectedWildcard = BOSS_POOLS.rare.find((id) => (collection[id] || 0) < MAX_COPIES);
-  assert.equal(pack[2], expectedWildcard);
-  assert.equal(CARDS[pack[2]].rarity, 'rare');
+  assert.equal(pack[4], expectedWildcard);
+  assert.equal(CARDS[pack[4]].rarity, 'rare');
 });
 
 test('legendary pity forces a legendary on the 20th pack', () => {
@@ -455,7 +455,7 @@ test('legendary pity forces a legendary on the 20th pack', () => {
     stats: { ...base.stats, packsSinceLegendary: LEGENDARY_PITY - 1 },
   };
   const pack = generatePack(lucky, 'classic', () => 0);
-  assert.equal(CARDS[pack[2]].rarity, 'legendary');
+  assert.equal(CARDS[pack[4]].rarity, 'legendary');
   assert.equal(pack.filter((id) => CARDS[id].rarity === 'legendary').length >= 1, true);
 
   // 18 packs since a legendary does not force one
@@ -464,7 +464,7 @@ test('legendary pity forces a legendary on the 20th pack', () => {
     stats: { ...base.stats, packsSinceLegendary: LEGENDARY_PITY - 2 },
   };
   const pack2 = generatePack(notYet, 'classic', () => 0);
-  assert.equal(CARDS[pack2[2]].rarity, 'rare');
+  assert.equal(CARDS[pack2[4]].rarity, 'rare');
 });
 
 test('generatePack rejects an unknown expansion', () => {
@@ -489,8 +489,9 @@ test('openPack deducts coins, adds boss cards to the collection and flags new ca
   assert.equal(result.profile.coins, profile.coins - PACK_COST);
   assert.equal(result.cards.length, PACK_SIZE);
   assert.equal(result.profile.stats.packsOpened, 1);
-  assert.equal(expansionForBoss(CARDS[result.cards[0].id]), 'tww');
-  assert.equal(expansionForBoss(CARDS[result.cards[1].id]), 'tww');
+  for (let i = 0; i < 4; i += 1) {
+    assert.equal(expansionForBoss(CARDS[result.cards[i].id]), 'tww');
+  }
   for (const card of result.cards) {
     assert.equal(CARDS[card.id].kind, 'boss');
     const beforeCount = profile.collection[card.id] || 0;
@@ -524,7 +525,7 @@ test('openPack pity counter increments without a legendary and resets on one', (
 
 test('openPack throws when the player cannot afford a pack', () => {
   const broke = { ...createStarterProfile(), coins: PACK_COST - 1 };
-  assert.throws(() => openPack(broke, 'classic'), /need 60 coins/i);
+  assert.throws(() => openPack(broke, 'classic'), /need 50 coins/i);
   const ok = { ...createStarterProfile(), coins: PACK_COST };
   const result = openPack(ok, 'classic', seededRng(1));
   assert.equal(result.profile.coins, 0);
@@ -535,8 +536,8 @@ test('openPack throws when the player cannot afford a pack', () => {
 // ---------------------------------------------------------------------------
 
 test('economy constants: pack cost, starting coins and battle rewards', () => {
-  assert.equal(PACK_COST, 60);
-  assert.equal(PACK_SIZE, 3);
+  assert.equal(PACK_COST, 50);
+  assert.equal(PACK_SIZE, 5);
   assert.equal(WIN_REWARD, 200);
   assert.equal(LOSS_REWARD, 100);
   assert.equal(STARTING_COINS, 1000);
@@ -655,8 +656,9 @@ test('daily free pack can be claimed once per day and adds cards', () => {
   assert.equal(res.profile.daily.progress.packs, 1);
   assert.equal(res.profile.daily.questDate, day);
   assert.equal(total(res.profile.collection), total(base.collection) + PACK_SIZE);
-  assert.equal(expansionForBoss(CARDS[res.cards[0].id]), 'sl');
-  assert.equal(expansionForBoss(CARDS[res.cards[1].id]), 'sl');
+  for (let i = 0; i < 4; i += 1) {
+    assert.equal(expansionForBoss(CARDS[res.cards[i].id]), 'sl');
+  }
 
   assert.throws(
     () => claimDailyPack(res.profile, 'sl', seededRng(8), day),
@@ -668,8 +670,9 @@ test('daily free pack can be claimed once per day and adds cards', () => {
   assert.equal(next.profile.daily.lastPackDate, '2026-03-11');
   assert.equal(next.profile.stats.packsOpened, 2);
   assert.equal(next.profile.daily.progress.packs, 1); // new day, new quest progress
-  assert.equal(expansionForBoss(CARDS[next.cards[0].id]), 'df');
-  assert.equal(expansionForBoss(CARDS[next.cards[1].id]), 'df');
+  for (let i = 0; i < 4; i += 1) {
+    assert.equal(expansionForBoss(CARDS[next.cards[i].id]), 'df');
+  }
 });
 
 test('daily quests track battles, spells, bosses and packs', () => {

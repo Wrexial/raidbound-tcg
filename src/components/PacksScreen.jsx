@@ -119,7 +119,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
         <div className="section-label">Booster Packs</div>
         <h1 className="page-title">Open Expansion Packs</h1>
         <p className="page-sub">
-          Each pack contains <b>{PACK_SIZE} boss cards</b> — 2 from your selected expansion and 1{' '}
+          Each pack contains <b>{PACK_SIZE} boss cards</b> — 4 from your selected expansion and 1{' '}
           <b>wildcard</b> boss (Rare or better) from any expansion. A <b>Legendary</b> is guaranteed
           within {LEGENDARY_PITY} packs. Spells and terrain cards are crafted only in the Collection tab.
         </p>
@@ -150,7 +150,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
         </div>
         <p className="expansion-picker__note">
           <b>{selectedExpansion.name}</b> — {selectedExpansionCount} bosses in this expansion's
-          pool. Each pack has 2 bosses from {selectedExpansion.name} + 1 wildcard boss (Rare or
+          pool. Each pack has 4 bosses from {selectedExpansion.name} + 1 wildcard boss (Rare or
           better) from any expansion.
         </p>
       </section>
@@ -350,7 +350,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
               </p>
             )}
             <p className="pack-odds">
-              2 bosses from {selectedExpansion.name} + 1 wildcard boss (Rare or better) · duplicates
+              4 bosses from {selectedExpansion.name} + 1 wildcard boss (Rare or better) · duplicates
               become extra copies (max 2 per deck) · new cards are added to your collection
               automatically.
             </p>

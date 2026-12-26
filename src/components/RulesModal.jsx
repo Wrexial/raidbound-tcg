@@ -116,7 +116,7 @@ export function RulesModal({ onClose }) {
             <li>
               Win battles to earn coins: <b>+{WIN_REWARD} for a win</b> and{' '}
               <b>+{LOSS_REWARD} for a loss</b>. Packs cost {PACK_COST} coins and contain{' '}
-              {PACK_SIZE} boss cards — 2 from your chosen expansion plus 1 wildcard boss from any
+              {PACK_SIZE} boss cards — 4 from your chosen expansion plus 1 wildcard boss from any
               expansion.
             </li>
           </ul>
