@@ -50,13 +50,19 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Collection tab with crafting & dusting** — browse all 80 cards with type filters and
   search; extra copies beyond 2 can be dusted for **Arcane Dust** and spent to craft the
   cards you're missing.
+- **Arena Draft mode** — pay 100 coins to draft 6 bosses and 5 spells from scratch (pick 1 of
+  3 each round), then fight preset raid decks until 3 wins or 2 losses for up to 400 coins.
+- **Deck share codes** — share any complete deck as a text code (`RB1:…`) and import decks
+  from friends in the Decks tab.
+- **AI speed toggle** — switch AI turn pacing between 1×, 2× and instant in the battle topbar;
+  the setting is remembered.
 - **Daily rewards & quests** — claim a free booster pack every day and complete four daily
   quests (win a battle, cast spells, play bosses, open packs) for bonus coins.
 - **Sound effects with a mute toggle** — synthesized Web Audio SFX for packs, battles,
   crafting and rewards (no audio files needed), with a sound button in the nav and battle
   topbar.
-- **72 unit tests** covering the battle engine, AI, packs, crafting, daily quests, deck
-  validation and save data.
+- **79 unit tests** covering the battle engine, AI, packs, crafting, daily quests, Arena
+  drafting, deck codes, deck validation and save data.
 - **AI opponent** that channels Might, builds a bench, uses spells, retreats wounded bosses,
   promotes wisely, and goes for lethal.
 - **Full battle UI** — a centered battlefield with each bench lined up *behind* its active
@@ -343,6 +349,24 @@ Every pack contains **5 cards: 4 bosses + 1 spell**.
   Zul'jin, Uu'nat, Ossirian the Unscarred, Kazzara, Healing Potion, Arcane Intellect,
   Bloodlust, Prayer of Healing, Disarm, Cleave, Resurrection
 
+### Arena Draft
+
+The **Arena** tab is a self-contained draft mode that doesn't use your collection:
+
+- Entry costs **100 coins** (one pack).
+- Draft **6 bosses** (picks 1–6) and **5 spells** (picks 7–11). Each round offers 3 distinct
+  cards to choose from, and you can never be offered a third copy of a card already picked.
+- Fight a random preset raid deck each round until you reach **3 wins** or **2 losses**.
+- Arena battles don't pay the normal battle coins — your prize is paid automatically when
+  the run ends. Daily quest progress still counts (wins, spells cast, bosses played).
+
+| Run result | Prize |
+| --- | --- |
+| 3 wins | 400 coins |
+| 2 wins | 200 coins |
+| 1 win | 100 coins |
+| 0 wins | 50 coins |
+
 ### Deck rules
 
 A legal deck has **exactly 6 bosses and 5 spells**, with **at most 2 copies of any card**,
@@ -360,6 +384,17 @@ In the **Decks** tab you can:
 - Add/remove copies with **− / +**; the builder tracks `Bosses x/6` and `Spells x/5` live
   and explains why a card can't be added (not owned, copy limit, slot full).
 - Click **Go to Battle** once the deck is complete.
+- Click **Share** on any complete deck to get a code like
+  `RB1:fyrakk.helya.cenarius.denathrius.algalon.mannoroth.potion.potion.intellect.shadowbolt.bloodlust`.
+  **Import** on the Decks tab accepts a pasted code (validated for 6 bosses + 5 spells, max
+  2 copies, known cards) and creates a new deck. Imported decks containing cards you don't
+  own yet are saved but can't be used until you collect them.
+
+### Battle speed
+
+The battle topbar has a speed button (`1×` → `2×` → `⚡` instant) that controls how long the AI
+waits between actions. It's saved in `localStorage` and applies to both regular and Arena
+battles.
 
 ---
 
@@ -385,14 +420,17 @@ In the **Decks** tab you can:
 │  ├─ game/
 │  │  ├─ engine.js            # Pure game state machine (no React, no DOM)
 │  │  ├─ ai.js                # Heuristic AI (returns the next action for either side)
-│  │  └─ collection.js        # Coins, packs, rarity odds, deck validation, save data
+│  │  ├─ arena.js             # Arena draft, run tracking and payouts (pure helpers)
+│  │  ├─ speed.js             # AI speed setting + action delay helpers
+│  │  └─ collection.js        # Coins, dust, packs, deck validation, share codes, save data
 │  └─ components/
-│     ├─ TopNav.jsx           # Battle / Decks / Collection / Packs nav, coins, dust
+│     ├─ TopNav.jsx           # Battle / Arena / Decks / Collection / Packs nav, coins, dust
 │     ├─ PlayScreen.jsx       # Battle tab: pick a deck, preview it, start a battle
-│     ├─ DeckBuilder.jsx      # Decks tab: create/edit decks from your collection
+│     ├─ ArenaScreen.jsx      # Arena tab: draft 6 bosses + 5 spells, run battles, results
+│     ├─ DeckBuilder.jsx      # Decks tab: edit decks, share/import codes
 │     ├─ CollectionScreen.jsx # Collection tab: browse, craft and dust cards
 │     ├─ PacksScreen.jsx      # Packs tab: daily reward/quests, buy packs + flip reveal
-│     ├─ Game.jsx             # Battle screen, AI turn driver, overlays, log, rewards
+│     ├─ Game.jsx             # Battle screen, AI speed, turn driver, overlays, log, rewards
 │     ├─ CardView.jsx         # Full card rendering (bosses + spells)
 │     ├─ BossUnit.jsx         # Active / bench board units + attack buttons
 │     ├─ Portrait.jsx         # Boss portrait <img> with graceful fallback
@@ -402,7 +440,8 @@ In the **Decks** tab you can:
 │     └─ icons.jsx            # SVG type icons, Might, coin, dust, rarity gem, emblems
 ├─ tests/
 │  ├─ engine.test.js          # Battle rules, spells, KO/promotion, AI games
-│  └─ collection.test.js      # Packs, pity, rarity odds, decks, crafting, dailies, save
+│  ├─ collection.test.js      # Packs, pity, rarity odds, decks, crafting, dailies, save
+│  └─ arena.test.js           # Arena drafting/payouts, AI speed, deck share codes
 ```
 
 ### Engine design
@@ -446,7 +485,7 @@ In the **Decks** tab you can:
 npm test
 ```
 
-The suite (72 tests) covers:
+The suite (79 tests) covers:
 
 - card/deck data integrity (66 bosses, 14 spells, rarities, 5 AI raid decks)
 - every WoW raid instance (all 56, Classic through The War Within) has at least one boss card
@@ -470,6 +509,10 @@ The suite (72 tests) covers:
 - daily free pack (once per day, next-day reset, coin-free, pity/collection updates) and
   daily quest progress/claims/reset across wins, spells, bosses and packs
 - save migration from version-2 saves to the current dust/daily schema
+- Arena Draft: 6 boss + 5 spell rounds, 3 distinct options, no third copies, entry fee,
+  battle deck shape, 3-win/2-loss run end and payout table
+- AI speed cycling and action delay scaling, plus deck share code encoding/decoding and
+  malformed/illegal code rejection
 
 ---
 

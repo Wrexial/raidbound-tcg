@@ -1,0 +1,389 @@
+import { useState } from 'react';
+import { getCard } from '../data/cards.js';
+import { DECKS } from '../data/decks.js';
+import { presetToBattleDeck } from '../game/collection.js';
+import {
+  ARENA_ENTRY_COST,
+  ARENA_BOSS_PICKS,
+  ARENA_SPELL_PICKS,
+  ARENA_DECK_SIZE,
+  ARENA_MAX_WINS,
+  ARENA_MAX_LOSSES,
+  ARENA_REWARDS,
+  arenaStageFor,
+  startArenaDraft,
+  chooseDraftCard,
+  draftToBattleDeck,
+} from '../game/arena.js';
+import { HandCard } from './CardView.jsx';
+import { CoinIcon } from './icons.jsx';
+import { playSound } from '../audio.js';
+
+export default function ArenaScreen({ profile, setProfile, arena, setArena, onStartBattle }) {
+  const [error, setError] = useState(null);
+  const [confirmAbandon, setConfirmAbandon] = useState(false);
+
+  const coins = profile.coins || 0;
+  const canEnter = coins >= ARENA_ENTRY_COST;
+  const stage = !arena
+    ? 'intro'
+    : arena.finished
+      ? 'finished'
+      : arenaStageFor(arena.picks.length);
+
+  function handleStartDraft() {
+    try {
+      const res = startArenaDraft(profile, Math.random);
+      setProfile(res.profile);
+      setArena(res.run);
+      setError(null);
+      setConfirmAbandon(false);
+      playSound('coin');
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function handlePick(cardId) {
+    if (!arena) return;
+    try {
+      const next = chooseDraftCard(arena, cardId, Math.random);
+      setArena(next);
+      setError(null);
+      playSound(next.picks.length >= ARENA_DECK_SIZE ? 'craft' : 'flip');
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function handleFight() {
+    if (!arena || arena.finished || arena.picks.length < ARENA_DECK_SIZE) return;
+    const preset = DECKS[Math.floor(Math.random() * DECKS.length)];
+    onStartBattle(draftToBattleDeck(arena.picks), presetToBattleDeck(preset));
+    playSound('click');
+  }
+
+  function handleAbandon() {
+    if (!confirmAbandon) {
+      setConfirmAbandon(true);
+      return;
+    }
+    setArena(null);
+    setConfirmAbandon(false);
+    setError(null);
+    playSound('click');
+  }
+
+  // -------------------------------------------------------------------------
+  // Intro
+  // -------------------------------------------------------------------------
+
+  if (stage === 'intro') {
+    return (
+      <div className="menu arena-screen">
+        <header className="page-head">
+          <div className="section-label">Arena Draft</div>
+          <h1 className="page-title">Draft. Fight. Cash Out.</h1>
+          <p className="page-sub">
+            Build a deck from scratch — no collection needed — then chase three wins before two
+            losses.
+          </p>
+        </header>
+
+        <div className="arena-intro">
+          <section className="arena-panel">
+            <h2>How Arena Works</h2>
+            <ul>
+              <li>
+                Pay <b>{ARENA_ENTRY_COST} coins</b> to enter (one pack's worth).
+              </li>
+              <li>
+                Draft <b>{ARENA_BOSS_PICKS} bosses</b> and <b>{ARENA_SPELL_PICKS} spells</b> — pick
+                1 of 3 cards each round.
+              </li>
+              <li>
+                Fight a random preset raid deck each round until you reach{' '}
+                <b>{ARENA_MAX_WINS} wins</b> or <b>{ARENA_MAX_LOSSES} losses</b>.
+              </li>
+              <li>
+                Arena battles don't pay regular battle coins — your prize is paid out automatically
+                when the run ends. Daily quest progress still counts.
+              </li>
+            </ul>
+
+            <table className="arena-prizes">
+              <thead>
+                <tr>
+                  <th>Run result</th>
+                  <th>Prize</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="is-top">
+                  <td>{ARENA_MAX_WINS} wins — Arena Champion</td>
+                  <td>
+                    <CoinIcon size={13} /> {ARENA_REWARDS[3]}
+                  </td>
+                </tr>
+                <tr>
+                  <td>2 wins</td>
+                  <td>
+                    <CoinIcon size={13} /> {ARENA_REWARDS[2]}
+                  </td>
+                </tr>
+                <tr>
+                  <td>1 win</td>
+                  <td>
+                    <CoinIcon size={13} /> {ARENA_REWARDS[1]}
+                  </td>
+                </tr>
+                <tr>
+                  <td>0 wins</td>
+                  <td>
+                    <CoinIcon size={13} /> {ARENA_REWARDS[0]}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div className="arena-start-row">
+              <button
+                type="button"
+                className="btn btn--primary btn--big"
+                onClick={handleStartDraft}
+                disabled={!canEnter}
+              >
+                <CoinIcon size={15} /> Start Draft — {ARENA_ENTRY_COST} coins
+              </button>
+              <span className="arena-balance">
+                You have {coins} coin{coins === 1 ? '' : 's'}.
+              </span>
+            </div>
+            {!canEnter && (
+              <p className="pack-note">
+                Not enough coins — earn more in battles, daily quests or by dusting extras.
+              </p>
+            )}
+            {error && <p className="arena-error" role="alert">{error}</p>}
+          </section>
+        </div>
+      </div>
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Drafting
+  // -------------------------------------------------------------------------
+
+  if (stage === 'boss' || stage === 'spell') {
+    const isBossPick = stage === 'boss';
+    const pickNumber = isBossPick
+      ? arena.picks.length + 1
+      : arena.picks.length - ARENA_BOSS_PICKS + 1;
+    const totalPicks = isBossPick ? ARENA_BOSS_PICKS : ARENA_SPELL_PICKS;
+    const pickedBosses = arena.picks.slice(0, ARENA_BOSS_PICKS).map(getCard);
+    const pickedSpells = arena.picks.slice(ARENA_BOSS_PICKS).map(getCard);
+
+    return (
+      <div className="menu arena-screen">
+        <header className="page-head">
+          <div className="section-label">Arena Draft</div>
+          <h1 className="page-title">{isBossPick ? 'Choose a Boss' : 'Choose a Spell'}</h1>
+          <p className="page-sub">
+            Pick {pickNumber} of {totalPicks} ({arena.picks.length}/{ARENA_DECK_SIZE} cards
+            drafted). Every choice is permanent.
+          </p>
+        </header>
+
+        <section className="arena-draft">
+          <div className="arena-progress">
+            <span className="count-chip is-ok">
+              Bosses {pickedBosses.length}/{ARENA_BOSS_PICKS}
+            </span>
+            <span className={`count-chip ${pickedSpells.length === ARENA_SPELL_PICKS ? 'is-ok' : 'is-warn'}`}>
+              Spells {pickedSpells.length}/{ARENA_SPELL_PICKS}
+            </span>
+          </div>
+
+          <div className="arena-options">
+            {arena.options.map((id) => (
+              <div className="arena-option" key={id}>
+                <HandCard card={getCard(id)} playable onClick={() => handlePick(id)} />
+              </div>
+            ))}
+          </div>
+          <p className="arena-draft-hint">Click a card to add it to your Arena deck.</p>
+
+          <div className="arena-picked">
+            <div className="arena-picked__group">
+              <span className="arena-picked__label">Bosses</span>
+              <div className="arena-picked__list">
+                {pickedBosses.length === 0 ? (
+                  <span className="arena-draft-hint">None yet</span>
+                ) : (
+                  pickedBosses.map((card, i) => (
+                    <span className="arena-pick-chip" key={`${card.id}-${i}`}>
+                      {card.name}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+            <div className="arena-picked__group">
+              <span className="arena-picked__label">Spells</span>
+              <div className="arena-picked__list">
+                {pickedSpells.length === 0 ? (
+                  <span className="arena-draft-hint">Pick spells after your 6 bosses</span>
+                ) : (
+                  pickedSpells.map((card, i) => (
+                    <span className="arena-pick-chip" key={`${card.id}-${i}`}>
+                      {card.name}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+          {error && <p className="arena-error" role="alert">{error}</p>}
+
+          <div className="arena-actions">
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={() => {
+                if (confirmAbandon) {
+                  setArena(null);
+                  setConfirmAbandon(false);
+                  setError(null);
+                } else {
+                  setConfirmAbandon(true);
+                }
+              }}
+            >
+              {confirmAbandon ? 'Confirm abandon (forfeit entry)' : 'Abandon Draft'}
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Run complete -> results
+  // -------------------------------------------------------------------------
+
+  if (stage === 'finished') {
+    const champion = arena.wins >= ARENA_MAX_WINS;
+    return (
+      <div className="menu arena-screen">
+        <header className="page-head">
+          <div className="section-label">Arena Results</div>
+          <h1 className="page-title">{champion ? 'Arena Champion!' : 'Run Over'}</h1>
+          <p className="page-sub">
+            {champion
+              ? 'Three victories — the arena crowd roars your name.'
+              : 'Every run is a draft away from a comeback.'}
+          </p>
+        </header>
+
+        <section className="arena-run">
+          <div className="arena-result-title">
+            {arena.wins} win{arena.wins === 1 ? '' : 's'} · {arena.losses} loss
+            {arena.losses === 1 ? '' : 'es'}
+          </div>
+          <div className="arena-payout">
+            <CoinIcon size={18} /> +{arena.payout} coins
+          </div>
+          <p className="arena-result-text">Prize added to your coin balance automatically.</p>
+
+          <div className="arena-scoreboard">
+            <div className="arena-score">
+              <span className="arena-score__label">Wins</span>
+              <span className="arena-score__value">{arena.wins} / {ARENA_MAX_WINS}</span>
+            </div>
+            <div className="arena-score">
+              <span className="arena-score__label">Losses</span>
+              <span className="arena-score__value">{arena.losses} / {ARENA_MAX_LOSSES}</span>
+            </div>
+            <div className="arena-score">
+              <span className="arena-score__label">Coins now</span>
+              <span className="arena-score__value">{coins}</span>
+            </div>
+          </div>
+
+          <div className="arena-actions">
+            <button
+              type="button"
+              className="btn btn--primary btn--big"
+              onClick={handleStartDraft}
+              disabled={!canEnter}
+            >
+              <CoinIcon size={15} /> Draft Again — {ARENA_ENTRY_COST} coins
+            </button>
+            <button type="button" className="btn" onClick={() => { setArena(null); setError(null); }}>
+              Arena Home
+            </button>
+          </div>
+          {!canEnter && (
+            <p className="pack-note">Not enough coins for another draft yet.</p>
+          )}
+          {error && <p className="arena-error" role="alert">{error}</p>}
+        </section>
+      </div>
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Draft complete -> ready to battle / next battle
+  // -------------------------------------------------------------------------
+
+  const firstBattle = arena.wins === 0 && arena.losses === 0;
+  return (
+    <div className="menu arena-screen">
+      <header className="page-head">
+        <div className="section-label">Arena Run</div>
+        <h1 className="page-title">{firstBattle ? 'Your Arena Deck Is Ready' : 'Next Arena Battle'}</h1>
+        <p className="page-sub">
+          Fight preset raid decks until you reach {ARENA_MAX_WINS} wins or {ARENA_MAX_LOSSES}{' '}
+          losses. Prizes pay out when the run ends.
+        </p>
+      </header>
+
+      <section className="arena-run">
+        <div className="arena-scoreboard">
+          <div className="arena-score">
+            <span className="arena-score__label">Wins</span>
+            <span className="arena-score__value">{arena.wins} / {ARENA_MAX_WINS}</span>
+          </div>
+          <div className="arena-score">
+            <span className="arena-score__label">Losses</span>
+            <span className="arena-score__value">{arena.losses} / {ARENA_MAX_LOSSES}</span>
+          </div>
+          <div className="arena-score">
+            <span className="arena-score__label">Entry paid</span>
+            <span className="arena-score__value">{ARENA_ENTRY_COST} coins</span>
+          </div>
+        </div>
+
+        <div className="arena-deck-grid">
+          {arena.picks.map((id, i) => (
+            <div className="arena-deck-card" key={`${id}-${i}`}>
+              <HandCard card={getCard(id)} />
+            </div>
+          ))}
+        </div>
+
+        <div className="arena-actions">
+          <button type="button" className="btn btn--primary btn--big" onClick={handleFight}>
+            {firstBattle ? 'Start Run' : 'Fight Next Battle'}
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={handleAbandon}>
+            {confirmAbandon ? 'Confirm abandon (forfeit run)' : 'Abandon Run'}
+          </button>
+        </div>
+        {error && <p className="arena-error" role="alert">{error}</p>}
+      </section>
+    </div>
+  );
+}

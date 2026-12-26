@@ -3664,6 +3664,295 @@ button {
   color: var(--muted);
 }
 
+/* --------------------------------------------------------------------------
+   Arena, speed toggle & deck share codes
+   -------------------------------------------------------------------------- */
+
+.speed-toggle {
+  min-width: 40px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+.arena-intro {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.arena-panel,
+.arena-draft,
+.arena-run {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(26, 20, 46, 0.8), rgba(13, 10, 24, 0.9));
+}
+
+.arena-panel h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.arena-panel ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.arena-prizes {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.arena-prizes th,
+.arena-prizes td {
+  padding: 7px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  text-align: left;
+}
+
+.arena-prizes th {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.arena-prizes td:last-child,
+.arena-prizes th:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.arena-prizes tr.is-top td {
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
+.arena-start-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.arena-balance {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.arena-error {
+  margin: 0;
+  color: #ff9a8a;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.arena-draft,
+.arena-run {
+  align-items: center;
+}
+
+.arena-progress {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.arena-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  padding: 4px 0;
+}
+
+.arena-draft-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.arena-picked {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.arena-picked__group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.arena-picked__label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.arena-picked__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.arena-pick-chip {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.arena-scoreboard {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+.arena-score {
+  flex: 1 1 140px;
+  max-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.arena-score__label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.arena-score__value {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.arena-deck-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.arena-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.arena-result-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--gold-bright);
+  text-align: center;
+}
+
+.arena-result-text {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.arena-payout {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(233, 200, 119, 0.12);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.deck-code-modal {
+  width: min(520px, 100%);
+}
+
+.deck-code-text {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.deck-code-area {
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.32);
+  color: #fbf3df;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.deck-code-area:focus {
+  outline: none;
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 2px rgba(233, 200, 119, 0.18);
+}
+
+.deck-code-error {
+  margin: 8px 0 0;
+  color: #ff9a8a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.deck-code-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
 @media (max-width: 1140px) {
   .game-body {
     grid-template-columns: minmax(0, 1fr);
@@ -4448,9 +4737,13 @@ button {
     display: none;
   }
 
+  .nav__tabs {
+    gap: 2px;
+  }
+
   .nav__tab {
-    padding: 7px 6px;
-    font-size: 12px;
+    padding: 7px 4px;
+    font-size: 11px;
   }
 
   .sound-toggle {
@@ -4473,5 +4766,23 @@ button {
 
   .daily-card {
     padding: 12px;
+  }
+
+  .arena-panel,
+  .arena-draft,
+  .arena-run {
+    padding: 14px;
+  }
+
+  .arena-options {
+    gap: 10px;
+  }
+
+  .arena-picked {
+    grid-template-columns: 1fr;
+  }
+
+  .arena-result-title {
+    font-size: 22px;
   }
 }

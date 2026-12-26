@@ -18,6 +18,13 @@ import { RulesModal } from './RulesModal.jsx';
 import { MightIcon, CoinIcon } from './icons.jsx';
 import SoundToggle from './SoundToggle.jsx';
 import { playSound } from '../audio.js';
+import {
+  SPEED_OPTIONS,
+  getStoredSpeed,
+  setStoredSpeed,
+  nextSpeed,
+  aiActionDelay,
+} from '../game/speed.js';
 
 function buildGame(playerDeck, aiDeck) {
   return createGame({
@@ -26,12 +33,23 @@ function buildGame(playerDeck, aiDeck) {
   });
 }
 
-export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onQuestProgress, onOpenPacks }) {
+export default function Game({
+  playerDeck,
+  aiDeck,
+  coins,
+  arenaMode = false,
+  onExit,
+  onResult,
+  onQuestProgress,
+  onOpenPacks,
+}) {
   const [game, setGame] = useState(() => buildGame(playerDeck, aiDeck));
   const [mode, setMode] = useState(null);
   const [toast, setToast] = useState(null);
   const [showRules, setShowRules] = useState(false);
   const [reward, setReward] = useState(null);
+  const [speed, setSpeed] = useState(() => getStoredSpeed());
+  const speedOption = SPEED_OPTIONS.find((s) => s.id === speed) || SPEED_OPTIONS[0];
   const reportedRef = useRef(false);
   const logRef = useRef(null);
   const sndRef = useRef({ logSeq: game.logSeq || 0, hitSeq: game.hitSeq || 0 });
@@ -112,8 +130,7 @@ export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onQu
     const action = nextAiAction(game);
     if (!action) return undefined;
 
-    const delay =
-      action.type === 'endTurn' ? 380 : action.type === 'attack' ? 780 : 580;
+    const delay = aiActionDelay(action.type, speed);
 
     const timer = setTimeout(() => {
       setGame((current) => {
@@ -142,16 +159,23 @@ export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onQu
     }, delay);
 
     return () => clearTimeout(timer);
-  }, [game]);
+  }, [game, speed]);
 
   // Report the finished battle exactly once (grants coins in the profile).
   useEffect(() => {
     if (!game.winner || reportedRef.current) return;
     reportedRef.current = true;
     const amount = game.winner === PLAYER ? WIN_REWARD : LOSS_REWARD;
-    setReward(amount);
-    if (onResult) onResult(game.winner, amount);
-  }, [game.winner, onResult]);
+    setReward(arenaMode ? null : amount);
+    if (onResult) onResult(game.winner, arenaMode ? 0 : amount);
+  }, [game.winner, onResult, arenaMode]);
+
+  function toggleSpeed() {
+    const next = nextSpeed(speed);
+    setSpeed(next);
+    setStoredSpeed(next);
+    playSound('click');
+  }
 
   // -------------------------------------------------------------------------
   // Helpers
@@ -448,6 +472,15 @@ export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onQu
             </span>
           )}
           <SoundToggle />
+          <button
+            type="button"
+            className="btn btn--ghost speed-toggle"
+            onClick={toggleSpeed}
+            title={`AI speed: ${speedOption.name} — click to change`}
+            aria-label={`AI speed: ${speedOption.name}`}
+          >
+            {speedOption.label}
+          </button>
           <button type="button" className="btn btn--ghost" onClick={() => setShowRules(true)}>
             How to Play
           </button>
@@ -717,27 +750,49 @@ export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onQu
               {game.winner === PLAYER ? 'Victory' : 'Defeat'}
             </div>
             <p className="overlay__sub">
-              {game.winner === PLAYER
-                ? 'The enemy raid has been crushed. Your legend grows.'
-                : 'Your raid has been wiped. Regroup and challenge them again.'}
+              {arenaMode
+                ? game.winner === PLAYER
+                  ? 'Arena battle won! Return to the Arena for your next fight.'
+                  : 'Arena battle lost. Return to the Arena.'
+                : game.winner === PLAYER
+                  ? 'The enemy raid has been crushed. Your legend grows.'
+                  : 'Your raid has been wiped. Regroup and challenge them again.'}
             </p>
             {reward != null && (
               <div className="outcome-reward">
                 <CoinIcon size={17} /> +{reward} coins
               </div>
             )}
+            {arenaMode && (
+              <p className="pack-note">Arena prizes are paid out when your run ends.</p>
+            )}
             <div className="overlay__actions">
-              <button type="button" className="btn btn--primary" onClick={restart}>
-                Play Again
-              </button>
-              {onOpenPacks && (
-                <button type="button" className="btn" onClick={onOpenPacks}>
-                  Open Packs
-                </button>
+              {arenaMode ? (
+                <>
+                  <button type="button" className="btn btn--primary" onClick={onExit}>
+                    Continue
+                  </button>
+                  {onOpenPacks && (
+                    <button type="button" className="btn" onClick={onOpenPacks}>
+                      Open Packs
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button type="button" className="btn btn--primary" onClick={restart}>
+                    Play Again
+                  </button>
+                  {onOpenPacks && (
+                    <button type="button" className="btn" onClick={onOpenPacks}>
+                      Open Packs
+                    </button>
+                  )}
+                  <button type="button" className="btn btn--ghost" onClick={onExit}>
+                    Change Deck
+                  </button>
+                </>
               )}
-              <button type="button" className="btn btn--ghost" onClick={onExit}>
-                Change Deck
-              </button>
             </div>
           </div>
         </div>

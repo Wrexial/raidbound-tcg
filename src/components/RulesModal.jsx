@@ -98,6 +98,10 @@ export function RulesModal({ onClose }) {
               coins.
             </li>
             <li>
+              <b>Arena Draft</b> (Arena tab) lets you draft 6 bosses and 5 spells from scratch and
+              chase 3 wins for coin prizes — entry costs 100 coins.
+            </li>
+            <li>
               {BOSS_LIST.length} bosses and {SPELL_LIST.length} spells to collect — every raid
               in WoW history is represented. Open packs to find them all.
             </li>

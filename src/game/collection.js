@@ -265,6 +265,33 @@ export function getValidDecks(profile) {
   return profile.decks.filter((d) => validateDeck(d.cards, profile.collection).valid);
 }
 
+/** Encode a deck's card list into a shareable code, e.g. RB1:ragnaros.potion... */
+export function encodeDeckCode(cards) {
+  if (!Array.isArray(cards) || cards.length === 0) throw new Error('No deck to share.');
+  for (const id of cards) {
+    if (!CARDS[id]) throw new Error('This deck contains an unknown card.');
+  }
+  return `RB1:${cards.join('.')}`;
+}
+
+/** Decode and structurally validate a share code (6 bosses + 5 spells, max 2 copies). */
+export function decodeDeckCode(raw) {
+  const text = String(raw || '').trim();
+  if (!text.startsWith('RB1:')) throw new Error('That is not a valid Raidbound deck code.');
+  const body = text.slice(4).trim();
+  if (!body) throw new Error('That deck code is empty.');
+  const cards = body.split('.').map((id) => id.trim()).filter(Boolean);
+  if (cards.length === 0) throw new Error('That deck code is empty.');
+  for (const id of cards) {
+    if (!CARDS[id]) throw new Error('That deck code contains an unknown card.');
+  }
+  const ownership = {};
+  for (const id of cards) ownership[id] = MAX_COPIES;
+  const check = validateDeck(cards, ownership);
+  if (!check.valid) throw new Error(check.errors[0]);
+  return cards;
+}
+
 /** Convert a saved deck into the shape the game engine / AI presets use. */
 export function deckToBattleDeck(deck) {
   const bosses = [];

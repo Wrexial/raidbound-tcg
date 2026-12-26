@@ -20,11 +20,14 @@ import {
   deleteDeck,
   setActiveDeck,
   setDeckCards,
+  encodeDeckCode,
+  decodeDeckCode,
 } from '../game/collection.js';
 import { HandCard, SPELL_VISUALS } from './CardView.jsx';
 import { Emblem, TypeIcon, MightIcon, RarityGem } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { SpellIcon } from './SpellIcon.jsx';
+import { playSound } from '../audio.js';
 
 const TYPE_INDEX = Object.fromEntries(TYPE_ORDER.map((t, i) => [t, i]));
 const BOSSES_SORTED = [...BOSS_LIST].sort((a, b) => {
@@ -45,6 +48,10 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
   const [filter, setFilter] = useState('all');
   const [previewId, setPreviewId] = useState(null);
   const [toast, setToast] = useState(null);
+  const [modal, setModal] = useState(null);
+  const [importCode, setImportCode] = useState('');
+  const [importError, setImportError] = useState(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -77,6 +84,7 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
   const previewCard = previewCardId ? getCard(previewCardId) : null;
   const visibleBosses =
     filter === 'all' ? BOSSES_SORTED : BOSSES_SORTED.filter((b) => b.type === filter);
+  const shareCode = modal === 'share' ? encodeDeckCode(deck.cards) : '';
 
   // -------------------------------------------------------------------------
   // Deck operations
@@ -152,6 +160,91 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
     setProfile((prev) => setActiveDeck(prev, deck.id));
   }
 
+  function openShare() {
+    if (!validation.valid) {
+      setToast('Complete your deck before sharing it.');
+      return;
+    }
+    setCopied(false);
+    setModal('share');
+    playSound('click');
+  }
+
+  function openImport() {
+    setImportCode('');
+    setImportError(null);
+    setModal('import');
+    playSound('click');
+  }
+
+  function closeModal() {
+    setModal(null);
+    setImportError(null);
+    setCopied(false);
+  }
+
+  function copyShareCode(code) {
+    const done = (ok) => {
+      setCopied(ok);
+      if (ok) {
+        setToast('Deck code copied!');
+        playSound('coin');
+      } else {
+        setToast('Could not copy automatically — select the code and copy it.');
+      }
+    };
+    const fallback = () => {
+      try {
+        const el = document.getElementById('deck-share-code');
+        if (el) {
+          el.focus();
+          el.select();
+          return document.execCommand('copy');
+        }
+      } catch {
+        // fall through
+      }
+      return false;
+    };
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(code)
+        .then(() => done(true))
+        .catch(() => done(fallback()));
+    } else {
+      done(fallback());
+    }
+  }
+
+  function handleImport() {
+    try {
+      const cards = decodeDeckCode(importCode);
+      if (profile.decks.length >= MAX_DECKS) {
+        throw new Error(`You can keep up to ${MAX_DECKS} decks.`);
+      }
+      const base = createDeck(profile, 'Imported Deck');
+      const newDeck = base.decks.find((d) => !profile.decks.some((old) => old.id === d.id));
+      if (!newDeck) throw new Error('Could not create a new deck.');
+      const next = setDeckCards(base, newDeck.id, cards);
+      setProfile(next);
+      setSelectedId(newDeck.id);
+      setPreviewId(null);
+      setModal(null);
+      setImportCode('');
+      setImportError(null);
+      const ready = validateDeck(cards, profile.collection).valid;
+      setToast(
+        ready
+          ? 'Deck imported and ready for battle!'
+          : 'Deck imported — some cards are not owned yet.',
+      );
+      playSound('craft');
+    } catch (err) {
+      setImportError(err.message);
+      playSound('click');
+    }
+  }
+
   return (
     <div className="menu builder-screen">
       <header className="page-head">
@@ -210,6 +303,27 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
               </span>
             </div>
             <div className="builder-actions">
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={openImport}
+                title="Import a deck from a share code"
+              >
+                Import
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={openShare}
+                disabled={!validation.valid}
+                title={
+                  validation.valid
+                    ? 'Share this deck as a text code'
+                    : 'Complete your deck before sharing it'
+                }
+              >
+                Share
+              </button>
               <button
                 type="button"
                 className="btn btn--ghost"
@@ -443,6 +557,102 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
           </p>
         </aside>
       </div>
+
+      {modal === 'share' && (
+        <div
+          className="modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Share deck"
+          onClick={closeModal}
+        >
+          <div
+            className="modal__panel deck-code-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal__head">
+              <h2 className="modal__title">Share Deck</h2>
+              <button type="button" className="btn btn--ghost" onClick={closeModal}>
+                Close
+              </button>
+            </div>
+            <p className="deck-code-text">
+              Send this code to a friend — they can import it with the <b>Import</b> button on
+              the Decks tab.
+            </p>
+            <textarea
+              id="deck-share-code"
+              className="deck-code-area"
+              readOnly
+              rows={4}
+              value={shareCode}
+              onFocus={(e) => e.target.select()}
+              aria-label="Deck share code"
+            />
+            <div className="deck-code-actions">
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => copyShareCode(shareCode)}
+              >
+                {copied ? 'Copied ✓' : 'Copy Code'}
+              </button>
+              <button type="button" className="btn" onClick={closeModal}>
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modal === 'import' && (
+        <div
+          className="modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Import deck"
+          onClick={closeModal}
+        >
+          <div
+            className="modal__panel deck-code-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal__head">
+              <h2 className="modal__title">Import Deck</h2>
+              <button type="button" className="btn btn--ghost" onClick={closeModal}>
+                Close
+              </button>
+            </div>
+            <p className="deck-code-text">
+              Paste a Raidbound deck code below (it starts with <b>RB1:</b>).
+            </p>
+            <textarea
+              className="deck-code-area"
+              rows={4}
+              placeholder="RB1:..."
+              value={importCode}
+              onChange={(e) => {
+                setImportCode(e.target.value);
+                if (importError) setImportError(null);
+              }}
+              aria-label="Deck code to import"
+            />
+            {importError && (
+              <p className="deck-code-error" role="alert">
+                {importError}
+              </p>
+            )}
+            <div className="deck-code-actions">
+              <button type="button" className="btn btn--primary" onClick={handleImport}>
+                Import Deck
+              </button>
+              <button type="button" className="btn" onClick={closeModal}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="toast" role="status">

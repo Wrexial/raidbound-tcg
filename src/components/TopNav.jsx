@@ -4,6 +4,7 @@ import { playSound } from '../audio.js';
 
 const TABS = [
   { id: 'play', label: 'Battle' },
+  { id: 'arena', label: 'Arena' },
   { id: 'decks', label: 'Decks' },
   { id: 'collection', label: 'Collection' },
   { id: 'packs', label: 'Packs' },
