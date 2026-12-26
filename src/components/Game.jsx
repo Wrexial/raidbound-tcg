@@ -11,12 +11,14 @@ import {
   previewAttack,
 } from '../game/engine.js';
 import { nextAiAction, chooseAiStarter } from '../game/ai.js';
+import { pickRandomArenaId } from '../data/arenas.js';
 import { WIN_REWARD, LOSS_REWARD } from '../game/collection.js';
 import { HandCard } from './CardView.jsx';
 import { BossUnit } from './BossUnit.jsx';
 import { RulesModal } from './RulesModal.jsx';
 import { MightIcon, CoinIcon } from './icons.jsx';
 import SoundToggle from './SoundToggle.jsx';
+import ArenaBanner from './ArenaBanner.jsx';
 import { playSound } from '../audio.js';
 import {
   SPEED_OPTIONS,
@@ -26,10 +28,11 @@ import {
   aiActionDelay,
 } from '../game/speed.js';
 
-function buildGame(playerDeck, aiDeck) {
+function buildGame(playerDeck, aiDeck, arenaId) {
   return createGame({
     playerDeck: deckList(playerDeck),
     aiDeck: deckList(aiDeck),
+    arenaId,
   });
 }
 
@@ -43,7 +46,8 @@ export default function Game({
   onQuestProgress,
   onOpenPacks,
 }) {
-  const [game, setGame] = useState(() => buildGame(playerDeck, aiDeck));
+  const [arenaId] = useState(() => pickRandomArenaId());
+  const [game, setGame] = useState(() => buildGame(playerDeck, aiDeck, arenaId));
   const [mode, setMode] = useState(null);
   const [toast, setToast] = useState(null);
   const [showRules, setShowRules] = useState(false);
@@ -203,7 +207,7 @@ export default function Game({
   function restart() {
     reportedRef.current = false;
     setReward(null);
-    setGame(buildGame(playerDeck, aiDeck));
+    setGame(buildGame(playerDeck, aiDeck, arenaId));
     setMode(null);
     setToast(null);
   }
@@ -495,6 +499,7 @@ export default function Game({
 
       <div className="game-body">
         <main className="table">
+          {game.arena && <ArenaBanner arena={game.arena} />}
           {/* ------------------------------ Enemy side ------------------------------ */}
           <section className="side side--ai">
             <div className="side-meta">

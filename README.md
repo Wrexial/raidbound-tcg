@@ -55,6 +55,11 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   3 each round), then fight preset raid decks until 3 wins or 2 losses for up to 400 coins.
 - **Deck share codes** — share any complete deck as a text code (`RB1:…`) and import decks
   from friends in the Decks tab.
+- **Battle Arenas** — every battle is fought in one of **16 raid/dungeon locations**
+  (Molten Core, Icecrown Citadel, Black Temple, March on Quel'Danas, …). Each arena card
+  applies one rule modifier to the whole fight for both players: matching-type bosses deal
+  +10 attack damage, gain +1 Might when they enter play, gain +1 Might at the start of their
+  turn, or heal 10 HP at the start of their turn.
 - **AI speed toggle** — switch AI turn pacing between 1×, 2× and instant in the battle topbar;
   the setting is remembered.
 - **Daily rewards & quests** — claim a free booster pack every day and complete four daily
@@ -62,9 +67,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Sound effects with a mute toggle** — synthesized Web Audio SFX for packs, battles,
   crafting and rewards (no audio files needed), with a sound button in the nav and battle
   topbar.
-- **84 unit tests** covering the battle engine, AI, expansion packs, the 1,067-boss roster
-  and 8-type wheel, expansion mapping, crafting, daily quests, Arena drafting, deck codes,
-  deck validation and save data.
+- **89 unit tests** covering the battle engine, Battle Arenas, AI, expansion packs, the
+  1,067-boss roster and 8-type wheel, expansion mapping, crafting, daily quests, Arena
+  drafting, deck codes, deck validation and save data.
 - **AI opponent** that channels Might, builds a bench, uses spells, retreats wounded bosses,
   promotes wisely, and goes for lethal.
 - **Full battle UI** — a centered battlefield with each bench lined up *behind* its active
@@ -189,6 +194,33 @@ The full per-expansion, per-instance boss list (including **Midnight's 7 raids, 
 | **Drain Life** | Rare | Deal 20 damage to an enemy boss. Restore 20 HP to your active boss (ignores type). |
 | **Sprint** | Rare | Draw 3 cards. |
 | **Resurrection** | Common | Return the last boss in your discard pile to your hand. |
+
+### Battle Arenas (16 locations)
+
+Every battle starts in a random **Battle Arena** — a raid/dungeon location card shown at the
+top of the battlefield. Its modifier applies to **both players** for the whole battle; a
+rematch keeps the same arena, while starting a new battle rolls a new one.
+
+| Arena | Type | Modifier |
+| --- | --- | --- |
+| Molten Core | Fire | Fire bosses' attacks deal +10 damage. |
+| Firelands | Fire | At the start of their turn, the active Fire boss gains +1 Might. |
+| Icecrown Citadel | Frost | Frost bosses' attacks deal +10 damage. |
+| The Nexus | Frost | At the start of their turn, the active Frost boss heals 10 HP. |
+| Emerald Nightmare | Nature | Nature bosses' attacks deal +10 damage. |
+| Amirdrassil, the Dream's Hope | Nature | Nature bosses gain +1 Might when they enter play. |
+| Ny'alotha, the Waking City | Shadow | Shadow bosses' attacks deal +10 damage. |
+| Sanctum of Domination | Shadow | At the start of their turn, the active Shadow boss gains +1 Might. |
+| Ulduar | Arcane | At the start of their turn, the active Arcane boss gains +1 Might. |
+| Manaforge Omega | Arcane | Arcane bosses' attacks deal +10 damage. |
+| Black Temple | Fel | Fel bosses' attacks deal +10 damage. |
+| Antorus, the Burning Throne | Fel | Fel bosses gain +1 Might when they enter play. |
+| March on Quel'Danas | Holy | Holy bosses' attacks deal +10 damage. |
+| Halls of Valor | Holy | At the start of their turn, the active Holy boss heals 10 HP. |
+| Blackrock Foundry | Physical | Physical bosses' attacks deal +10 damage. |
+| Siege of Orgrimmar | Physical | Physical bosses gain +1 Might when they enter play. |
+
+The attack-damage arena bonus is added before weakness doubling (like Bloodlust).
 
 ### AI raid decks (5)
 
@@ -371,6 +403,7 @@ battles.
 │  ├─ data/
 │  │  ├─ cards.js             # 8-type wheel, 1,067 bosses, 14 spells, lookup helpers
 │  │  ├─ decks.js             # 5 preset decks
+│  │  ├─ arenas.js            # 16 Battle Arena location modifiers
 │  │  ├─ expansions.js        # 12 expansions, raid/dungeon maps, expansion pack pools
 │  │  └─ missingPortraits.js  # IDs without local art (emblem fallback, no 404s)
 │  ├─ game/
@@ -383,6 +416,7 @@ battles.
 │     ├─ TopNav.jsx           # Battle / Arena / Decks / Collection / Packs nav, coins, dust
 │     ├─ PlayScreen.jsx       # Battle tab: pick a deck, preview it, start a battle
 │     ├─ ArenaScreen.jsx      # Arena tab: draft 6 bosses + 5 spells, run battles, results
+│     ├─ ArenaBanner.jsx      # Battle Arena location banner shown on the battlefield
 │     ├─ DeckBuilder.jsx      # Decks tab: edit decks, share/import codes
 │     ├─ CollectionScreen.jsx # Collection tab: browse, craft and dust cards
 │     ├─ PacksScreen.jsx      # Packs tab: daily reward/quests, buy packs + flip reveal
@@ -442,7 +476,7 @@ battles.
 npm test
 ```
 
-The suite (84 tests) covers:
+The suite (89 tests) covers:
 
 - card/deck data integrity (1,067 bosses, 14 spells, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -465,6 +499,9 @@ The suite (84 tests) covers:
   all four rarities, correct expansion pools, every boss mapped to an expansion
 - 8-type wheel (strong/weak links form a complete 8-type cycle), 8 types represented, and
   every boss has valid HP (90–150), two attacks, Might cost 1–3 and damage 20–90
+- Battle Arenas: 16 locations covering every type, random selection, and all four modifiers
+  (+10 attack damage by type, +1 Might on enter, +1 Might at start of turn, 10 HP heal at
+  start of turn) — including weakness stacking and no-op cases for non-matching bosses
 - crafting & dusting: 2-copy limit, dust values by rarity, dust one card, dust all extras,
   craft costs, insufficient dust and max-copy errors
 - daily free pack from the selected expansion (once per day, next-day reset, coin-free,

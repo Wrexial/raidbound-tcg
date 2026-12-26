@@ -99,6 +99,11 @@ export function RulesModal({ onClose }) {
               coins.
             </li>
             <li>
+              <b>Battle Arenas</b> — every fight takes place in a random raid/dungeon location
+              that modifies the rules for both players (for example, Molten Core gives Fire
+              bosses +10 attack damage).
+            </li>
+            <li>
               <b>Arena Draft</b> (Arena tab) lets you draft 6 bosses and 5 spells from scratch and
               chase 3 wins for coin prizes — entry costs 100 coins.
             </li>

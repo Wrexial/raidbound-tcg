@@ -4041,6 +4041,92 @@ button {
   color: var(--text);
 }
 
+/* --------------------------------------------------------------------------
+   Battle Arena banner (inside the battlefield)
+   -------------------------------------------------------------------------- */
+
+.arena-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tc) 18%, rgba(14, 10, 26, 0.9)),
+    rgba(14, 10, 26, 0.86)
+  );
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.arena-banner__label {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent);
+  background: color-mix(in srgb, var(--tc) 12%, rgba(0, 0, 0, 0.2));
+  color: var(--tc);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.arena-banner__main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.arena-banner__icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tc) 18%, rgba(0, 0, 0, 0.25));
+  color: var(--tc);
+}
+
+.arena-banner__info {
+  min-width: 0;
+}
+
+.arena-banner__name {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  line-height: 1.15;
+}
+
+.arena-banner__type {
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent);
+  color: var(--tc);
+  font-family: inherit;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.arena-banner__text {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
 @media (max-width: 1140px) {
   .game-body {
     grid-template-columns: minmax(0, 1fr);
@@ -4893,5 +4979,22 @@ button {
 
   .expansion-picker__note {
     font-size: 11px;
+  }
+}
+
+@media (max-width: 620px) {
+  .arena-banner {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 9px;
+  }
+
+  .arena-banner__name {
+    font-size: 12px;
+  }
+
+  .arena-banner__text {
+    font-size: 10.5px;
   }
 }

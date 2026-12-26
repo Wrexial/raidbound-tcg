@@ -211,7 +211,8 @@ export default function PlayScreen({ profile, onStart, onEditDeck, onGoDecks }) 
                   Edit Deck
                 </button>
                 <p className="deck-side__note">
-                  The enemy picks one of five preset raid decks at random.
+                  The enemy picks one of five preset raid decks at random. Each battle is fought
+                  in a random Battle Arena location that modifies the fight for both sides.
                 </p>
               </aside>
             </section>

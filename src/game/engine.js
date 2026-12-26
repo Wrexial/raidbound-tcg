@@ -3,6 +3,7 @@
 // ---------------------------------------------------------------------------
 
 import { getCard, TYPES } from '../data/cards.js';
+import { getArena } from '../data/arenas.js';
 
 export const PLAYER = 'player';
 export const AI = 'ai';
@@ -75,7 +76,11 @@ export function previewAttack(state, side = state.activePlayer, attackIndex = 0)
   const attacker = getCard(p.active.cardId);
   const atk = attacker.attacks[attackIndex];
   if (!atk) return { base: 0, damage: 0, strong: false, bonus: 0 };
-  const bonus = p.bloodlust ? 20 : 0;
+  const arenaBonus =
+    state.arena && state.arena.effect === 'damage' && state.arena.type === attacker.type
+      ? state.arena.amount
+      : 0;
+  const bonus = (p.bloodlust ? 20 : 0) + arenaBonus;
   const base = atk.damage + bonus;
   const defender = foe.active ? getCard(foe.active.cardId) : null;
   const strong = !!defender && TYPES[attacker.type].strong === defender.type;
@@ -122,7 +127,7 @@ function makePlayerState(deckIds, rng, nextUid) {
   };
 }
 
-export function createGame({ playerDeck, aiDeck, rng = Math.random }) {
+export function createGame({ playerDeck, aiDeck, rng = Math.random, arenaId = null }) {
   let uidCounter = 0;
   const nextUid = () => {
     uidCounter += 1;
@@ -130,6 +135,7 @@ export function createGame({ playerDeck, aiDeck, rng = Math.random }) {
   };
 
   return {
+    arena: arenaId ? getArena(arenaId) : null,
     phase: 'setup',
     turn: 1,
     activePlayer: null,
@@ -164,6 +170,34 @@ function beginTurn(s, side, { first = false } = {}) {
   const drawn = drawCards(s, side, 1, { silent: true });
   addLog(s, `— ${side === PLAYER ? 'Your' : "Enemy's"} turn —`, 'turn');
   if (drawn === 0) addLog(s, `${label(side)}'s deck is empty.`, 'draw');
+  applyArenaStartOfTurn(s, side);
+}
+
+function applyArenaStartOfTurn(s, side) {
+  const arena = s.arena;
+  if (!arena || !s.players[side]?.active) return;
+  const p = s.players[side];
+  const card = getCard(p.active.cardId);
+  if (card.type !== arena.type) return;
+  if (arena.effect === 'healStart') {
+    if (p.active.damage > 0) {
+      const healed = Math.min(arena.amount, p.active.damage);
+      p.active.damage -= healed;
+      addLog(s, `${arena.name}: ${card.name} heals ${healed} HP.`, 'heal');
+    }
+  } else if (arena.effect === 'mightStart') {
+    p.active.might += arena.amount;
+    addLog(s, `${arena.name}: ${card.name} gains ${arena.amount} Might.`, 'attach');
+  }
+}
+
+function applyArenaEnter(s, boss) {
+  const arena = s.arena;
+  if (!arena || arena.effect !== 'mightOnPlay') return;
+  const card = getCard(boss.cardId);
+  if (card.type !== arena.type) return;
+  boss.might += arena.amount;
+  addLog(s, `${arena.name}: ${card.name} enters play with +${arena.amount} Might.`, 'attach');
 }
 
 export function chooseStarter(state, side, uid) {
@@ -179,6 +213,7 @@ export function chooseStarter(state, side, uid) {
   const [instance] = p.hand.splice(idx, 1);
   p.active = { ...instance, damage: 0, might: 0 };
   addLog(s, `${label(side)} lead${side === PLAYER ? '' : 's'} with ${card.name}.`, 'setup');
+  applyArenaEnter(s, p.active);
 
   if (s.players[PLAYER].active && s.players[AI].active) {
     s.phase = 'battle';
@@ -298,12 +333,15 @@ export function playBoss(state, side, handUid) {
     const [instance] = p.hand.splice(idx, 1);
     p.active = { ...instance, damage: 0, might: 0 };
     addLog(s, `${label(side)} send${side === PLAYER ? '' : 's'} out ${card.name}.`, 'play');
+    applyArenaEnter(s, p.active);
     return s;
   }
   if (p.bench.length >= BENCH_MAX) throw new Error('Your bench is full (max 3 bosses).');
   const [instance] = p.hand.splice(idx, 1);
-  p.bench.push({ ...instance, damage: 0, might: 0 });
+  const benched = { ...instance, damage: 0, might: 0 };
+  p.bench.push(benched);
   addLog(s, `${label(side)} place${side === PLAYER ? '' : 's'} ${card.name} on the bench.`, 'play');
+  applyArenaEnter(s, benched);
   return s;
 }
 
