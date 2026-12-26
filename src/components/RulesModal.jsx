@@ -88,7 +88,7 @@ export function RulesModal({ onClose }) {
           <ul>
             <li>The first player cannot attack on turn 1.</li>
             <li>Attacks do not consume Might — only retiring a boss costs 1 Might.</li>
-            <li>Each deck contains 6 bosses and 5 spells, with at most 2 copies of any card. If your deck runs out, you simply stop drawing.</li>
+            <li>Each deck contains 6 bosses, 5 spells and 1 terrain card, with at most 2 copies of any card. If your deck runs out, you simply stop drawing.</li>
             <li>Spells ignore type matchups.</li>
             <li>
               Extra copies beyond 2 can be dusted for <b>Arcane Dust</b> in the Collection tab
@@ -99,13 +99,13 @@ export function RulesModal({ onClose }) {
               coins.
             </li>
             <li>
-              <b>Battle Arenas</b> — every fight takes place in a random raid/dungeon location
-              that modifies the rules for both players (for example, Molten Core gives Fire
-              bosses +10 attack damage).
+              <b>Battle Arenas / Terrain</b> — each deck includes 1 terrain card (a raid/dungeon
+              location). Both decks&rsquo; terrain cards modify the fight for both players (for
+              example, Molten Core gives Fire bosses +10 attack damage).
             </li>
             <li>
-              <b>Arena Draft</b> (Arena tab) lets you draft 6 bosses and 5 spells from scratch and
-              chase 3 wins for coin prizes — entry costs 100 coins.
+              <b>Arena Draft</b> (Arena tab) lets you draft 6 bosses, 5 spells and 1 terrain from
+              scratch and chase 3 wins for coin prizes — entry costs 100 coins.
             </li>
             <li>
               {BOSS_LIST.length} bosses and {SPELL_LIST.length} spells to collect — every raid

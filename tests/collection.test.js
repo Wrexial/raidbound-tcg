@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   BOSS_LIST,
   SPELL_LIST,
+  TERRAIN_LIST,
   CARDS,
   RARITIES,
   BOSS_POOLS,
@@ -20,6 +21,7 @@ import {
 import {
   DECK_BOSSES,
   DECK_SPELLS,
+  DECK_TERRAINS,
   MAX_COPIES,
   MAX_DECKS,
   PACK_COST,
@@ -30,6 +32,7 @@ import {
   STARTING_COINS,
   STARTER_BOSSES,
   STARTER_SPELLS,
+  STARTER_TERRAINS,
   STARTER_DECK_BOSSES,
   STARTER_DECK_SPELLS,
   createStarterProfile,
@@ -101,8 +104,13 @@ test('every card has a valid rarity', () => {
     RARITY_ORDER.map((r) => SPELL_POOLS[r].length),
     [7, 7, 0, 0],
   );
-  const total = Object.values(BOSS_POOLS).flat().length + Object.values(SPELL_POOLS).flat().length;
-  assert.equal(total, 1081);
+  const total =
+    Object.values(BOSS_POOLS).flat().length +
+    Object.values(SPELL_POOLS).flat().length +
+    TERRAIN_LIST.length;
+  assert.equal(TERRAIN_LIST.length, 16);
+  for (const terrain of TERRAIN_LIST) assert.ok(RARITIES[terrain.rarity], terrain.id);
+  assert.equal(total, 1097);
 });
 
 // ---------------------------------------------------------------------------
@@ -119,15 +127,19 @@ test('starter profile has coins, a valid starter deck and a starter collection',
   assert.deepEqual(profile.daily.progress, { wins: 0, spells: 0, bosses: 0, packs: 0 });
   assert.deepEqual(profile.daily.claimed, []);
 
-  // 12 bosses × 1 copy + 5 spells × 2 copies = 22 cards
+  // 12 bosses × 1 + 5 spells × 2 + 8 starter terrains × 2 = 38 cards
   const totalOwned = Object.values(profile.collection).reduce((a, b) => a + b, 0);
-  assert.equal(totalOwned, STARTER_BOSSES.length + STARTER_SPELLS.length * 2);
-  assert.equal(totalOwned, 22);
+  assert.equal(
+    totalOwned,
+    STARTER_BOSSES.length + STARTER_SPELLS.length * 2 + STARTER_TERRAINS.length * 2,
+  );
+  assert.equal(totalOwned, 38);
   for (const id of STARTER_BOSSES) assert.equal(profile.collection[id], 1);
   for (const id of STARTER_SPELLS) assert.equal(profile.collection[id], 2);
+  for (const id of STARTER_TERRAINS) assert.equal(profile.collection[id], 2);
 
   // starter collection includes all starter deck cards
-  for (const id of [...STARTER_DECK_BOSSES, ...STARTER_DECK_SPELLS]) {
+  for (const id of [...STARTER_DECK_BOSSES, ...STARTER_DECK_SPELLS, 'molten-core']) {
     assert.ok(profile.collection[id] >= 1, id);
   }
 
@@ -138,8 +150,13 @@ test('starter profile has coins, a valid starter deck and a starter collection',
   assert.equal(v.valid, true, v.errors.join('; '));
   assert.equal(v.bossCount, DECK_BOSSES);
   assert.equal(v.spellCount, DECK_SPELLS);
-  // one boss of each type
-  const types = new Set(deck.cards.map((id) => getCard(id).type).filter((t) => t !== 'spell'));
+  assert.equal(v.terrainCount, DECK_TERRAINS);
+  // one boss of each of the original 6 boss types
+  const types = new Set(
+    deck.cards
+      .filter((id) => getCard(id).kind === 'boss')
+      .map((id) => getCard(id).type),
+  );
   assert.equal(types.size, 6);
 });
 
@@ -157,12 +174,12 @@ test('starterCollection is independent from the profile copy', () => {
 test('validateDeck accepts the starter deck and rejects illegal decks', () => {
   const profile = createStarterProfile();
   const col = profile.collection;
-  const valid = [...STARTER_DECK_BOSSES, ...STARTER_DECK_SPELLS];
+  const valid = [...STARTER_DECK_BOSSES, ...STARTER_DECK_SPELLS, 'molten-core'];
 
   assert.equal(validateDeck(valid, col).valid, true);
 
   // too few bosses
-  let v = validateDeck(valid.slice(1), col);
+  let v = validateDeck([...STARTER_DECK_BOSSES.slice(1), ...STARTER_DECK_SPELLS, 'molten-core'], col);
   assert.equal(v.valid, false);
   assert.equal(v.bossCount, 5);
   assert.ok(v.errors.some((e) => /Add 1 more boss/i.test(e)));
@@ -171,6 +188,16 @@ test('validateDeck accepts the starter deck and rejects illegal decks', () => {
   v = validateDeck([...valid, 'potion'], col);
   assert.equal(v.valid, false);
   assert.ok(v.errors.some((e) => /Remove 1 spell/i.test(e)));
+
+  // missing terrain
+  v = validateDeck([...STARTER_DECK_BOSSES, ...STARTER_DECK_SPELLS], col);
+  assert.equal(v.valid, false);
+  assert.ok(v.errors.some((e) => /Add 1 more terrain/i.test(e)));
+
+  // too many terrains
+  v = validateDeck([...valid, 'icecrown-citadel'], col);
+  assert.equal(v.valid, false);
+  assert.ok(v.errors.some((e) => /Remove 1 terrain card/i.test(e)));
 
   // unowned card
   const rich = { ...col };
@@ -188,7 +215,11 @@ test('validateDeck accepts the starter deck and rejects illegal decks', () => {
 
   // max 2 copies even when owning more
   const manyPots = { ...col, potion: 5 };
-  const threePots = [...STARTER_DECK_BOSSES, 'potion', 'potion', 'potion', 'intellect', 'shadowbolt'];
+  const threePots = [
+    ...STARTER_DECK_BOSSES,
+    'potion', 'potion', 'potion', 'intellect', 'shadowbolt',
+    'molten-core',
+  ];
   v = validateDeck(threePots, manyPots);
   assert.equal(v.valid, false);
   assert.ok(v.errors.some((e) => /at most 2 copies of Healing Potion/i.test(e)));
@@ -229,6 +260,16 @@ test('canAddCard enforces ownership, copy limit and slot limits', () => {
   const addSpell = canAddCard(fiveSpells, 'shadowstep', col);
   assert.equal(addSpell.ok, false);
   assert.match(addSpell.reason, /only hold 5 spells/i);
+
+  // terrain slot limit
+  const withTerrain = [...sixBosses, ...STARTER_DECK_SPELLS, 'molten-core'];
+  const addTerrain = canAddCard(withTerrain, 'icecrown-citadel', col);
+  assert.equal(addTerrain.ok, false);
+  assert.match(addTerrain.reason, /only hold 1 terrain/i);
+  // rare terrain not owned by starter must be crafted
+  assert.match(canAddCard(empty, 'ulduar', col).reason, /craft it/i);
+  // common terrain owned by starter can be added
+  assert.equal(canAddCard(empty, 'molten-core', col).ok, true);
 });
 
 // ---------------------------------------------------------------------------
@@ -269,6 +310,7 @@ test('deck helpers: create, rename, edit, delete, active deck', () => {
     'intellect',
     'intellect',
     'shadowbolt',
+    'molten-core',
   ];
   profile = setDeckCards(profile, created.id, validCards);
   assert.equal(validateDeck(profile.decks[1].cards, profile.collection).valid, true);
@@ -300,12 +342,15 @@ test('deckToBattleDeck splits bosses and spells; presetToBattleDeck copies prese
   const battle = deckToBattleDeck(profile.decks[0]);
   assert.equal(battle.bosses.length, 6);
   assert.equal(battle.spells.length, 5);
+  assert.equal(battle.terrain, 'molten-core');
   assert.equal(battle.name, 'Starter Deck');
 
   const preset = DECKS[0];
   const copy = presetToBattleDeck(preset);
   assert.deepEqual(copy.bosses, preset.bosses);
   assert.deepEqual(copy.spells, preset.spells);
+  assert.equal(copy.terrain, preset.terrain);
+  assert.ok(preset.terrain);
   copy.bosses.push('x');
   assert.equal(preset.bosses.length, 6);
 });
@@ -742,6 +787,10 @@ test('normalizeProfile migrates version 2 saves and repairs dust/daily fields', 
   assert.equal(migrated.stats.packsOpened, 6);
   assert.equal(migrated.activeDeckId, 'd1');
   assert.deepEqual(migrated.daily, starter.daily);
+  // migrated saves receive starter terrains and a default terrain on old decks
+  assert.deepEqual(migrated.decks[0].cards, ['fyrakk', 'potion', 'molten-core']);
+  assert.equal(migrated.collection['molten-core'], 2);
+  assert.equal(migrated.collection.ulduar, undefined);
 
   const repaired = normalizeProfile({
     version: SAVE_VERSION,

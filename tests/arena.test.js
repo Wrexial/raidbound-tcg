@@ -5,6 +5,7 @@ import {
   ARENA_ENTRY_COST,
   ARENA_BOSS_PICKS,
   ARENA_SPELL_PICKS,
+  ARENA_TERRAIN_PICKS,
   ARENA_DECK_SIZE,
   ARENA_MAX_WINS,
   ARENA_MAX_LOSSES,
@@ -29,7 +30,7 @@ import {
   createStarterProfile,
   starterCollection,
 } from '../src/game/collection.js';
-import { BOSS_IDS, SPELL_IDS, getCard } from '../src/data/cards.js';
+import { BOSS_IDS, SPELL_IDS, TERRAIN_IDS, getCard } from '../src/data/cards.js';
 
 function seededRng(seed = 1) {
   let a = seed >>> 0;
@@ -42,12 +43,15 @@ function seededRng(seed = 1) {
   };
 }
 
-test('arena stage progression: 6 boss picks, 5 spell picks, then ready', () => {
-  assert.equal(ARENA_DECK_SIZE, 11);
+test('arena stage progression: 6 boss picks, 5 spell picks, 1 terrain pick, then ready', () => {
+  assert.equal(ARENA_DECK_SIZE, 12);
+  assert.equal(ARENA_TERRAIN_PICKS, 1);
   assert.equal(arenaStageFor(0), 'boss');
   assert.equal(arenaStageFor(ARENA_BOSS_PICKS - 1), 'boss');
   assert.equal(arenaStageFor(ARENA_BOSS_PICKS), 'spell');
-  assert.equal(arenaStageFor(ARENA_DECK_SIZE - 1), 'spell');
+  assert.equal(arenaStageFor(ARENA_BOSS_PICKS + ARENA_SPELL_PICKS - 1), 'spell');
+  assert.equal(arenaStageFor(ARENA_BOSS_PICKS + ARENA_SPELL_PICKS), 'terrain');
+  assert.equal(arenaStageFor(ARENA_DECK_SIZE - 1), 'terrain');
   assert.equal(arenaStageFor(ARENA_DECK_SIZE), 'ready');
 });
 
@@ -78,7 +82,7 @@ test('arena draft pays the entry fee and cannot start without enough coins', () 
   assert.throws(() => startArenaDraft(broke), /need 100 coins/i);
 });
 
-test('arena draft completes with 6 bosses and 5 spells and builds a battle deck', () => {
+test('arena draft completes with 6 bosses, 5 spells and 1 terrain and builds a battle deck', () => {
   let run = startArenaDraft(createStarterProfile(), seededRng(11)).run;
   let rng = seededRng(99);
   while (arenaStageFor(run.picks.length) !== 'ready') {
@@ -86,7 +90,9 @@ test('arena draft completes with 6 bosses and 5 spells and builds a battle deck'
     assert.equal(run.options.length, 3);
     assert.equal(new Set(run.options).size, 3);
     const option = run.options[0];
-    assert.equal(getCard(option).kind, stage === 'boss' ? 'boss' : 'spell');
+    const expectedKind = stage === 'boss' ? 'boss' : stage === 'spell' ? 'spell' : 'terrain';
+    assert.equal(getCard(option).kind, expectedKind);
+    if (stage === 'terrain') assert.ok(TERRAIN_IDS.includes(option));
     run = chooseDraftCard(run, option, rng);
   }
   assert.equal(run.picks.length, ARENA_DECK_SIZE);
@@ -94,12 +100,15 @@ test('arena draft completes with 6 bosses and 5 spells and builds a battle deck'
 
   const bosses = run.picks.filter((id) => getCard(id).kind === 'boss');
   const spells = run.picks.filter((id) => getCard(id).kind === 'spell');
+  const terrains = run.picks.filter((id) => getCard(id).kind === 'terrain');
   assert.equal(bosses.length, ARENA_BOSS_PICKS);
   assert.equal(spells.length, ARENA_SPELL_PICKS);
+  assert.equal(terrains.length, ARENA_TERRAIN_PICKS);
 
   const deck = draftToBattleDeck(run.picks);
   assert.equal(deck.bosses.length, 6);
   assert.equal(deck.spells.length, 5);
+  assert.equal(deck.terrain, terrains[0]);
   assert.deepEqual(deck.bosses, bosses);
   assert.deepEqual(deck.spells, spells);
 
@@ -162,7 +171,7 @@ test('AI speed cycles through options and scales action delays', () => {
 test('deck codes round-trip and reject malformed or illegal decks', () => {
   const cards = [
     'fyrakk', 'helya', 'cenarius', 'denathrius', 'algalon', 'mannoroth',
-    'potion', 'potion', 'intellect', 'shadowbolt', 'bloodlust',
+    'potion', 'potion', 'intellect', 'shadowbolt', 'bloodlust', 'molten-core',
   ];
   const code = encodeDeckCode(cards);
   assert.ok(code.startsWith('RB1:'));
@@ -178,14 +187,19 @@ test('deck codes round-trip and reject malformed or illegal decks', () => {
   // too many copies of one card
   const tooMany = encodeDeckCode([
     'fyrakk', 'fyrakk', 'fyrakk', 'helya', 'cenarius', 'denathrius',
-    'potion', 'potion', 'intellect', 'shadowbolt', 'bloodlust',
+    'potion', 'potion', 'intellect', 'shadowbolt', 'bloodlust', 'molten-core',
   ]);
   assert.throws(() => decodeDeckCode(tooMany), /at most 2 copies/i);
+  // terrain is required
+  assert.throws(
+    () => decodeDeckCode(encodeDeckCode(cards.slice(0, 11))),
+    /terrain/i,
+  );
 
   // Importing a deck whose cards are not owned is still allowed by the code itself.
   const profile = createStarterProfile();
   const imported = decodeDeckCode(code);
-  assert.equal(imported.length, 11);
+  assert.equal(imported.length, 12);
   assert.ok(profile.collection.fyrakk >= 1);
   assert.deepEqual(Object.keys(starterCollection()).length > 0, true);
 });

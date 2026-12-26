@@ -2,6 +2,8 @@
 // Raidbound TCG — card database
 // ---------------------------------------------------------------------------
 
+import { ARENAS } from './arenas.js';
+
 /**
  * Elemental cycle (each type is strong against the next, weak to the previous):
  *   fire > frost > nature > shadow > arcane > fel > holy > physical > fire
@@ -3819,15 +3821,47 @@ const SPELLS = [
 ];
 
 // ---------------------------------------------------------------------------
+// Terrains (Battle Arena location cards — third card kind)
+// ---------------------------------------------------------------------------
+
+const TERRAIN_EMBLEM = {
+  fire: 'flame',
+  frost: 'snowflake',
+  nature: 'leaf',
+  shadow: 'void',
+  arcane: 'star',
+  fel: 'demon',
+  holy: 'sun',
+  physical: 'axe',
+};
+
+const TERRAINS = ARENAS.map((arena) => ({
+  id: arena.id,
+  kind: 'terrain',
+  rarity: arena.rarity,
+  name: arena.name,
+  title: 'Battle Arena',
+  type: arena.type,
+  effect: arena.effect,
+  amount: arena.amount,
+  text: arena.text,
+  flavor: arena.flavor,
+  emblem: TERRAIN_EMBLEM[arena.type] || 'star',
+  expansion: arena.expansionId,
+}));
+
+// ---------------------------------------------------------------------------
 // Lookup
 // ---------------------------------------------------------------------------
 
-const ALL = [...BOSSES, ...SPELLS];
+const ALL = [...BOSSES, ...SPELLS, ...TERRAINS];
 export const CARDS = Object.fromEntries(ALL.map((c) => [c.id, c]));
 export const BOSS_LIST = BOSSES;
 export const SPELL_LIST = SPELLS;
+export const TERRAIN_LIST = TERRAINS;
 export const BOSS_IDS = BOSSES.map((c) => c.id);
 export const SPELL_IDS = SPELLS.map((c) => c.id);
+export const TERRAIN_IDS = TERRAINS.map((c) => c.id);
 
 /** Card ids grouped by kind and rarity, e.g. BOSS_POOLS.epic -> ['ragnaros', ...]. */
 export const BOSS_POOLS = Object.fromEntries(
@@ -3836,6 +3870,10 @@ export const BOSS_POOLS = Object.fromEntries(
 
 export const SPELL_POOLS = Object.fromEntries(
   RARITY_ORDER.map((r) => [r, SPELLS.filter((sp) => sp.rarity === r).map((sp) => sp.id)]),
+);
+
+export const TERRAIN_POOLS = Object.fromEntries(
+  RARITY_ORDER.map((r) => [r, TERRAINS.filter((t) => t.rarity === r).map((t) => t.id)]),
 );
 
 export function getCard(id) {

@@ -11,7 +11,6 @@ import {
   previewAttack,
 } from '../game/engine.js';
 import { nextAiAction, chooseAiStarter } from '../game/ai.js';
-import { pickRandomArenaId } from '../data/arenas.js';
 import { WIN_REWARD, LOSS_REWARD } from '../game/collection.js';
 import { HandCard } from './CardView.jsx';
 import { BossUnit } from './BossUnit.jsx';
@@ -28,11 +27,14 @@ import {
   aiActionDelay,
 } from '../game/speed.js';
 
-function buildGame(playerDeck, aiDeck, arenaId) {
+function buildGame(playerDeck, aiDeck) {
   return createGame({
     playerDeck: deckList(playerDeck),
     aiDeck: deckList(aiDeck),
-    arenaId,
+    terrainIds: {
+      player: playerDeck.terrain || null,
+      ai: aiDeck.terrain || null,
+    },
   });
 }
 
@@ -46,8 +48,7 @@ export default function Game({
   onQuestProgress,
   onOpenPacks,
 }) {
-  const [arenaId] = useState(() => pickRandomArenaId());
-  const [game, setGame] = useState(() => buildGame(playerDeck, aiDeck, arenaId));
+  const [game, setGame] = useState(() => buildGame(playerDeck, aiDeck));
   const [mode, setMode] = useState(null);
   const [toast, setToast] = useState(null);
   const [showRules, setShowRules] = useState(false);
@@ -207,7 +208,7 @@ export default function Game({
   function restart() {
     reportedRef.current = false;
     setReward(null);
-    setGame(buildGame(playerDeck, aiDeck, arenaId));
+    setGame(buildGame(playerDeck, aiDeck));
     setMode(null);
     setToast(null);
   }
@@ -499,7 +500,16 @@ export default function Game({
 
       <div className="game-body">
         <main className="table">
-          {game.arena && <ArenaBanner arena={game.arena} />}
+          {(game.terrain?.player || game.terrain?.ai) && (
+            <div className="arena-banners">
+              {game.terrain?.player && (
+                <ArenaBanner arena={game.terrain.player} owner="Your Terrain" />
+              )}
+              {game.terrain?.ai && (
+                <ArenaBanner arena={game.terrain.ai} owner="Enemy Terrain" />
+              )}
+            </div>
+          )}
           {/* ------------------------------ Enemy side ------------------------------ */}
           <section className="side side--ai">
             <div className="side-meta">

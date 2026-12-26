@@ -41,25 +41,30 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   packs with an animated card-flip reveal, collect cards by rarity (Common / Rare / Epic /
   Legendary), and build your own legal decks in a full deck builder. Progress is saved
   automatically in `localStorage` — no account needed.
-- **5 preset raid decks** (11 cards each: 6 bosses + 5 spells) are used by the AI opponent.
+- **5 preset raid decks** (12 cards each: 6 bosses + 5 spells + 1 terrain) are used by the AI opponent.
 - **14 spells** — Healing Potion, Arcane Intellect, Shadow Bolt, Bloodlust, Shadowstep,
   Prayer of Healing, Frost Nova, Innervate, Rallying Cry, Disarm, Cleave, Drain Life,
   Sprint, Resurrection.
 - **12 expansion packs** — choose any expansion from Classic through **Midnight**. Each
   60-coin pack contains 3 boss cards: 2 from your chosen expansion + 1 wildcard boss (Rare
-  or better) from any expansion. **Spells are crafted only** and no longer appear in packs.
-- **Collection tab with crafting & dusting** — browse all **1,081 cards** with type filters
-  and search; extra copies beyond 2 can be dusted for **Arcane Dust** and spent to craft the
-  cards (and spells) you're missing.
-- **Arena Draft mode** — pay 100 coins to draft 6 bosses and 5 spells from scratch (pick 1 of
-  3 each round), then fight preset raid decks until 3 wins or 2 losses for up to 400 coins.
+  or better) from any expansion. **Spells and terrain cards are crafted only** and no longer
+  appear in packs.
+- **16 collectible Terrain cards** — a third card kind alongside bosses and spells. Every
+  deck has **1 terrain slot**; both decks' terrain cards apply their location modifier to the
+  whole battle. Browse all **1,097 cards** with type filters and search in the Collection tab;
+  extra copies beyond 2 can be dusted for **Arcane Dust** and spent to craft missing cards,
+  spells and terrains.
+- **Arena Draft mode** — pay 100 coins to draft 6 bosses, 5 spells and 1 terrain from scratch
+  (pick 1 of 3 each round), then fight preset raid decks until 3 wins or 2 losses for up to
+  400 coins.
 - **Deck share codes** — share any complete deck as a text code (`RB1:…`) and import decks
   from friends in the Decks tab.
-- **Battle Arenas** — every battle is fought in one of **16 raid/dungeon locations**
-  (Molten Core, Icecrown Citadel, Black Temple, March on Quel'Danas, …). Each arena card
-  applies one rule modifier to the whole fight for both players: matching-type bosses deal
-  +10 attack damage, gain +1 Might when they enter play, gain +1 Might at the start of their
-  turn, or heal 10 HP at the start of their turn.
+- **Battle Arenas / Terrain** — **16 raid/dungeon location cards** (Molten Core, Icecrown
+  Citadel, Black Temple, March on Quel'Danas, …) are collectible terrain cards. Each deck
+  includes 1 terrain card, and both decks' terrain cards apply their rule modifier to the
+  whole fight for both players: matching-type bosses deal +10 attack damage, gain +1 Might
+  when they enter play, gain +1 Might at the start of their turn, or heal 10 HP at the start
+  of their turn.
 - **AI speed toggle** — switch AI turn pacing between 1×, 2× and instant in the battle topbar;
   the setting is remembered.
 - **Daily rewards & quests** — claim a free booster pack every day and complete four daily
@@ -67,9 +72,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Sound effects with a mute toggle** — synthesized Web Audio SFX for packs, battles,
   crafting and rewards (no audio files needed), with a sound button in the nav and battle
   topbar.
-- **89 unit tests** covering the battle engine, Battle Arenas, AI, expansion packs, the
-  1,067-boss roster and 8-type wheel, expansion mapping, crafting, daily quests, Arena
-  drafting, deck codes, deck validation and save data.
+- **89 unit tests** covering the battle engine, Terrain cards & Battle Arenas, AI, expansion
+  packs, the 1,067-boss roster and 8-type wheel, expansion mapping, crafting, daily quests,
+  Arena drafting, deck codes, deck validation and save data.
 - **AI opponent** that channels Might, builds a bench, uses spells, retreats wounded bosses,
   promotes wisely, and goes for lethal.
 - **Full battle UI** — a centered battlefield with each bench lined up *behind* its active
@@ -130,7 +135,7 @@ loses.
 
 - The first player cannot attack on turn 1.
 - Spells ignore type matchups.
-- Decks have exactly **6 bosses + 5 spells** (11 cards) with at most **2 copies** of any
+- Decks have exactly **6 bosses + 5 spells + 1 terrain** (12 cards) with at most **2 copies** of any
   card you own. If your deck runs out you simply stop drawing — no penalty.
 - Retreating is the only thing that consumes Might.
 - Battles earn coins: **+200 for a win and +100 for a loss**. An expansion pack costs
@@ -146,7 +151,8 @@ loses.
 > [`docs/wow-boss-catalog.json`](docs/wow-boss-catalog.json)) — 1,081 raid / lair / dungeon
 > boss entries plus 70 world bosses from Classic through Midnight. **The catalog is now
 > implemented in-game** as **1,067 boss cards** (the original 156 plus 911 new bosses),
-> with **14 spells**, for **1,081 cards** total. 28 bosses without an available wiki portrait
+> **14 spells** and **16 terrain cards**, for **1,097 cards** total. 28 bosses without an
+> available wiki portrait
 > show the SVG emblem fallback instead of an image.
 
 ### Bosses (1,067 — 8 types)
@@ -195,32 +201,37 @@ The full per-expansion, per-instance boss list (including **Midnight's 7 raids, 
 | **Sprint** | Rare | Draw 3 cards. |
 | **Resurrection** | Common | Return the last boss in your discard pile to your hand. |
 
-### Battle Arenas (16 locations)
+### Terrain cards — Battle Arenas (16 locations)
 
-Every battle starts in a random **Battle Arena** — a raid/dungeon location card shown at the
-top of the battlefield. Its modifier applies to **both players** for the whole battle; a
-rematch keeps the same arena, while starting a new battle rolls a new one.
+Terrain is the **third card kind** alongside bosses and spells. Every deck has exactly **1
+terrain slot**, and both decks' terrain cards are active for the whole fight — their
+modifiers apply to **both sides**.
 
-| Arena | Type | Modifier |
-| --- | --- | --- |
-| Molten Core | Fire | Fire bosses' attacks deal +10 damage. |
-| Firelands | Fire | At the start of their turn, the active Fire boss gains +1 Might. |
-| Icecrown Citadel | Frost | Frost bosses' attacks deal +10 damage. |
-| The Nexus | Frost | At the start of their turn, the active Frost boss heals 10 HP. |
-| Emerald Nightmare | Nature | Nature bosses' attacks deal +10 damage. |
-| Amirdrassil, the Dream's Hope | Nature | Nature bosses gain +1 Might when they enter play. |
-| Ny'alotha, the Waking City | Shadow | Shadow bosses' attacks deal +10 damage. |
-| Sanctum of Domination | Shadow | At the start of their turn, the active Shadow boss gains +1 Might. |
-| Ulduar | Arcane | At the start of their turn, the active Arcane boss gains +1 Might. |
-| Manaforge Omega | Arcane | Arcane bosses' attacks deal +10 damage. |
-| Black Temple | Fel | Fel bosses' attacks deal +10 damage. |
-| Antorus, the Burning Throne | Fel | Fel bosses gain +1 Might when they enter play. |
-| March on Quel'Danas | Holy | Holy bosses' attacks deal +10 damage. |
-| Halls of Valor | Holy | At the start of their turn, the active Holy boss heals 10 HP. |
-| Blackrock Foundry | Physical | Physical bosses' attacks deal +10 damage. |
-| Siege of Orgrimmar | Physical | Physical bosses gain +1 Might when they enter play. |
+| Terrain card | Type | Modifier | Rarity |
+| --- | --- | --- | --- |
+| Molten Core | Fire | Fire bosses' attacks deal +10 damage. | Common |
+| Firelands | Fire | At the start of their turn, the active Fire boss gains +1 Might. | Rare |
+| Icecrown Citadel | Frost | Frost bosses' attacks deal +10 damage. | Common |
+| The Nexus | Frost | At the start of their turn, the active Frost boss heals 10 HP. | Rare |
+| Emerald Nightmare | Nature | Nature bosses' attacks deal +10 damage. | Common |
+| Amirdrassil, the Dream's Hope | Nature | Nature bosses gain +1 Might when they enter play. | Rare |
+| Ny'alotha, the Waking City | Shadow | Shadow bosses' attacks deal +10 damage. | Common |
+| Sanctum of Domination | Shadow | At the start of their turn, the active Shadow boss gains +1 Might. | Rare |
+| Ulduar | Arcane | At the start of their turn, the active Arcane boss gains +1 Might. | Rare |
+| Manaforge Omega | Arcane | Arcane bosses' attacks deal +10 damage. | Common |
+| Black Temple | Fel | Fel bosses' attacks deal +10 damage. | Common |
+| Antorus, the Burning Throne | Fel | Fel bosses gain +1 Might when they enter play. | Rare |
+| March on Quel'Danas | Holy | Holy bosses' attacks deal +10 damage. | Common |
+| Halls of Valor | Holy | At the start of their turn, the active Holy boss heals 10 HP. | Rare |
+| Blackrock Foundry | Physical | Physical bosses' attacks deal +10 damage. | Common |
+| Siege of Orgrimmar | Physical | Physical bosses gain +1 Might when they enter play. | Rare |
 
-The attack-damage arena bonus is added before weakness doubling (like Bloodlust).
+- Terrain cards are **crafted only** (no packs). The starter collection includes 2 copies of
+  all 8 Common terrains; the 8 Rare terrains can be crafted with Arcane Dust.
+- Both decks' terrains appear as banners at the top of the battlefield ("Your Terrain" /
+  "Enemy Terrain"). Effects stack if both terrains match (e.g., two Fire damage terrains give
+  +20). The attack-damage bonus is added before weakness doubling (like Bloodlust).
+- A rematch keeps the same two terrain cards; a new battle uses each deck's own terrain.
 
 ### AI raid decks (5)
 
@@ -247,8 +258,9 @@ every type, so AI matchups stay varied.
 | Lose a battle | **+100** |
 | Open an expansion pack (3 bosses) | **−60** |
 
-You start with **1000 coins** (enough for 16 packs), a **Starter Deck**, 12 starter bosses
-(two of each type, one copy each) and **2 copies of the 5 original spells**. Spells no
+You start with **1000 coins** (enough for 16 packs), a **Starter Deck** (which includes the
+Molten Core terrain), 12 starter bosses (two of each type, one copy each), **2 copies of the
+5 original spells** and **2 copies of all 8 Common terrain cards**. Spells no
 longer drop from packs: the other 9 spells (Prayer of Healing, Frost Nova, Innervate,
 Rallying Cry, Disarm, Cleave, Drain Life, Sprint, Resurrection) must be crafted with Arcane
 Dust in the Collection tab.
@@ -268,8 +280,8 @@ own show a Craft button; cards with extra copies show a Dust button.
 
 The Collection tab includes a **Dust all extras** shortcut, per-card dust/craft buttons,
 and a searchable, type-filterable grid of all 1,067 bosses and 14 spells with a card preview.
-Spells are crafted only (apart from the starter spells), so dusting duplicate bosses is the
-main way to build your spell collection.
+Spells and terrain cards are crafted only (apart from the starter collection), so dusting
+duplicate bosses is the main way to build your spell and terrain collection.
 
 ### Daily rewards & quests
 
@@ -299,7 +311,7 @@ Every pack costs **60 coins** and contains **3 boss cards**:
 
 - **2 bosses from your selected expansion** (slots 1–2)
 - **1 wildcard boss from any expansion** (slot 3), always **Rare or better**
-- **No spells** — spells are crafted only in the Collection tab
+- **No spells or terrain** — spells and terrain cards are crafted only in the Collection tab
 
 | Pack slot | Common | Rare | Epic | Legendary |
 | --- | --- | --- | --- | --- |
@@ -322,15 +334,15 @@ the selection is remembered.
 - Packs are added to your collection automatically when opened; the reveal is just the
   celebration.
 
-### Rarity breakdown (1,081 cards)
+### Rarity breakdown (1,097 cards)
 
-| Rarity | Bosses | Spells | Total |
-| --- | ---: | ---: | ---: |
-| Common | 402 | 7 | 409 |
-| Rare | 326 | 7 | 333 |
-| Epic | 219 | 0 | 219 |
-| Legendary | 120 | 0 | 120 |
-| **Total** | **1,067** | **14** | **1,081** |
+| Rarity | Bosses | Spells | Terrains | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Common | 402 | 7 | 8 | 417 |
+| Rare | 326 | 7 | 8 | 341 |
+| Epic | 219 | 0 | 0 | 219 |
+| Legendary | 120 | 0 | 0 | 120 |
+| **Total** | **1,067** | **14** | **16** | **1,097** |
 
 See [`docs/wow-boss-catalog.md`](docs/wow-boss-catalog.md) for the full boss list with
 proposed types and instance names.
@@ -340,8 +352,9 @@ proposed types and instance names.
 The **Arena** tab is a self-contained draft mode that doesn't use your collection:
 
 - Entry costs **100 coins**.
-- Draft **6 bosses** (picks 1–6) and **5 spells** (picks 7–11). Each round offers 3 distinct
-  cards to choose from, and you can never be offered a third copy of a card already picked.
+- Draft **6 bosses** (picks 1–6), **5 spells** (picks 7–11) and **1 terrain** (pick 12).
+  Each round offers 3 distinct cards to choose from, and you can never be offered a third
+  copy of a card already picked.
 - Fight a random preset raid deck each round until you reach **3 wins** or **2 losses**.
 - Arena battles don't pay the normal battle coins — your prize is paid automatically when
   the run ends. Daily quest progress still counts (wins, spells cast, bosses played).
@@ -355,16 +368,17 @@ The **Arena** tab is a self-contained draft mode that doesn't use your collectio
 
 ### Deck rules
 
-A legal deck has **exactly 6 bosses and 5 spells**, with **at most 2 copies of any card**,
-and you can only use cards you own. Collection copies are shared across decks, so you never
+A legal deck has **exactly 6 bosses, 5 spells and 1 terrain**, with **at most 2 copies of
+any card**, and you can only use cards you own. Collection copies are shared across decks, so you never
 “spend” cards by putting them in a deck.
 
 In the **Decks** tab you can:
 
 - Create up to 12 decks (`+ New Deck`), rename them inline, delete them, and mark one as
   your **Active Deck** (used by default on the Battle tab).
-- Browse all 1,067 bosses (filterable by 8 types) and all 14 spells — unowned cards are shown
-  greyed out so you can see what to seek in packs or craft in the Collection tab.
+- Browse all 1,067 bosses (filterable by 8 types), 14 spells and 16 terrain cards — unowned
+  cards are shown greyed out so you can see what to seek in packs or craft in the Collection
+  tab.
 - See owned count, how many copies are in the deck, and each boss's attack summary
   (Might cost + damage) right on the tile; hover a card for a full card preview.
 - Add/remove copies with **− / +**; the builder tracks `Bosses x/6` and `Spells x/5` live
@@ -372,9 +386,9 @@ In the **Decks** tab you can:
 - Click **Go to Battle** once the deck is complete.
 - Click **Share** on any complete deck to get a code like
   `RB1:fyrakk.helya.cenarius.denathrius.algalon.mannoroth.potion.potion.intellect.shadowbolt.bloodlust`.
-  **Import** on the Decks tab accepts a pasted code (validated for 6 bosses + 5 spells, max
-  2 copies, known cards) and creates a new deck. Imported decks containing cards you don't
-  own yet are saved but can't be used until you collect them.
+  **Import** on the Decks tab accepts a pasted code (validated for 6 bosses + 5 spells + 1
+  terrain, max 2 copies, known cards) and creates a new deck. Imported decks containing cards
+  you don't own yet are saved but can't be used until you collect them.
 
 ### Battle speed
 
@@ -403,7 +417,7 @@ battles.
 │  ├─ data/
 │  │  ├─ cards.js             # 8-type wheel, 1,067 bosses, 14 spells, lookup helpers
 │  │  ├─ decks.js             # 5 preset decks
-│  │  ├─ arenas.js            # 16 Battle Arena location modifiers
+│  │  ├─ arenas.js            # 16 terrain / Battle Arena location cards
 │  │  ├─ expansions.js        # 12 expansions, raid/dungeon maps, expansion pack pools
 │  │  └─ missingPortraits.js  # IDs without local art (emblem fallback, no 404s)
 │  ├─ game/
@@ -415,8 +429,8 @@ battles.
 │  └─ components/
 │     ├─ TopNav.jsx           # Battle / Arena / Decks / Collection / Packs nav, coins, dust
 │     ├─ PlayScreen.jsx       # Battle tab: pick a deck, preview it, start a battle
-│     ├─ ArenaScreen.jsx      # Arena tab: draft 6 bosses + 5 spells, run battles, results
-│     ├─ ArenaBanner.jsx      # Battle Arena location banner shown on the battlefield
+│     ├─ ArenaScreen.jsx      # Arena tab: draft 6 bosses + 5 spells + 1 terrain, run battles
+│     ├─ ArenaBanner.jsx      # Terrain banner shown at the top of the battlefield
 │     ├─ DeckBuilder.jsx      # Decks tab: edit decks, share/import codes
 │     ├─ CollectionScreen.jsx # Collection tab: browse, craft and dust cards
 │     ├─ PacksScreen.jsx      # Packs tab: daily reward/quests, buy packs + flip reveal
@@ -478,7 +492,7 @@ npm test
 
 The suite (89 tests) covers:
 
-- card/deck data integrity (1,067 bosses, 14 spells, rarities, 5 AI raid decks)
+- card/deck data integrity (1,067 bosses, 14 spells, 16 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
 - opening hands always contain a boss (mulligan), setup and first-turn draw
 - Might attachment limits, bench limits, retreat cost, one-spell-per-turn
@@ -495,13 +509,17 @@ The suite (89 tests) covers:
   Legendary pity timer
 - `openPack` coin deduction, collection updates, “new card” flags and pity counter resets
 - battle reward constants (+200 win / +100 loss) and save-data repair/normalization
+- terrain deck rules: exactly 1 terrain slot per deck, terrain craft/ownership/duplicate
+  limits, 12-card deck share codes, starter collection with 8 common terrains and v2/v3 → v4
+  save migration (grants starter terrains + default terrain on old decks)
 - expansion data: 12 expansions (Classic through Midnight) with at least 50 bosses each and
   all four rarities, correct expansion pools, every boss mapped to an expansion
 - 8-type wheel (strong/weak links form a complete 8-type cycle), 8 types represented, and
   every boss has valid HP (90–150), two attacks, Might cost 1–3 and damage 20–90
-- Battle Arenas: 16 locations covering every type, random selection, and all four modifiers
-  (+10 attack damage by type, +1 Might on enter, +1 Might at start of turn, 10 HP heal at
-  start of turn) — including weakness stacking and no-op cases for non-matching bosses
+- Terrain / Battle Arenas: 16 terrain cards covering every type, both decks' terrains applied
+  at `createGame`, and all four modifiers (+10 attack damage by type, +1 Might on enter, +1
+  Might at start of turn, 10 HP heal at start of turn) — including weakness stacking and
+  no-op cases for non-matching bosses
 - crafting & dusting: 2-copy limit, dust values by rarity, dust one card, dust all extras,
   craft costs, insufficient dust and max-copy errors
 - daily free pack from the selected expansion (once per day, next-day reset, coin-free,

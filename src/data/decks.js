@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Preset decks — each is 6 bosses + 5 spells (11 cards).
+// Preset decks — each is 6 bosses + 5 spells (11 draw cards) + 1 terrain card.
 // A 5-card opening hand is guaranteed to contain a boss because a deck only
 // holds 5 spells (and the opening hand mulligans if needed anyway).
 //
@@ -14,6 +14,7 @@ export const DECKS = [
     accent: 'shadow',
     bosses: ['deathwing', 'sapphiron', 'ansurek', 'denathrius', 'algalon', 'kiljaeden'],
     spells: ['potion', 'potion', 'shadowbolt', 'intellect', 'bloodlust'],
+    terrain: 'nyalotha',
   },
   {
     id: 'tempest',
@@ -22,6 +23,7 @@ export const DECKS = [
     accent: 'fire',
     bosses: ['ragnaros', 'sindragosa', 'raszageth', 'nzoth', 'malygos', 'illidan'],
     spells: ['potion', 'potion', 'bloodlust', 'shadowbolt', 'shadowstep'],
+    terrain: 'molten-core',
   },
   {
     id: 'whispers',
@@ -30,6 +32,7 @@ export const DECKS = [
     accent: 'fel',
     bosses: ['onyxia', 'kelthuzad', 'ghuun', 'cthun', 'kaelthas', 'archimonde'],
     spells: ['potion', 'potion', 'shadowbolt', 'shadowbolt', 'intellect'],
+    terrain: 'black-temple',
   },
   {
     id: 'nightmare',
@@ -38,6 +41,7 @@ export const DECKS = [
     accent: 'nature',
     bosses: ['fyrakk', 'helya', 'hakkar', 'yogg-saron', 'jailer', 'guldan'],
     spells: ['potion', 'potion', 'bloodlust', 'shadowbolt', 'intellect'],
+    terrain: 'emerald-nightmare',
   },
   {
     id: 'titans',
@@ -46,6 +50,7 @@ export const DECKS = [
     accent: 'arcane',
     bosses: ['nefarian', 'lich-king', 'cenarius', 'garrosh', 'argus', 'mannoroth'],
     spells: ['potion', 'potion', 'intellect', 'bloodlust', 'shadowstep'],
+    terrain: 'ulduar',
   },
 ];
 

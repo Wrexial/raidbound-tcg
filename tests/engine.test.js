@@ -120,6 +120,8 @@ test('card database is complete and valid', () => {
     assert.equal(bosses.length, 6, deck.id);
     assert.equal(spells.length, 5, deck.id);
     for (const id of list) getCard(id); // throws if missing
+    assert.ok(deck.terrain, `${deck.id} needs a terrain card`);
+    assert.equal(getCard(deck.terrain).kind, 'terrain');
   }
 });
 
@@ -1034,98 +1036,108 @@ test('battle arena catalog covers every type with valid definitions', () => {
   assert.equal(pickRandomArenaId(() => 0.999999), ARENAS[ARENAS.length - 1].id);
 });
 
-test('createGame attaches the requested battle arena', () => {
-  const withArena = createGame({
+test('createGame attaches each deck\'s terrain card', () => {
+  const withTerrains = createGame({
     playerDeck: deckList(DECKS[0]),
     aiDeck: deckList(DECKS[1]),
-    arenaId: 'molten-core',
+    terrainIds: { player: 'molten-core', ai: 'the-nexus' },
     rng: seededRng(3),
   });
-  assert.equal(withArena.arena.id, 'molten-core');
-  assert.equal(withArena.arena.effect, 'damage');
-  const noArena = createGame({
+  assert.equal(withTerrains.terrain.player.id, 'molten-core');
+  assert.equal(withTerrains.terrain.player.effect, 'damage');
+  assert.equal(withTerrains.terrain.ai.id, 'the-nexus');
+  assert.equal(withTerrains.terrain.ai.effect, 'healStart');
+  const none = createGame({
     playerDeck: deckList(DECKS[0]),
     aiDeck: deckList(DECKS[1]),
     rng: seededRng(3),
   });
-  assert.equal(noArena.arena, null);
+  assert.equal(none.terrain.player, null);
+  assert.equal(none.terrain.ai, null);
   const unknown = createGame({
     playerDeck: deckList(DECKS[0]),
     aiDeck: deckList(DECKS[1]),
-    arenaId: 'nope',
+    terrainIds: { player: 'nope', ai: 'nope' },
     rng: seededRng(3),
   });
-  assert.equal(unknown.arena, null);
+  assert.equal(unknown.terrain.player, null);
+  assert.equal(unknown.terrain.ai, null);
 });
 
-test('Battle Arena damage bonus applies by type and stacks with weakness', () => {
+test('Terrain damage bonus applies by type, for both sides, and stacks with weakness', () => {
   let s = makeState({ playerActive: 'ragnaros', aiActive: 'illidan', playerMight: 1 });
-  s.arena = getArena('molten-core'); // Fire attacks +10
+  s.terrain = { player: getArena('molten-core'), ai: null }; // Fire attacks +10 globally
   s = attack(s, PLAYER, 0); // 30 + 10 = 40 vs fel (no weakness)
   assert.equal(s.players.ai.active.damage, 40);
 
   let w = makeState({ playerActive: 'ragnaros', aiActive: 'lich-king', playerMight: 1 });
-  w.arena = getArena('molten-core');
+  w.terrain = { player: getArena('molten-core'), ai: null };
   w = attack(w, PLAYER, 0); // (30 + 10) * 2 = 80
   assert.equal(w.players.ai.active.damage, 80);
 
   let nonFire = makeState({ playerActive: 'illidan', aiActive: 'ragnaros', playerMight: 1 });
-  nonFire.arena = getArena('molten-core');
+  nonFire.terrain = { player: getArena('molten-core'), ai: null };
   nonFire = attack(nonFire, PLAYER, 0); // Illidan is fel: no bonus
   assert.equal(nonFire.players.ai.active.damage, 30);
+
+  // The opponent's terrain card also applies (both terrains are active globally)
+  let both = makeState({ playerActive: 'ragnaros', aiActive: 'lich-king', playerMight: 1 });
+  both.terrain = { player: getArena('molten-core'), ai: getArena('icecrown-citadel') };
+  both = attack(both, PLAYER, 0); // Ragnaros fire: 30 + 10; vs Lich King frost: *2
+  assert.equal(both.players.ai.active.damage, 80);
 });
 
-test('Battle Arena might-on-play grants Might to matching bosses', () => {
+test('Terrain might-on-play grants Might to matching bosses', () => {
   let s = makeState({ playerActive: 'ragnaros', playerHand: ['garr'] });
-  s.arena = getArena('siege-of-orgrimmar'); // Physical bosses +1 Might when they enter play
+  s.terrain = { player: getArena('siege-of-orgrimmar'), ai: null }; // Physical +1 Might on enter
   s = playBoss(s, PLAYER, 30);
   assert.equal(s.players.player.bench[0].cardId, 'garr');
   assert.equal(s.players.player.bench[0].might, 1);
 
   // non-matching type gets no bonus
   const other = makeState({ playerActive: 'ragnaros', playerHand: ['guldan'] });
-  other.arena = getArena('siege-of-orgrimmar');
+  other.terrain = { player: getArena('siege-of-orgrimmar'), ai: null };
   const t = playBoss(other, PLAYER, 30);
   assert.equal(t.players.player.bench[0].might, 0);
 
   // choosing a starting boss also counts as entering play
   let setup = makeState({ playerActive: null, aiActive: null, playerHand: ['cenarius'] });
   setup.phase = 'setup';
-  setup.arena = getArena('amirdrassil'); // Nature bosses +1 Might on enter
+  setup.terrain = { player: getArena('amirdrassil'), ai: null }; // Nature +1 Might on enter
   setup = chooseStarter(setup, PLAYER, 30);
   assert.equal(setup.players.player.active.cardId, 'cenarius');
   assert.equal(setup.players.player.active.might, 1);
 });
 
-test('Battle Arena start-of-turn effects trigger for the active matching boss', () => {
+test('Terrain start-of-turn effects trigger for the active matching boss', () => {
   // Firelands: active Fire boss gains +1 Might at start of its controller's turn
   let s = makeState({ playerActive: 'ragnaros', playerMight: 0, activePlayer: AI });
-  s.arena = getArena('firelands');
+  s.terrain = { player: getArena('firelands'), ai: null };
   s = endTurn(s, AI); // begin PLAYER's turn
   assert.equal(s.activePlayer, PLAYER);
   assert.equal(s.players.player.active.might, 1);
 
   // non-matching active boss gets nothing
   let s2 = makeState({ playerActive: 'illidan', playerMight: 0, activePlayer: AI });
-  s2.arena = getArena('firelands');
+  s2.terrain = { player: getArena('firelands'), ai: null };
   s2 = endTurn(s2, AI);
   assert.equal(s2.players.player.active.might, 0);
 
   // The Nexus: active Frost boss heals 10 HP at start of turn
   let h = makeState({ playerActive: 'lich-king', playerDamage: 30, activePlayer: AI });
-  h.arena = getArena('the-nexus');
+  h.terrain = { player: getArena('the-nexus'), ai: null };
   h = endTurn(h, AI);
   assert.equal(h.players.player.active.damage, 20);
 
   // heal is capped at missing HP
   let capped = makeState({ playerActive: 'lich-king', playerDamage: 5, activePlayer: AI });
-  capped.arena = getArena('the-nexus');
+  capped.terrain = { player: getArena('the-nexus'), ai: null };
   capped = endTurn(capped, AI);
   assert.equal(capped.players.player.active.damage, 0);
 
   // non-matching active boss does not heal
   let n = makeState({ playerActive: 'ragnaros', playerDamage: 30, activePlayer: AI });
-  n.arena = getArena('the-nexus');
+  n.terrain = { player: getArena('the-nexus'), ai: null };
   n = endTurn(n, AI);
   assert.equal(n.players.player.active.damage, 30);
 });

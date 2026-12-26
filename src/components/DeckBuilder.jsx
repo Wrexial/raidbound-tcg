@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   BOSS_LIST,
   SPELL_LIST,
+  TERRAIN_LIST,
   CARDS,
   TYPES,
   RARITIES,
@@ -11,6 +12,7 @@ import {
 import {
   DECK_BOSSES,
   DECK_SPELLS,
+  DECK_TERRAINS,
   MAX_COPIES,
   MAX_DECKS,
   validateDeck,
@@ -37,6 +39,9 @@ const BOSSES_SORTED = [...BOSS_LIST].sort((a, b) => {
   return a.name.localeCompare(b.name);
 });
 const SPELLS_SORTED = [...SPELL_LIST].sort(
+  (a, b) => RARITIES[a.rarity].rank - RARITIES[b.rarity].rank || a.name.localeCompare(b.name),
+);
+const TERRAINS_SORTED = [...TERRAIN_LIST].sort(
   (a, b) => RARITIES[a.rarity].rank - RARITIES[b.rarity].rank || a.name.localeCompare(b.name),
 );
 
@@ -77,7 +82,8 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
   const validation = validateDeck(deck.cards, profile.collection);
   const isActive = profile.activeDeckId === deck.id;
   const bossCount = deck.cards.filter((id) => CARDS[id]?.kind === 'boss').length;
-  const spellCount = deck.cards.length - bossCount;
+  const spellCount = deck.cards.filter((id) => CARDS[id]?.kind === 'spell').length;
+  const terrainCount = deck.cards.filter((id) => CARDS[id]?.kind === 'terrain').length;
   const copiesOf = (id) => deck.cards.filter((x) => x === id).length;
 
   const previewCardId = previewId && CARDS[previewId] ? previewId : deck.cards[0] || null;
@@ -251,8 +257,8 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
         <div className="section-label">Deck Builder</div>
         <h1 className="page-title">Build Your Raid Deck</h1>
         <p className="page-sub">
-          A deck needs exactly <b>6 bosses</b> and <b>5 spells</b>, with at most <b>2 copies</b>{' '}
-          of any card you own. Open packs to discover more bosses and extra copies.
+          A deck needs exactly <b>6 bosses</b>, <b>5 spells</b> and <b>1 terrain</b>, with at most{' '}
+          <b>2 copies</b> of any card you own. Open packs to discover more bosses and extra copies.
         </p>
       </header>
 
@@ -270,7 +276,9 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
               {d.id === profile.activeDeckId && <span className="deck-pill__active">Active</span>}
               <span className="deck-pill__name">{d.name || 'Untitled Deck'}</span>
               <span className={`deck-pill__status ${v.valid ? 'is-ready' : ''}`}>
-                {v.valid ? 'Ready for battle' : `${v.bossCount}/${DECK_BOSSES} bosses · ${v.spellCount}/${DECK_SPELLS} spells`}
+                {v.valid
+                  ? 'Ready for battle'
+                  : `${v.bossCount}/${DECK_BOSSES} bosses · ${v.spellCount}/${DECK_SPELLS} spells · ${v.terrainCount}/${DECK_TERRAINS} terrain`}
               </span>
             </button>
           );
@@ -300,6 +308,9 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
               </span>
               <span className={`count-chip ${spellCount === DECK_SPELLS ? 'is-ok' : 'is-warn'}`}>
                 Spells {spellCount}/{DECK_SPELLS}
+              </span>
+              <span className={`count-chip ${terrainCount === DECK_TERRAINS ? 'is-ok' : 'is-warn'}`}>
+                Terrain {terrainCount}/{DECK_TERRAINS}
               </span>
             </div>
             <div className="builder-actions">
@@ -524,6 +535,77 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
                         addCard(card.id);
                       }}
                       aria-label={`Add one copy of ${card.name}`}
+                      title={check.ok ? `Add ${card.name}` : check.reason}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="builder-section-head builder-section-head--spells">
+            <h3>Terrain</h3>
+            <span className="builder-section-note">1 per deck · modifies the whole battle for both players</span>
+          </div>
+          <div className="spell-grid">
+            {TERRAINS_SORTED.map((card) => {
+              const rarity = RARITIES[card.rarity];
+              const owned = profile.collection[card.id] || 0;
+              const copies = copiesOf(card.id);
+              const check = canAddCard(deck.cards, card.id, profile.collection);
+              const t = TYPES[card.type];
+              return (
+                <div
+                  key={card.id}
+                  className={`spell-row spell-row--terrain ${owned === 0 ? 'is-locked' : ''} ${copies > 0 ? 'in-deck' : ''}`}
+                  style={{ '--rc': rarity.color }}
+                  onMouseEnter={() => setPreviewId(card.id)}
+                  onClick={() => setPreviewId(card.id)}
+                >
+                  <div
+                    className="spell-row__icon"
+                    style={{
+                      background: `radial-gradient(125% 125% at 50% 0%, ${t.color}, ${t.color2} 60%, #0c0916)`,
+                    }}
+                  >
+                    <Emblem name={card.emblem} />
+                  </div>
+                  <div className="spell-row__info">
+                    <div className="spell-row__name">
+                      {card.name} <RarityGem rarity={card.rarity} />
+                    </div>
+                    <div className="spell-row__text">{card.text}</div>
+                    <div className="spell-row__owned">
+                      {owned === 0 ? 'Not owned' : `Owned ${owned}`} · {t.name}
+                    </div>
+                  </div>
+                  <div className="col-controls">
+                    <button
+                      type="button"
+                      className="copy-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeCard(card.id);
+                      }}
+                      disabled={copies === 0}
+                      aria-label={`Remove ${card.name}`}
+                    >
+                      −
+                    </button>
+                    <span className="copy-count">
+                      {copies} <small>/ {Math.min(MAX_COPIES, owned)}</small>
+                    </span>
+                    <button
+                      type="button"
+                      className={`copy-btn ${check.ok ? '' : 'is-disabled'}`}
+                      aria-disabled={!check.ok}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        addCard(card.id);
+                      }}
+                      aria-label={`Add ${card.name}`}
                       title={check.ok ? `Add ${card.name}` : check.reason}
                     >
                       +

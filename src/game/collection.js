@@ -14,6 +14,7 @@ import { EXPANSION_BOSS_POOLS } from '../data/expansions.js';
 
 export const DECK_BOSSES = 6;
 export const DECK_SPELLS = 5;
+export const DECK_TERRAINS = 1;
 export const MAX_COPIES = 2;
 export const MAX_DECKS = 12;
 
@@ -27,7 +28,7 @@ export const WIN_REWARD = 200;
 export const LOSS_REWARD = 100;
 export const STARTING_COINS = 1000;
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const STORAGE_KEY = 'raidbound-save-v1';
 
 /** Arcane Dust gained per extra copy dusted, by rarity. */
@@ -77,10 +78,24 @@ export const STARTER_DECK_BOSSES = [
 ];
 export const STARTER_DECK_SPELLS = ['potion', 'potion', 'intellect', 'shadowbolt', 'bloodlust'];
 
+/** The 8 common terrain cards (one damage-focused arena per type) every player starts with. */
+export const STARTER_TERRAINS = [
+  'molten-core',
+  'icecrown-citadel',
+  'emerald-nightmare',
+  'nyalotha',
+  'manaforge-omega',
+  'black-temple',
+  'march-on-queldanas',
+  'blackrock-foundry',
+];
+export const STARTER_DECK_TERRAINS = ['molten-core'];
+
 export function starterCollection() {
   const collection = {};
   for (const id of STARTER_BOSSES) collection[id] = 1;
   for (const id of STARTER_SPELLS) collection[id] = 2;
+  for (const id of STARTER_TERRAINS) collection[id] = 2;
   return collection;
 }
 
@@ -97,7 +112,7 @@ export function createStarterProfile() {
   const deck = {
     id: 'starter-deck',
     name: 'Starter Deck',
-    cards: [...STARTER_DECK_BOSSES, ...STARTER_DECK_SPELLS],
+    cards: [...STARTER_DECK_BOSSES, ...STARTER_DECK_SPELLS, ...STARTER_DECK_TERRAINS],
   };
   return {
     version: SAVE_VERSION,
@@ -117,8 +132,8 @@ export function createStarterProfile() {
 
 /**
  * Check whether a deck list is legal and affordable from the collection.
- * A legal deck has exactly 6 bosses + 5 spells, at most 2 copies of each card,
- * and never more copies than the player owns.
+ * A legal deck has exactly 6 bosses + 5 spells + 1 terrain, at most 2 copies of
+ * each card, and never more copies than the player owns.
  */
 export function validateDeck(cards, collection = {}) {
   const counts = {};
@@ -127,6 +142,7 @@ export function validateDeck(cards, collection = {}) {
   const errors = [];
   let bossCount = 0;
   let spellCount = 0;
+  let terrainCount = 0;
   for (const [id, n] of Object.entries(counts)) {
     const card = CARDS[id];
     if (!card) {
@@ -134,7 +150,8 @@ export function validateDeck(cards, collection = {}) {
       continue;
     }
     if (card.kind === 'boss') bossCount += n;
-    else spellCount += n;
+    else if (card.kind === 'spell') spellCount += n;
+    else if (card.kind === 'terrain') terrainCount += n;
   }
 
   if (bossCount !== DECK_BOSSES) {
@@ -153,6 +170,14 @@ export function validateDeck(cards, collection = {}) {
         : `Remove ${-diff} spell${diff === -1 ? '' : 's'} (a deck needs ${DECK_SPELLS}).`,
     );
   }
+  if (terrainCount !== DECK_TERRAINS) {
+    const diff = DECK_TERRAINS - terrainCount;
+    errors.push(
+      diff > 0
+        ? `Add ${diff} more terrain (a deck needs ${DECK_TERRAINS}).`
+        : `Remove ${-diff} terrain card${-diff === 1 ? '' : 's'} (a deck needs ${DECK_TERRAINS}).`,
+    );
+  }
 
   for (const [id, n] of Object.entries(counts)) {
     const card = CARDS[id];
@@ -164,15 +189,15 @@ export function validateDeck(cards, collection = {}) {
     if (n > owned) {
       errors.push(
         owned === 0
-          ? card.kind === 'spell'
-            ? `You don't own ${card.name} — craft it in the Collection tab.`
-            : `You don't own ${card.name} — find it in expansion packs.`
+          ? card.kind === 'boss'
+            ? `You don't own ${card.name} — find it in expansion packs.`
+            : `You don't own ${card.name} — craft it in the Collection tab.`
           : `You only own ${owned} cop${owned === 1 ? 'y' : 'ies'} of ${card.name}.`,
       );
     }
   }
 
-  return { valid: errors.length === 0, errors, bossCount, spellCount };
+  return { valid: errors.length === 0, errors, bossCount, spellCount, terrainCount };
 }
 
 /** Can one more copy of cardId be added to this deck list? */
@@ -182,11 +207,14 @@ export function canAddCard(cards, cardId, collection = {}) {
 
   let bosses = 0;
   let spells = 0;
+  let terrains = 0;
   let current = 0;
   for (const id of cards) {
     if (id === cardId) current += 1;
-    if (CARDS[id]?.kind === 'boss') bosses += 1;
-    else spells += 1;
+    const kind = CARDS[id]?.kind;
+    if (kind === 'boss') bosses += 1;
+    else if (kind === 'spell') spells += 1;
+    else if (kind === 'terrain') terrains += 1;
   }
 
   const owned = collection[cardId] || 0;
@@ -194,9 +222,9 @@ export function canAddCard(cards, cardId, collection = {}) {
     return {
       ok: false,
       reason:
-        card.kind === 'spell'
-          ? `You don't own ${card.name} — craft it in the Collection tab.`
-          : `You don't own ${card.name} — find it in expansion packs.`,
+        card.kind === 'boss'
+          ? `You don't own ${card.name} — find it in expansion packs.`
+          : `You don't own ${card.name} — craft it in the Collection tab.`,
     };
   }
   if (current >= MAX_COPIES) {
@@ -213,6 +241,9 @@ export function canAddCard(cards, cardId, collection = {}) {
   }
   if (card.kind === 'spell' && spells >= DECK_SPELLS) {
     return { ok: false, reason: `A deck can only hold ${DECK_SPELLS} spells.` };
+  }
+  if (card.kind === 'terrain' && terrains >= DECK_TERRAINS) {
+    return { ok: false, reason: `A deck can only hold ${DECK_TERRAINS} terrain card.` };
   }
   return { ok: true, reason: null };
 }
@@ -283,7 +314,7 @@ export function encodeDeckCode(cards) {
   return `RB1:${cards.join('.')}`;
 }
 
-/** Decode and structurally validate a share code (6 bosses + 5 spells, max 2 copies). */
+/** Decode and structurally validate a share code (6 bosses + 5 spells + 1 terrain, max 2 copies). */
 export function decodeDeckCode(raw) {
   const text = String(raw || '').trim();
   if (!text.startsWith('RB1:')) throw new Error('That is not a valid Raidbound deck code.');
@@ -305,13 +336,15 @@ export function decodeDeckCode(raw) {
 export function deckToBattleDeck(deck) {
   const bosses = [];
   const spells = [];
+  let terrain = null;
   for (const id of deck.cards) {
     const card = CARDS[id];
     if (!card) continue;
     if (card.kind === 'boss') bosses.push(id);
-    else spells.push(id);
+    else if (card.kind === 'spell') spells.push(id);
+    else if (card.kind === 'terrain' && !terrain) terrain = id;
   }
-  return { id: deck.id, name: deck.name || 'Deck', bosses, spells };
+  return { id: deck.id, name: deck.name || 'Deck', bosses, spells, terrain };
 }
 
 /** Convert a preset deck (from data/decks.js) into the same battle shape. */
@@ -321,6 +354,7 @@ export function presetToBattleDeck(preset) {
     name: preset.name,
     bosses: [...preset.bosses],
     spells: [...preset.spells],
+    terrain: preset.terrain || null,
   };
 }
 
@@ -684,8 +718,8 @@ function normalizeDaily(rawDaily, fallback) {
 export function normalizeProfile(raw) {
   const base = createStarterProfile();
   if (!raw || typeof raw !== 'object') return base;
-  // Version 2 saves can be migrated; anything older/unknown resets to the starter profile.
-  if (raw.version !== SAVE_VERSION && raw.version !== 2) return base;
+  // Version 2/3 saves can be migrated; anything older/unknown resets to the starter profile.
+  if (raw.version !== SAVE_VERSION && raw.version !== 2 && raw.version !== 3) return base;
 
   const collection = {};
   if (raw.collection && typeof raw.collection === 'object') {
@@ -706,6 +740,19 @@ export function normalizeProfile(raw) {
         cards: d.cards.filter((id) => typeof id === 'string' && CARDS[id]),
       }));
     if (cleaned.length > 0) decks = cleaned.slice(0, MAX_DECKS);
+  }
+
+  // Version 2/3 → 4 migration: grant starter terrains and add a default terrain to
+  // existing decks so saved decks remain legal after terrain cards were introduced.
+  if (raw.version < SAVE_VERSION) {
+    for (const id of STARTER_TERRAINS) {
+      if ((collection[id] || 0) < 2) collection[id] = 2;
+    }
+    for (const d of decks) {
+      if (!d.cards.some((id) => CARDS[id]?.kind === 'terrain')) {
+        d.cards = [...d.cards, 'molten-core'];
+      }
+    }
   }
 
   let activeDeckId =

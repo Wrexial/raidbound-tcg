@@ -6,6 +6,7 @@ import {
   ARENA_ENTRY_COST,
   ARENA_BOSS_PICKS,
   ARENA_SPELL_PICKS,
+  ARENA_TERRAIN_PICKS,
   ARENA_DECK_SIZE,
   ARENA_MAX_WINS,
   ARENA_MAX_LOSSES,
@@ -98,8 +99,8 @@ export default function ArenaScreen({ profile, setProfile, arena, setArena, onSt
                 Pay <b>{ARENA_ENTRY_COST} coins</b> to enter.
               </li>
               <li>
-                Draft <b>{ARENA_BOSS_PICKS} bosses</b> and <b>{ARENA_SPELL_PICKS} spells</b> — pick
-                1 of 3 cards each round.
+                Draft <b>{ARENA_BOSS_PICKS} bosses</b>, <b>{ARENA_SPELL_PICKS} spells</b> and{' '}
+                <b>{ARENA_TERRAIN_PICKS} terrain</b> — pick 1 of 3 cards each round.
               </li>
               <li>
                 Fight a random preset raid deck each round until you reach{' '}
@@ -175,20 +176,35 @@ export default function ArenaScreen({ profile, setProfile, arena, setArena, onSt
   // Drafting
   // -------------------------------------------------------------------------
 
-  if (stage === 'boss' || stage === 'spell') {
+  if (stage === 'boss' || stage === 'spell' || stage === 'terrain') {
     const isBossPick = stage === 'boss';
+    const isSpellPick = stage === 'spell';
+    const isTerrainPick = stage === 'terrain';
     const pickNumber = isBossPick
       ? arena.picks.length + 1
-      : arena.picks.length - ARENA_BOSS_PICKS + 1;
-    const totalPicks = isBossPick ? ARENA_BOSS_PICKS : ARENA_SPELL_PICKS;
+      : isSpellPick
+        ? arena.picks.length - ARENA_BOSS_PICKS + 1
+        : arena.picks.length - ARENA_BOSS_PICKS - ARENA_SPELL_PICKS + 1;
+    const totalPicks = isBossPick
+      ? ARENA_BOSS_PICKS
+      : isSpellPick
+        ? ARENA_SPELL_PICKS
+        : ARENA_TERRAIN_PICKS;
     const pickedBosses = arena.picks.slice(0, ARENA_BOSS_PICKS).map(getCard);
-    const pickedSpells = arena.picks.slice(ARENA_BOSS_PICKS).map(getCard);
+    const pickedSpells = arena.picks
+      .slice(ARENA_BOSS_PICKS, ARENA_BOSS_PICKS + ARENA_SPELL_PICKS)
+      .map(getCard);
+    const pickedTerrains = arena.picks
+      .slice(ARENA_BOSS_PICKS + ARENA_SPELL_PICKS)
+      .map(getCard);
 
     return (
       <div className="menu arena-screen">
         <header className="page-head">
           <div className="section-label">Arena Draft</div>
-          <h1 className="page-title">{isBossPick ? 'Choose a Boss' : 'Choose a Spell'}</h1>
+          <h1 className="page-title">
+            {isBossPick ? 'Choose a Boss' : isSpellPick ? 'Choose a Spell' : 'Choose a Terrain'}
+          </h1>
           <p className="page-sub">
             Pick {pickNumber} of {totalPicks} ({arena.picks.length}/{ARENA_DECK_SIZE} cards
             drafted). Every choice is permanent.
@@ -202,6 +218,9 @@ export default function ArenaScreen({ profile, setProfile, arena, setArena, onSt
             </span>
             <span className={`count-chip ${pickedSpells.length === ARENA_SPELL_PICKS ? 'is-ok' : 'is-warn'}`}>
               Spells {pickedSpells.length}/{ARENA_SPELL_PICKS}
+            </span>
+            <span className={`count-chip ${pickedTerrains.length === ARENA_TERRAIN_PICKS ? 'is-ok' : 'is-warn'}`}>
+              Terrain {pickedTerrains.length}/{ARENA_TERRAIN_PICKS}
             </span>
           </div>
 
@@ -236,6 +255,20 @@ export default function ArenaScreen({ profile, setProfile, arena, setArena, onSt
                   <span className="arena-draft-hint">Pick spells after your 6 bosses</span>
                 ) : (
                   pickedSpells.map((card, i) => (
+                    <span className="arena-pick-chip" key={`${card.id}-${i}`}>
+                      {card.name}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+            <div className="arena-picked__group">
+              <span className="arena-picked__label">Terrain</span>
+              <div className="arena-picked__list">
+                {pickedTerrains.length === 0 ? (
+                  <span className="arena-draft-hint">Pick a terrain after your spells</span>
+                ) : (
+                  pickedTerrains.map((card, i) => (
                     <span className="arena-pick-chip" key={`${card.id}-${i}`}>
                       {card.name}
                     </span>

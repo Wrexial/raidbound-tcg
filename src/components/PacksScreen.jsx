@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BOSS_LIST, SPELL_LIST, CARDS, RARITIES, getCard } from '../data/cards.js';
+import { BOSS_LIST, SPELL_LIST, TERRAIN_LIST, CARDS, RARITIES, getCard } from '../data/cards.js';
 import { EXPANSIONS, EXPANSION_BY_ID, EXPANSION_BOSS_COUNTS } from '../data/expansions.js';
 import {
   MAX_COPIES,
@@ -17,7 +17,7 @@ import { HandCard } from './CardView.jsx';
 import { Emblem, CoinIcon } from './icons.jsx';
 import { playSound } from '../audio.js';
 
-const TOTAL_CARDS = BOSS_LIST.length + SPELL_LIST.length;
+const TOTAL_CARDS = BOSS_LIST.length + SPELL_LIST.length + TERRAIN_LIST.length;
 const PACK_EXPANSION_KEY = 'raidbound-pack-expansion-v1';
 
 function readSavedExpansion() {
@@ -121,7 +121,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
         <p className="page-sub">
           Each pack contains <b>{PACK_SIZE} boss cards</b> — 2 from your selected expansion and 1{' '}
           <b>wildcard</b> boss (Rare or better) from any expansion. A <b>Legendary</b> is guaranteed
-          within {LEGENDARY_PITY} packs. Spells are crafted only in the Collection tab.
+          within {LEGENDARY_PITY} packs. Spells and terrain cards are crafted only in the Collection tab.
         </p>
       </header>
 
@@ -355,7 +355,8 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
               automatically.
             </p>
             <p className="pack-note">
-              Spells no longer appear in packs — craft them with Arcane Dust in the{' '}
+              Spells and terrain cards no longer appear in packs — craft them with Arcane Dust in
+              the{' '}
               <button type="button" className="link-btn" onClick={onGoCollection}>
                 Collection
               </button>{' '}

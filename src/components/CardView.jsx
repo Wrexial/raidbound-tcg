@@ -50,15 +50,53 @@ export function HandCard({
   style,
 }) {
   const isBoss = card.kind === 'boss';
+  const isTerrain = card.kind === 'terrain';
   const className = [
     'card',
-    isBoss ? 'card--boss' : 'card--spell',
+    isBoss ? 'card--boss' : isTerrain ? 'card--terrain' : 'card--spell',
     playable ? 'card--playable' : '',
     selected ? 'card--selected' : '',
     dimmed ? 'card--dimmed' : '',
   ]
     .filter(Boolean)
     .join(' ');
+
+  if (isTerrain) {
+    const t = TYPES[card.type];
+    return (
+      <button
+        type="button"
+        className={className}
+        style={{
+          '--tc': t.color,
+          '--tc2': t.color2,
+          '--tglow': t.glow,
+          ...style,
+        }}
+        onClick={onClick}
+        onMouseEnter={onMouseEnter}
+        title={`${card.name} — ${card.text} (Terrain · 1 per deck)`}
+      >
+        <div className="card__head">
+          <div>
+            <div className={nameClassName(card.name)}>{card.name}</div>
+            <div className="card__title">Terrain · {t.name}</div>
+          </div>
+          <span className="card__kind">Terrain</span>
+        </div>
+        <div className="card__art card__art--spell card__art--terrain">
+          <Emblem name={card.emblem} className="card__emblem" />
+        </div>
+        <div className="card__text">{card.text}</div>
+        <div className="card__foot">
+          <span className="card__weak">
+            <TypeIcon type={card.type} size={9} /> {t.name}
+          </span>
+          <span className="card__raid">Limit · 1 per deck</span>
+        </div>
+      </button>
+    );
+  }
 
   if (!isBoss) {
     const visual = SPELL_VISUALS[card.id] || { emblem: 'star', label: 'Spell' };

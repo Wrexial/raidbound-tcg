@@ -1,14 +1,15 @@
 // ---------------------------------------------------------------------------
 // Raidbound TCG — Arena Draft mode
-// Pure helpers: drafting 6 bosses + 5 spells, run tracking and coin payouts.
+// Pure helpers: drafting 6 bosses + 5 spells + 1 terrain, run tracking and payouts.
 // ---------------------------------------------------------------------------
 
-import { BOSS_IDS, SPELL_IDS, getCard } from '../data/cards.js';
+import { BOSS_IDS, SPELL_IDS, TERRAIN_IDS, getCard } from '../data/cards.js';
 
 export const ARENA_ENTRY_COST = 100;
 export const ARENA_BOSS_PICKS = 6;
 export const ARENA_SPELL_PICKS = 5;
-export const ARENA_DECK_SIZE = ARENA_BOSS_PICKS + ARENA_SPELL_PICKS;
+export const ARENA_TERRAIN_PICKS = 1;
+export const ARENA_DECK_SIZE = ARENA_BOSS_PICKS + ARENA_SPELL_PICKS + ARENA_TERRAIN_PICKS;
 export const ARENA_MAX_WINS = 3;
 export const ARENA_MAX_LOSSES = 2;
 
@@ -20,10 +21,19 @@ export function arenaPayout(wins) {
   return ARENA_REWARDS[clamped] ?? 0;
 }
 
-/** What kind of pick comes next: 'boss', 'spell' or 'ready' when the deck is complete. */
+/** What kind of pick comes next: 'boss', 'spell', 'terrain' or 'ready'. */
 export function arenaStageFor(picksLength) {
   if (picksLength >= ARENA_DECK_SIZE) return 'ready';
-  return picksLength < ARENA_BOSS_PICKS ? 'boss' : 'spell';
+  if (picksLength < ARENA_BOSS_PICKS) return 'boss';
+  if (picksLength < ARENA_BOSS_PICKS + ARENA_SPELL_PICKS) return 'spell';
+  return 'terrain';
+}
+
+function draftPoolFor(stage) {
+  if (stage === 'boss') return BOSS_IDS;
+  if (stage === 'spell') return SPELL_IDS;
+  if (stage === 'terrain') return TERRAIN_IDS;
+  return [];
 }
 
 /** Random distinct draft options, excluding cards that already have 2 copies. */
@@ -61,16 +71,14 @@ export function startArenaDraft(profile, rng = Math.random) {
 export function chooseDraftCard(run, cardId, rng = Math.random) {
   const stage = arenaStageFor(run.picks.length);
   if (stage === 'ready') throw new Error('Your arena deck is already complete.');
-  const pool = stage === 'boss' ? BOSS_IDS : SPELL_IDS;
+  const pool = draftPoolFor(stage);
   if (!pool.includes(cardId) || !run.options.includes(cardId)) {
     throw new Error('That card is not in the current draft options.');
   }
   const picks = [...run.picks, cardId];
   const nextStage = arenaStageFor(picks.length);
   const options =
-    nextStage === 'ready'
-      ? []
-      : pickDraftOptions(nextStage === 'boss' ? BOSS_IDS : SPELL_IDS, picks, 3, rng);
+    nextStage === 'ready' ? [] : pickDraftOptions(draftPoolFor(nextStage), picks, 3, rng);
   return { ...run, picks, options };
 }
 
@@ -81,6 +89,7 @@ export function draftToBattleDeck(picks) {
     name: 'Arena Draft',
     bosses: picks.filter((id) => getCard(id).kind === 'boss'),
     spells: picks.filter((id) => getCard(id).kind === 'spell'),
+    terrain: picks.find((id) => getCard(id).kind === 'terrain') || null,
   };
 }
 

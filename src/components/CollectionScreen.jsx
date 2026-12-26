@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   BOSS_LIST,
   SPELL_LIST,
+  TERRAIN_LIST,
   CARDS,
   TYPES,
   RARITIES,
@@ -34,7 +35,10 @@ const BOSSES_SORTED = [...BOSS_LIST].sort((a, b) => {
 const SPELLS_SORTED = [...SPELL_LIST].sort(
   (a, b) => RARITIES[a.rarity].rank - RARITIES[b.rarity].rank || a.name.localeCompare(b.name),
 );
-const TOTAL_CARDS = BOSS_LIST.length + SPELL_LIST.length;
+const TERRAINS_SORTED = [...TERRAIN_LIST].sort(
+  (a, b) => RARITIES[a.rarity].rank - RARITIES[b.rarity].rank || a.name.localeCompare(b.name),
+);
+const TOTAL_CARDS = BOSS_LIST.length + SPELL_LIST.length + TERRAIN_LIST.length;
 
 export default function CollectionScreen({ profile, setProfile }) {
   const [filter, setFilter] = useState('all');
@@ -61,7 +65,8 @@ export default function CollectionScreen({ profile, setProfile }) {
   const matches = (card) => {
     if (!q) return true;
     const location = card.raid || card.dungeon || '';
-    const expansion = location ? EXPANSION_BY_ID[expansionForBoss(card)] : null;
+    const expansionId = card.expansion || (location ? expansionForBoss(card) : null);
+    const expansion = expansionId ? EXPANSION_BY_ID[expansionId] : null;
     return (
       card.name.toLowerCase().includes(q) ||
       (location && location.toLowerCase().includes(q)) ||
@@ -74,6 +79,9 @@ export default function CollectionScreen({ profile, setProfile }) {
     (card) => (filter === 'all' || card.type === filter) && matches(card),
   );
   const visibleSpells = SPELLS_SORTED.filter((card) => matches(card));
+  const visibleTerrains = TERRAINS_SORTED.filter(
+    (card) => (filter === 'all' || card.type === filter) && matches(card),
+  );
 
   const previewCard = selectedId && CARDS[selectedId] ? getCard(selectedId) : null;
   const previewOwned = previewCard ? collection[previewCard.id] || 0 : 0;
@@ -137,8 +145,8 @@ export default function CollectionScreen({ profile, setProfile }) {
         <h1 className="page-title">Inspect, Craft & Dust</h1>
         <p className="page-sub">
           Every extra copy beyond {MAX_COPIES} can be dusted for <b>Arcane Dust</b>, then spent
-          to craft the cards you're missing — up to {MAX_COPIES} copies of any card. Spells are
-          crafted only (they no longer appear in packs).
+          to craft the cards you're missing — up to {MAX_COPIES} copies of any card. Spells and
+          terrain cards are crafted only (they no longer appear in packs).
         </p>
       </header>
 
@@ -366,6 +374,90 @@ export default function CollectionScreen({ profile, setProfile }) {
                       <div className="spell-row__owned">
                         {owned === 0 ? 'Not owned' : `Owned ${owned}`}
                         {extras > 0 ? ` · ${extras} extra` : ''}
+                      </div>
+                    </div>
+                    <div className="collect-controls">
+                      {extras > 0 && (
+                        <button
+                          type="button"
+                          className="collect-btn collect-btn--dust"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDust(card.id);
+                          }}
+                          title={`Dust ${extras} extra ${extras === 1 ? 'copy' : 'copies'} for ${extraValue} dust`}
+                        >
+                          <DustIcon size={10} /> Dust +{extraValue}
+                        </button>
+                      )}
+                      {canCraft && (
+                        <button
+                          type="button"
+                          className={`collect-btn collect-btn--craft ${canAffordCraft ? '' : 'is-disabled'}`}
+                          disabled={!canAffordCraft}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCraft(card.id);
+                          }}
+                          title={
+                            canAffordCraft
+                              ? `Craft ${card.name} for ${cost} dust`
+                              : `Need ${cost - dust} more dust to craft ${card.name}`
+                          }
+                        >
+                          Craft {cost} <DustIcon size={10} />
+                        </button>
+                      )}
+                      {!canCraft && extras === 0 && (
+                        <span className="collect-max">Max copies</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="builder-section-head builder-section-head--spells">
+            <h3>Terrain</h3>
+            <span className="builder-section-note">{visibleTerrains.length} shown · 1 per deck · modifies the battle</span>
+          </div>
+          {visibleTerrains.length === 0 ? (
+            <p className="collection-empty">No terrain cards match your search.</p>
+          ) : (
+            <div className="spell-grid">
+              {visibleTerrains.map((card) => {
+                const rarity = RARITIES[card.rarity];
+                const owned = collection[card.id] || 0;
+                const extras = Math.max(0, owned - MAX_COPIES);
+                const extraValue = extras * (DUST_VALUES[card.rarity] || 0);
+                const cost = CRAFT_COST[card.rarity] || 0;
+                const canCraft = owned < MAX_COPIES;
+                const canAffordCraft = dust >= cost;
+                const t = TYPES[card.type];
+                return (
+                  <div
+                    key={card.id}
+                    className={`spell-row spell-row--terrain ${owned === 0 ? 'is-locked' : ''} ${selectedId === card.id ? 'is-selected' : ''}`}
+                    style={{ '--rc': rarity.color }}
+                    onClick={() => select(card.id)}
+                  >
+                    <div
+                      className="spell-row__icon"
+                      style={{
+                        background: `radial-gradient(125% 125% at 50% 0%, ${t.color}, ${t.color2} 60%, #0c0916)`,
+                      }}
+                    >
+                      <Emblem name={card.emblem} />
+                    </div>
+                    <div className="spell-row__info">
+                      <div className="spell-row__name">
+                        {card.name} <RarityGem rarity={card.rarity} />
+                      </div>
+                      <div className="spell-row__text">{card.text}</div>
+                      <div className="spell-row__owned">
+                        {owned === 0 ? 'Not owned' : `Owned ${owned}`}
+                        {extras > 0 ? ` · ${extras} extra` : ''} · {t.name}
                       </div>
                     </div>
                     <div className="collect-controls">

@@ -67,8 +67,14 @@ export function canAttackNow(state, side = state.activePlayer) {
   return true;
 }
 
+/** The active terrain cards in a battle (one per player's deck, if any). */
+export function activeTerrains(state) {
+  if (!state?.terrain) return [];
+  return [state.terrain.player, state.terrain.ai].filter(Boolean);
+}
+
 /**
- * Damage an attack would deal right now, including Bloodlust and weakness.
+ * Damage an attack would deal right now, including Bloodlust, terrain bonuses and weakness.
  */
 export function previewAttack(state, side = state.activePlayer, attackIndex = 0) {
   const p = state.players[side];
@@ -76,10 +82,10 @@ export function previewAttack(state, side = state.activePlayer, attackIndex = 0)
   const attacker = getCard(p.active.cardId);
   const atk = attacker.attacks[attackIndex];
   if (!atk) return { base: 0, damage: 0, strong: false, bonus: 0 };
-  const arenaBonus =
-    state.arena && state.arena.effect === 'damage' && state.arena.type === attacker.type
-      ? state.arena.amount
-      : 0;
+  let arenaBonus = 0;
+  for (const arena of activeTerrains(state)) {
+    if (arena.effect === 'damage' && arena.type === attacker.type) arenaBonus += arena.amount;
+  }
   const bonus = (p.bloodlust ? 20 : 0) + arenaBonus;
   const base = atk.damage + bonus;
   const defender = foe.active ? getCard(foe.active.cardId) : null;
@@ -127,7 +133,7 @@ function makePlayerState(deckIds, rng, nextUid) {
   };
 }
 
-export function createGame({ playerDeck, aiDeck, rng = Math.random, arenaId = null }) {
+export function createGame({ playerDeck, aiDeck, rng = Math.random, terrainIds = {} }) {
   let uidCounter = 0;
   const nextUid = () => {
     uidCounter += 1;
@@ -135,7 +141,10 @@ export function createGame({ playerDeck, aiDeck, rng = Math.random, arenaId = nu
   };
 
   return {
-    arena: arenaId ? getArena(arenaId) : null,
+    terrain: {
+      player: terrainIds.player ? getArena(terrainIds.player) : null,
+      ai: terrainIds.ai ? getArena(terrainIds.ai) : null,
+    },
     phase: 'setup',
     turn: 1,
     activePlayer: null,
@@ -174,30 +183,31 @@ function beginTurn(s, side, { first = false } = {}) {
 }
 
 function applyArenaStartOfTurn(s, side) {
-  const arena = s.arena;
-  if (!arena || !s.players[side]?.active) return;
   const p = s.players[side];
+  if (!p?.active) return;
   const card = getCard(p.active.cardId);
-  if (card.type !== arena.type) return;
-  if (arena.effect === 'healStart') {
-    if (p.active.damage > 0) {
-      const healed = Math.min(arena.amount, p.active.damage);
-      p.active.damage -= healed;
-      addLog(s, `${arena.name}: ${card.name} heals ${healed} HP.`, 'heal');
+  for (const arena of activeTerrains(s)) {
+    if (arena.type !== card.type) continue;
+    if (arena.effect === 'healStart') {
+      if (p.active.damage > 0) {
+        const healed = Math.min(arena.amount, p.active.damage);
+        p.active.damage -= healed;
+        addLog(s, `${arena.name}: ${card.name} heals ${healed} HP.`, 'heal');
+      }
+    } else if (arena.effect === 'mightStart') {
+      p.active.might += arena.amount;
+      addLog(s, `${arena.name}: ${card.name} gains ${arena.amount} Might.`, 'attach');
     }
-  } else if (arena.effect === 'mightStart') {
-    p.active.might += arena.amount;
-    addLog(s, `${arena.name}: ${card.name} gains ${arena.amount} Might.`, 'attach');
   }
 }
 
 function applyArenaEnter(s, boss) {
-  const arena = s.arena;
-  if (!arena || arena.effect !== 'mightOnPlay') return;
   const card = getCard(boss.cardId);
-  if (card.type !== arena.type) return;
-  boss.might += arena.amount;
-  addLog(s, `${arena.name}: ${card.name} enters play with +${arena.amount} Might.`, 'attach');
+  for (const arena of activeTerrains(s)) {
+    if (arena.effect !== 'mightOnPlay' || arena.type !== card.type) continue;
+    boss.might += arena.amount;
+    addLog(s, `${arena.name}: ${card.name} enters play with +${arena.amount} Might.`, 'attach');
+  }
 }
 
 export function chooseStarter(state, side, uid) {

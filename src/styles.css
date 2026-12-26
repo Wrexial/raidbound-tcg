@@ -3792,7 +3792,7 @@ button {
 .arena-picked {
   width: 100%;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
@@ -4044,6 +4044,18 @@ button {
 /* --------------------------------------------------------------------------
    Battle Arena banner (inside the battlefield)
    -------------------------------------------------------------------------- */
+
+.arena-banners {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  align-items: stretch;
+}
+
+.arena-banners .arena-banner {
+  flex: 1 1 260px;
+  min-width: 0;
+}
 
 .arena-banner {
   display: flex;
@@ -4996,5 +5008,11 @@ button {
 
   .arena-banner__text {
     font-size: 10.5px;
+  }
+}
+
+@media (max-width: 760px) {
+  .arena-banners {
+    flex-direction: column;
   }
 }

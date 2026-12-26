@@ -70,7 +70,7 @@ export default function PlayScreen({ profile, onStart, onEditDeck, onGoDecks }) 
         <section className="empty-panel">
           <h2 className="overlay__title">No Battle-Ready Deck Yet</h2>
           <p className="overlay__sub">
-            Decks need exactly 6 bosses and 5 spells. Head to the deck builder to finish one.
+            Decks need exactly 6 bosses, 5 spells and 1 terrain. Head to the deck builder to finish one.
           </p>
           <button type="button" className="btn btn--primary" onClick={onGoDecks}>
             Open Deck Builder
@@ -146,7 +146,7 @@ export default function PlayScreen({ profile, onStart, onEditDeck, onGoDecks }) 
               <div className="deck-detail__main">
                 <div className="deck-detail__head">
                   <h2>{selected.name || 'Untitled Deck'}</h2>
-                  <p>Your raid deck — 6 bosses and 5 spells. Win battles to earn coins for packs.</p>
+                  <p>Your raid deck — 6 bosses, 5 spells and 1 terrain. Win battles to earn coins for packs.</p>
                 </div>
 
                 <h3 className="detail-label">
@@ -195,6 +195,23 @@ export default function PlayScreen({ profile, onStart, onEditDeck, onGoDecks }) 
                     );
                   })}
                 </div>
+
+                {selectedBattle.terrain && (() => {
+                  const terrain = getCard(selectedBattle.terrain);
+                  return (
+                    <>
+                      <h3 className="detail-label">
+                        Terrain <span>1</span>
+                      </h3>
+                      <div className="spell-list">
+                        <div className="spell-chip" title={terrain.text}>
+                          <b>{terrain.name}</b>
+                          <span>{TYPES[terrain.type].name}</span>
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
 
               <aside className="deck-side">
@@ -202,7 +219,7 @@ export default function PlayScreen({ profile, onStart, onEditDeck, onGoDecks }) 
                   {featured && <HandCard card={featured} />}
                 </div>
                 <div className="deck-side__meta">
-                  <b>{selected.cards.length} cards</b> · 6 bosses · 5 spells
+                  <b>{selected.cards.length} cards</b> · 6 bosses · 5 spells · 1 terrain
                 </div>
                 <button type="button" className="btn btn--primary btn--big" onClick={start}>
                   Enter the Raid
@@ -211,8 +228,8 @@ export default function PlayScreen({ profile, onStart, onEditDeck, onGoDecks }) 
                   Edit Deck
                 </button>
                 <p className="deck-side__note">
-                  The enemy picks one of five preset raid decks at random. Each battle is fought
-                  in a random Battle Arena location that modifies the fight for both sides.
+                  The enemy picks one of five preset raid decks at random. Both decks' terrain
+                  cards shape the battlefield and modify the fight for both sides.
                 </p>
               </aside>
             </section>
