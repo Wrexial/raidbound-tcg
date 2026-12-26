@@ -11,6 +11,8 @@ import {
   getCard,
 } from '../data/cards.js';
 import { EXPANSION_BOSS_POOLS } from '../data/expansions.js';
+import { CAMPAIGN_MISSION_IDS, CAMPAIGN_CHAPTER_BY_ID } from '../data/campaign.js';
+import { ACHIEVEMENTS } from '../data/achievements.js';
 
 export const DECK_BOSSES = 6;
 export const DECK_SPELLS = 5;
@@ -28,7 +30,7 @@ export const WIN_REWARD = 200;
 export const LOSS_REWARD = 100;
 export const STARTING_COINS = 1000;
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const STORAGE_KEY = 'raidbound-save-v1';
 
 /** Arcane Dust gained per extra copy dusted, by rarity. */
@@ -118,11 +120,26 @@ export function createStarterProfile() {
     version: SAVE_VERSION,
     coins: STARTING_COINS,
     dust: 0,
-    stats: { wins: 0, losses: 0, packsOpened: 0, packsSinceLegendary: 0 },
+    stats: {
+      wins: 0,
+      losses: 0,
+      packsOpened: 0,
+      packsSinceLegendary: 0,
+      arenaRuns: 0,
+      arenaChampions: 0,
+      rushRuns: 0,
+      rushBest: 0,
+      rushChampions: 0,
+      cardsCrafted: 0,
+      cardsDusted: 0,
+    },
     collection: starterCollection(),
     decks: [deck],
     activeDeckId: deck.id,
     daily: starterDaily(),
+    campaign: { cleared: {}, chapterRewarded: {} },
+    achievements: { claimed: [] },
+    activeTitle: '',
   };
 }
 
@@ -474,11 +491,13 @@ export function dustExtras(profile, cardId) {
   const extras = Math.max(0, owned - MAX_COPIES);
   if (extras === 0) throw new Error('No extra copies to dust.');
   const gained = (DUST_VALUES[card.rarity] || 0) * extras;
+  const stats = profile.stats || {};
   return {
     profile: {
       ...profile,
       dust: (profile.dust || 0) + gained,
       collection: { ...profile.collection, [cardId]: owned - extras },
+      stats: { ...stats, cardsDusted: (stats.cardsDusted || 0) + extras },
     },
     gained,
     dusted: extras,
@@ -492,8 +511,14 @@ export function dustAllExtras(profile) {
   for (const [id, count] of Object.entries(collection)) {
     if (CARDS[id] && count > MAX_COPIES) collection[id] = MAX_COPIES;
   }
+  const stats = profile.stats || {};
   return {
-    profile: { ...profile, dust: (profile.dust || 0) + summary.dust, collection },
+    profile: {
+      ...profile,
+      dust: (profile.dust || 0) + summary.dust,
+      collection,
+      stats: { ...stats, cardsDusted: (stats.cardsDusted || 0) + summary.copies },
+    },
     gained: summary.dust,
     dusted: summary.copies,
   };
@@ -511,11 +536,13 @@ export function craftCard(profile, cardId) {
   if (dust < cost) {
     throw new Error(`You need ${cost - dust} more dust to craft ${card.name}.`);
   }
+  const stats = profile.stats || {};
   return {
     profile: {
       ...profile,
       dust: dust - cost,
       collection: { ...profile.collection, [cardId]: owned + 1 },
+      stats: { ...stats, cardsCrafted: (stats.cardsCrafted || 0) + 1 },
     },
     spent: cost,
   };
@@ -591,6 +618,7 @@ function addPackCards(profile, ids) {
       ...profile,
       collection,
       stats: {
+        ...stats,
         wins: stats.wins || 0,
         losses: stats.losses || 0,
         packsOpened: (stats.packsOpened || 0) + 1,
@@ -672,6 +700,7 @@ export function recordGameResult(profile, winner, date = new Date()) {
       ...withDaily,
       coins: withDaily.coins + coinsEarned,
       stats: {
+        ...stats,
         wins: (stats.wins || 0) + (won ? 1 : 0),
         losses: (stats.losses || 0) + (won ? 0 : 1),
         packsOpened: stats.packsOpened || 0,
@@ -719,7 +748,9 @@ export function normalizeProfile(raw) {
   const base = createStarterProfile();
   if (!raw || typeof raw !== 'object') return base;
   // Version 2/3 saves can be migrated; anything older/unknown resets to the starter profile.
-  if (raw.version !== SAVE_VERSION && raw.version !== 2 && raw.version !== 3) return base;
+  if (raw.version !== SAVE_VERSION && raw.version !== 2 && raw.version !== 3 && raw.version !== 4) {
+    return base;
+  }
 
   const collection = {};
   if (raw.collection && typeof raw.collection === 'object') {
@@ -744,7 +775,7 @@ export function normalizeProfile(raw) {
 
   // Version 2/3 → 4 migration: grant starter terrains and add a default terrain to
   // existing decks so saved decks remain legal after terrain cards were introduced.
-  if (raw.version < SAVE_VERSION) {
+  if (raw.version < 4) {
     for (const id of STARTER_TERRAINS) {
       if ((collection[id] || 0) < 2) collection[id] = 2;
     }
@@ -764,21 +795,62 @@ export function normalizeProfile(raw) {
 
   const rawStats = raw.stats && typeof raw.stats === 'object' ? raw.stats : {};
   const statNum = (v) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+  const stats = {
+    wins: statNum(rawStats.wins),
+    losses: statNum(rawStats.losses),
+    packsOpened: statNum(rawStats.packsOpened),
+    packsSinceLegendary: statNum(rawStats.packsSinceLegendary),
+    arenaRuns: statNum(rawStats.arenaRuns),
+    arenaChampions: statNum(rawStats.arenaChampions),
+    rushRuns: statNum(rawStats.rushRuns),
+    rushBest: statNum(rawStats.rushBest),
+    rushChampions: statNum(rawStats.rushChampions),
+    cardsCrafted: statNum(rawStats.cardsCrafted),
+    cardsDusted: statNum(rawStats.cardsDusted),
+  };
+
+  const missionIds = new Set(CAMPAIGN_MISSION_IDS);
+  const chapterIds = new Set(Object.keys(CAMPAIGN_CHAPTER_BY_ID));
+  const rawCampaign = raw.campaign && typeof raw.campaign === 'object' ? raw.campaign : {};
+  const cleared = {};
+  if (rawCampaign.cleared && typeof rawCampaign.cleared === 'object') {
+    for (const [id, done] of Object.entries(rawCampaign.cleared)) {
+      if (missionIds.has(id) && done) cleared[id] = true;
+    }
+  }
+  const chapterRewarded = {};
+  if (rawCampaign.chapterRewarded && typeof rawCampaign.chapterRewarded === 'object') {
+    for (const [id, done] of Object.entries(rawCampaign.chapterRewarded)) {
+      if (chapterIds.has(id) && done) chapterRewarded[id] = true;
+    }
+  }
+
+  const achievementIds = new Set(ACHIEVEMENTS.map((a) => a.id));
+  const rawAchievements =
+    raw.achievements && typeof raw.achievements === 'object' ? raw.achievements : {};
+  const claimed = Array.isArray(rawAchievements.claimed)
+    ? [...new Set(rawAchievements.claimed.filter((id) => achievementIds.has(id)))]
+    : [];
+  const unlockedTitles = ACHIEVEMENTS.filter(
+    (a) => a.title && claimed.includes(a.id),
+  ).map((a) => a.title);
+  const safeTitle =
+    typeof raw.activeTitle === 'string' && unlockedTitles.includes(raw.activeTitle)
+      ? raw.activeTitle
+      : '';
 
   return {
     version: SAVE_VERSION,
     coins: Number.isFinite(raw.coins) && raw.coins >= 0 ? Math.floor(raw.coins) : base.coins,
     dust: Number.isFinite(raw.dust) && raw.dust >= 0 ? Math.floor(raw.dust) : 0,
-    stats: {
-      wins: statNum(rawStats.wins),
-      losses: statNum(rawStats.losses),
-      packsOpened: statNum(rawStats.packsOpened),
-      packsSinceLegendary: statNum(rawStats.packsSinceLegendary),
-    },
+    stats,
     collection: Object.keys(collection).length > 0 ? collection : base.collection,
     decks,
     activeDeckId,
     daily: normalizeDaily(raw.daily, base.daily),
+    campaign: { cleared, chapterRewarded },
+    achievements: { claimed },
+    activeTitle: safeTitle,
   };
 }
 

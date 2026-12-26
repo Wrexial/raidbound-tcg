@@ -4,6 +4,8 @@
 
 import { getCard, TYPES } from '../data/cards.js';
 import { getArena } from '../data/arenas.js';
+import { hasKeyword } from '../data/keywords.js';
+import { normalizeRules } from './rules.js';
 
 export const PLAYER = 'player';
 export const AI = 'ai';
@@ -39,9 +41,24 @@ function addLog(s, text, kind = 'info') {
 // Helpers
 // ---------------------------------------------------------------------------
 
-export function effectiveHp(boss) {
+export function maxHp(boss) {
   const card = getCard(boss.cardId);
-  return Math.max(0, card.hp - boss.damage);
+  return Math.max(1, card.hp + (boss.hpBonus || 0));
+}
+
+export function effectiveHp(boss) {
+  return Math.max(0, maxHp(boss) - (boss.damage || 0));
+}
+
+/** True while a boss still has an unbroken Spell Shield keyword. */
+export function hasActiveShield(boss) {
+  return !!boss && hasKeyword(getCard(boss.cardId), 'spellshield') && !boss.shieldBroken;
+}
+
+/** True when the opponent's active boss has Taunt, blocking retreats and switches. */
+export function tauntBlocksSwitch(state, side) {
+  const foeActive = state.players[otherSide(side)]?.active;
+  return !!foeActive && hasKeyword(getCard(foeActive.cardId), 'taunt');
 }
 
 export function findOwnBoss(playerState, uid) {
@@ -86,11 +103,20 @@ export function previewAttack(state, side = state.activePlayer, attackIndex = 0)
   for (const arena of activeTerrains(state)) {
     if (arena.effect === 'damage' && arena.type === attacker.type) arenaBonus += arena.amount;
   }
-  const bonus = (p.bloodlust ? 20 : 0) + arenaBonus;
+  const enrageBonus = hasKeyword(attacker, 'enrage') && p.active.damage > 0 ? 10 : 0;
+  const ruleBonus = state.rules?.[side]?.attackBonus || 0;
+  const bonus = (p.bloodlust ? 20 : 0) + arenaBonus + enrageBonus + ruleBonus;
   const base = atk.damage + bonus;
   const defender = foe.active ? getCard(foe.active.cardId) : null;
   const strong = !!defender && TYPES[attacker.type].strong === defender.type;
-  return { base, damage: strong ? base * 2 : base, strong, bonus };
+  return {
+    base,
+    damage: strong ? base * 2 : base,
+    strong,
+    bonus,
+    enrageBonus,
+    ruleBonus,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -133,7 +159,7 @@ function makePlayerState(deckIds, rng, nextUid) {
   };
 }
 
-export function createGame({ playerDeck, aiDeck, rng = Math.random, terrainIds = {} }) {
+export function createGame({ playerDeck, aiDeck, rng = Math.random, terrainIds = {}, rules = null }) {
   let uidCounter = 0;
   const nextUid = () => {
     uidCounter += 1;
@@ -145,6 +171,7 @@ export function createGame({ playerDeck, aiDeck, rng = Math.random, terrainIds =
       player: terrainIds.player ? getArena(terrainIds.player) : null,
       ai: terrainIds.ai ? getArena(terrainIds.ai) : null,
     },
+    rules: normalizeRules(rules),
     phase: 'setup',
     turn: 1,
     activePlayer: null,
@@ -180,6 +207,19 @@ function beginTurn(s, side, { first = false } = {}) {
   addLog(s, `— ${side === PLAYER ? 'Your' : "Enemy's"} turn —`, 'turn');
   if (drawn === 0) addLog(s, `${label(side)}'s deck is empty.`, 'draw');
   applyArenaStartOfTurn(s, side);
+  applyRegeneration(s, side);
+}
+
+function applyRegeneration(s, side) {
+  const p = s.players[side];
+  if (!p) return;
+  for (const boss of [p.active, ...p.bench].filter(Boolean)) {
+    const card = getCard(boss.cardId);
+    if (!hasKeyword(card, 'regenerate') || boss.damage <= 0) continue;
+    const healed = Math.min(10, boss.damage);
+    boss.damage -= healed;
+    addLog(s, `${card.name} regenerates ${healed} HP.`, 'heal');
+  }
 }
 
 function applyArenaStartOfTurn(s, side) {
@@ -198,6 +238,49 @@ function applyArenaStartOfTurn(s, side) {
       p.active.might += arena.amount;
       addLog(s, `${arena.name}: ${card.name} gains ${arena.amount} Might.`, 'attach');
     }
+  }
+}
+
+function makeBossInstance(instance, side, s) {
+  return {
+    ...instance,
+    damage: 0,
+    might: 0,
+    hpBonus: s.rules?.[side]?.hpBonus || 0,
+  };
+}
+
+function triggerBattlecry(s, side, boss) {
+  if (!boss || s.winner) return;
+  const card = getCard(boss.cardId);
+  if (!hasKeyword(card, 'battlecry') || !card.battlecry) return;
+  const { effect, amount = 0 } = card.battlecry;
+  const foeSide = otherSide(side);
+  if (effect === 'might') {
+    boss.might += amount;
+    addLog(s, `${card.name} Battlecry: gains ${amount} Might.`, 'play');
+  } else if (effect === 'damage') {
+    const target = s.players[foeSide].active;
+    if (!target) return;
+    addLog(
+      s,
+      `${card.name} Battlecry: deals ${amount} damage to ${getCard(target.cardId).name}.`,
+      'play',
+    );
+    dealDamage(s, foeSide, target.uid, amount);
+  } else if (effect === 'draw') {
+    drawCards(s, side, amount);
+    addLog(s, `${card.name} Battlecry: draws ${amount} card${amount === 1 ? '' : 's'}.`, 'play');
+  } else if (effect === 'heal') {
+    const target = s.players[side].active;
+    if (!target || target.damage <= 0) return;
+    const healed = Math.min(amount, target.damage);
+    target.damage -= healed;
+    addLog(
+      s,
+      `${card.name} Battlecry: heals ${getCard(target.cardId).name} ${healed} HP.`,
+      'heal',
+    );
   }
 }
 
@@ -221,7 +304,8 @@ export function chooseStarter(state, side, uid) {
   if (card.kind !== 'boss') throw new Error('Choose a boss as your starting boss.');
 
   const [instance] = p.hand.splice(idx, 1);
-  p.active = { ...instance, damage: 0, might: 0 };
+  p.active = makeBossInstance(instance, side, s);
+  p.active.might = s.rules?.[side]?.startMight || 0;
   addLog(s, `${label(side)} lead${side === PLAYER ? '' : 's'} with ${card.name}.`, 'setup');
   applyArenaEnter(s, p.active);
 
@@ -271,12 +355,13 @@ function dealDamage(s, targetSide, targetUid, amount, strong = false) {
   const { boss, zone } = found;
   const card = getCard(boss.cardId);
 
+  const max = maxHp(boss);
   boss.damage += amount;
-  if (boss.damage > card.hp) boss.damage = card.hp;
+  if (boss.damage > max) boss.damage = max;
   s.hitSeq += 1;
   s.lastHit = { seq: s.hitSeq, uid: targetUid, targetSide, amount, strong };
 
-  const remaining = card.hp - boss.damage;
+  const remaining = max - boss.damage;
   if (remaining > 0) {
     return { ko: false, activeKo: false, winner: null };
   }
@@ -341,17 +426,19 @@ export function playBoss(state, side, handUid) {
 
   if (!p.active) {
     const [instance] = p.hand.splice(idx, 1);
-    p.active = { ...instance, damage: 0, might: 0 };
+    p.active = makeBossInstance(instance, side, s);
     addLog(s, `${label(side)} send${side === PLAYER ? '' : 's'} out ${card.name}.`, 'play');
     applyArenaEnter(s, p.active);
+    triggerBattlecry(s, side, p.active);
     return s;
   }
   if (p.bench.length >= BENCH_MAX) throw new Error('Your bench is full (max 3 bosses).');
   const [instance] = p.hand.splice(idx, 1);
-  const benched = { ...instance, damage: 0, might: 0 };
+  const benched = makeBossInstance(instance, side, s);
   p.bench.push(benched);
   addLog(s, `${label(side)} place${side === PLAYER ? '' : 's'} ${card.name} on the bench.`, 'play');
   applyArenaEnter(s, benched);
+  triggerBattlecry(s, side, benched);
   return s;
 }
 
@@ -394,6 +481,15 @@ export function playSpell(state, side, handUid, targetUid = null) {
       const [instance] = p.hand.splice(idx, 1);
       p.discard.push({ uid: instance.uid, cardId: instance.cardId });
       p.spellPlayed = true;
+      if (hasActiveShield(found.boss)) {
+        found.boss.shieldBroken = true;
+        addLog(
+          s,
+          `${getCard(found.boss.cardId).name}'s Spell Shield absorbs ${card.name}!`,
+          'spell',
+        );
+        return s;
+      }
       dealDamage(s, foeSide, targetUid, card.amount);
       return s;
     }
@@ -431,6 +527,7 @@ export function playSpell(state, side, handUid, targetUid = null) {
     case 'switch': {
       if (targetUid == null) throw new Error('Choose a benched boss to switch in.');
       if (!p.active) throw new Error('You have no active boss.');
+      if (tauntBlocksSwitch(s, side)) throw new Error('A Taunt boss blocks switching.');
       const benchIdx = p.bench.findIndex((b) => b.uid === targetUid);
       if (benchIdx < 0) throw new Error('Choose a benched boss to switch in.');
       const [incoming] = p.bench.splice(benchIdx, 1);
@@ -457,6 +554,15 @@ export function playSpell(state, side, handUid, targetUid = null) {
       if (!found) throw new Error("Choose one of your opponent's bosses.");
       const boss = found.boss;
       if (boss.might <= 0) throw new Error('That boss has no Might to remove.');
+      if (hasActiveShield(boss)) {
+        boss.shieldBroken = true;
+        addLog(
+          s,
+          `${getCard(boss.cardId).name}'s Spell Shield absorbs ${card.name}!`,
+          'spell',
+        );
+        break;
+      }
       const removed = Math.min(boss.might, card.amount);
       boss.might -= removed;
       addLog(
@@ -496,6 +602,15 @@ export function playSpell(state, side, handUid, targetUid = null) {
       const [instance] = p.hand.splice(idx, 1);
       p.discard.push({ uid: instance.uid, cardId: instance.cardId });
       p.spellPlayed = true;
+      if (hasActiveShield(found.boss)) {
+        found.boss.shieldBroken = true;
+        addLog(
+          s,
+          `${getCard(found.boss.cardId).name}'s Spell Shield absorbs ${card.name}!`,
+          'spell',
+        );
+        return s;
+      }
       dealDamage(s, foeSide, targetUid, card.amount);
       const ownActive = s.players[side].active;
       if (ownActive) {
@@ -558,6 +673,7 @@ export function retreat(state, side, benchUid) {
   if (p.retreated) throw new Error('You can only retreat once per turn.');
   if (!p.active) throw new Error('You have no active boss.');
   if (p.bench.length === 0) throw new Error('You have no benched boss to switch in.');
+  if (tauntBlocksSwitch(s, side)) throw new Error('A Taunt boss blocks retreating.');
   if (p.active.might < 1) throw new Error('Your active boss needs at least 1 Might to retreat.');
   const benchIdx = p.bench.findIndex((b) => b.uid === benchUid);
   if (benchIdx < 0) throw new Error('Choose a benched boss to switch in.');
@@ -598,6 +714,7 @@ export function attack(state, side, attackIndex) {
   const preview = previewAttack(s, side, attackIndex);
   const defenderUid = foe.active.uid;
   const defenderName = getCard(foe.active.cardId).name;
+  const attackerUid = p.active.uid;
 
   p.attacked = true;
   p.bloodlust = false;
@@ -608,6 +725,13 @@ export function attack(state, side, attackIndex) {
   );
 
   const result = dealDamage(s, foeSide, defenderUid, preview.damage, preview.strong);
+  if (s.lastHit && s.lastHit.uid === defenderUid) {
+    s.lastHit.attackerSide = side;
+    s.lastHit.attackerUid = attackerUid;
+    s.lastHit.attackerName = attacker.name;
+    s.lastHit.attackName = atk.name;
+    s.lastHit.kind = 'attack';
+  }
 
   if (result.winner) return s;
   if (s.pending) {

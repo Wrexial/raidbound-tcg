@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BOSS_LIST, SPELL_LIST, TERRAIN_LIST, CARDS, RARITIES, getCard } from '../data/cards.js';
 import { EXPANSIONS, EXPANSION_BY_ID, EXPANSION_BOSS_COUNTS } from '../data/expansions.js';
 import {
@@ -32,6 +32,8 @@ function readSavedExpansion() {
 export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollection }) {
   const [reveal, setReveal] = useState(null);
   const [revealKey, setRevealKey] = useState(0);
+  const [skipReveal, setSkipReveal] = useState(false);
+  const soundTimersRef = useRef([]);
   const [toast, setToast] = useState(null);
   const [expansionId, setExpansionId] = useState(readSavedExpansion);
 
@@ -68,11 +70,26 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
     playSound('click');
   }
 
+  function clearSoundTimers() {
+    soundTimersRef.current.forEach((timer) => clearTimeout(timer));
+    soundTimersRef.current = [];
+  }
+
   function playPackSounds(cards, free = false) {
+    clearSoundTimers();
     playSound(free ? 'daily' : 'pack');
     cards.forEach((_, i) => {
-      setTimeout(() => playSound('flip'), 620 + i * 340);
+      const timer = setTimeout(() => playSound('flip'), 620 + i * 340);
+      soundTimersRef.current.push(timer);
     });
+  }
+
+  useEffect(() => () => clearSoundTimers(), []);
+
+  function handleSkipReveal() {
+    clearSoundTimers();
+    setSkipReveal(true);
+    playSound('click');
   }
 
   function handleOpen() {
@@ -81,6 +98,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
       setProfile(result.profile);
       setReveal(result.cards);
       setRevealKey((k) => k + 1);
+      setSkipReveal(false);
       setToast(null);
       playPackSounds(result.cards);
     } catch (err) {
@@ -94,6 +112,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
       setProfile(result.profile);
       setReveal(result.cards);
       setRevealKey((k) => k + 1);
+      setSkipReveal(false);
       setToast(null);
       playPackSounds(result.cards, true);
     } catch (err) {
@@ -248,7 +267,24 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
       </section>
 
       {reveal ? (
-        <section className="pack-open" key={revealKey}>
+        <section
+          className={`pack-open ${skipReveal ? 'pack-open--skipped' : ''}`}
+          key={revealKey}
+        >
+          <div className="pack-open__head">
+            <span className="pack-open__label">
+              {reveal.length} cards added to your collection
+            </span>
+            {!skipReveal && (
+              <button
+                type="button"
+                className="btn btn--ghost pack-skip-btn"
+                onClick={handleSkipReveal}
+              >
+                Skip Reveal ⏭
+              </button>
+            )}
+          </div>
           <div className="pack-reveal">
             {reveal.map((result, i) => {
               const card = getCard(result.id);

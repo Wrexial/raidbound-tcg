@@ -1,4 +1,5 @@
 import { TYPES, TYPE_ORDER, BOSS_LIST, SPELL_LIST } from '../data/cards.js';
+import { KEYWORDS, KEYWORD_IDS } from '../data/keywords.js';
 import { WIN_REWARD, LOSS_REWARD, PACK_COST, PACK_SIZE } from '../game/collection.js';
 import { TypeIcon } from './icons.jsx';
 
@@ -77,6 +78,33 @@ export function RulesModal({ onClose }) {
             then back to Fire.
           </p>
 
+          <h3>Boss Keywords</h3>
+          <p>
+            Some bosses have a signature keyword printed on their card. Keyword effects are
+            automatic — no extra actions needed.
+          </p>
+          <ul className="rules__keywords">
+            {KEYWORD_IDS.map((id) => (
+              <li key={id}>
+                <b>
+                  {KEYWORDS[id].glyph} {KEYWORDS[id].name}
+                </b>{' '}
+                — {KEYWORDS[id].description}
+                {id === 'battlecry' ? (
+                  <span className="rules__note">
+                    {' '}
+                    Battlecries vary per boss: gain Might, deal damage, heal, or draw a card.
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <p className="rules__note">
+            Example: a damaged boss with <b>Enrage</b> deals +10 attack damage; a boss with{' '}
+            <b>Spell Shield</b> ignores the first enemy spell that targets it; an active{' '}
+            <b>Taunt</b> boss stops the opposing boss from retreating or switching out.
+          </p>
+
           <h3>Knockouts</h3>
           <p>
             When a boss&rsquo;s HP reaches 0 it is defeated and sent to its owner&rsquo;s
@@ -106,6 +134,20 @@ export function RulesModal({ onClose }) {
             <li>
               <b>Arena Draft</b> (Arena tab) lets you draft 6 bosses, 5 spells and 1 terrain from
               scratch and chase 3 wins for coin prizes — entry costs 100 coins.
+            </li>
+            <li>
+              <b>Campaign</b> (Campaign tab) has 12 expansion chapters with four preset encounters
+              each. First clears award coins, dust and a Legendary card on chapter completion;
+              later missions add battle modifiers like extra enemy HP or attack damage.
+            </li>
+            <li>
+              <b>Boss Rush</b> (Rush tab) is an eight-wave gauntlet with escalating enemy bonuses.
+              Each cleared wave builds your payout — retire early to bank it, or risk it all to
+              become Gauntlet Champion.
+            </li>
+            <li>
+              <b>Achievements</b> (Awards tab) track long-term goals, grant coins, dust and cosmetic
+              titles you can equip next to your name on the Battle screen.
             </li>
             <li>
               {BOSS_LIST.length} bosses and {SPELL_LIST.length} spells to collect — every raid

@@ -4,10 +4,13 @@ import { playSound } from '../audio.js';
 
 const TABS = [
   { id: 'play', label: 'Battle' },
+  { id: 'campaign', label: 'Campaign' },
+  { id: 'rush', label: 'Rush' },
   { id: 'arena', label: 'Arena' },
   { id: 'decks', label: 'Decks' },
   { id: 'collection', label: 'Collection' },
   { id: 'packs', label: 'Packs' },
+  { id: 'achievements', label: 'Awards' },
 ];
 
 export default function TopNav({ tab, onTab, coins, dust, onRules }) {

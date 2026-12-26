@@ -1,0 +1,222 @@
+import { useEffect, useState } from 'react';
+import {
+  getAchievementsState,
+  claimAchievement,
+  getUnlockedTitles,
+  equipTitle,
+} from '../game/achievements.js';
+import { getCampaignTotals } from '../game/campaign.js';
+import { CoinIcon, DustIcon } from './icons.jsx';
+import { playSound } from '../audio.js';
+
+function rewardParts(achievement) {
+  const parts = [];
+  if (achievement.coins) parts.push(`+${achievement.coins} coins`);
+  if (achievement.dust) parts.push(`+${achievement.dust} dust`);
+  if (achievement.title) parts.push(`Title: ${achievement.title}`);
+  return parts;
+}
+
+export default function AchievementsScreen({ profile, setProfile }) {
+  const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), 2800);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const achievements = getAchievementsState(profile);
+  const unlockedTitles = getUnlockedTitles(profile);
+  const activeTitle = profile.activeTitle || '';
+  const completed = achievements.filter((a) => a.complete).length;
+  const claimed = achievements.filter((a) => a.claimed).length;
+  const campaignTotals = getCampaignTotals(profile);
+
+  function handleClaim(achievement) {
+    try {
+      const res = claimAchievement(profile, achievement.id);
+      setProfile(res.profile);
+      playSound('coin');
+      const bits = rewardParts(res.reward);
+      setToast(`${achievement.name} claimed! ${bits.join(' · ')}`);
+    } catch (err) {
+      setToast(err.message);
+    }
+  }
+
+  function handleEquip(title) {
+    try {
+      setProfile(equipTitle(profile, title));
+      playSound('click');
+    } catch (err) {
+      setToast(err.message);
+    }
+  }
+
+  const stats = [
+    { label: 'Battles won', value: profile.stats.wins || 0 },
+    { label: 'Packs opened', value: profile.stats.packsOpened || 0 },
+    {
+      label: 'Unique cards',
+      value: Object.keys(profile.collection || {}).filter(
+        (id) => (profile.collection[id] || 0) > 0,
+      ).length,
+    },
+    { label: 'Campaign missions', value: campaignTotals.missionsCleared },
+    { label: 'Best Rush streak', value: profile.stats.rushBest || 0 },
+    { label: 'Arena championships', value: profile.stats.arenaChampions || 0 },
+  ];
+
+  return (
+    <div className="menu awards-screen">
+      <header className="page-head">
+        <div className="section-label">Awards</div>
+        <h1 className="page-title">Achievements & Titles</h1>
+        <p className="page-sub">
+          Complete long-term goals across battles, packs, crafting and the special modes. Claim
+          coins, Arcane Dust and cosmetic titles to show off on the Battle screen.
+        </p>
+        <div className="reward-strip">
+          <span className="reward-chip">
+            {completed} / {achievements.length} unlocked
+          </span>
+          <span className="reward-chip">
+            {claimed} / {achievements.length} claimed
+          </span>
+          {activeTitle && (
+            <span className="reward-chip reward-chip--title">
+              🏆 {activeTitle}
+            </span>
+          )}
+        </div>
+      </header>
+
+      <div className="awards-stats">
+        {stats.map((s) => (
+          <div className="stat-box" key={s.label}>
+            <span className="stat-box__label">{s.label}</span>
+            <span className="stat-box__value">{s.value}</span>
+          </div>
+        ))}
+      </div>
+
+      <section className="awards-titles">
+        <div className="awards-titles__head">
+          <h2>Equipped Title</h2>
+          <span className="builder-section-note">
+            Titles are cosmetic and come from achievements.
+          </span>
+        </div>
+        <div className="awards-title-list">
+          <button
+            type="button"
+            className={`title-chip ${!activeTitle ? 'is-active' : ''}`}
+            onClick={() => handleEquip('')}
+          >
+            No title
+          </button>
+          {unlockedTitles.length === 0 ? (
+            <span className="awards-empty-note">
+              Unlock an achievement with a title reward to equip it here.
+            </span>
+          ) : (
+            unlockedTitles.map((title) => (
+              <button
+                key={title}
+                type="button"
+                className={`title-chip ${activeTitle === title ? 'is-active' : ''}`}
+                onClick={() => handleEquip(title === activeTitle ? '' : title)}
+              >
+                🏆 {title}
+              </button>
+            ))
+          )}
+        </div>
+      </section>
+
+      <section className="ach-grid">
+        {achievements.map((achievement) => {
+          const pct = Math.min(100, (achievement.value / achievement.goal) * 100);
+          const rewards = rewardParts(achievement);
+          return (
+            <article
+              key={achievement.id}
+              className={`ach-card ${achievement.complete ? 'is-complete' : ''} ${
+                achievement.claimed ? 'is-claimed' : ''
+              }`}
+            >
+              <div className="ach-card__head">
+                <h3 className="ach-card__name">{achievement.name}</h3>
+                <span
+                  className={`ach-card__status ${
+                    achievement.claimed ? 'is-claimed' : achievement.complete ? 'is-ready' : ''
+                  }`}
+                >
+                  {achievement.claimed
+                    ? 'Claimed ✓'
+                    : achievement.complete
+                      ? 'Ready!'
+                      : 'In progress'}
+                </span>
+              </div>
+              <p className="ach-card__desc">{achievement.desc}</p>
+              <div className="ach-progress">
+                <div className="ach-progress__bar" aria-hidden="true">
+                  <span style={{ width: `${pct}%` }} />
+                </div>
+                <span className="ach-progress__label">
+                  {achievement.value} / {achievement.goal}
+                </span>
+              </div>
+              <div className="ach-card__foot">
+                <div className="ach-rewards">
+                  {achievement.coins ? (
+                    <span className="reward-chip">
+                      <CoinIcon size={11} /> +{achievement.coins}
+                    </span>
+                  ) : null}
+                  {achievement.dust ? (
+                    <span className="reward-chip">
+                      <DustIcon size={11} /> +{achievement.dust}
+                    </span>
+                  ) : null}
+                  {achievement.title ? (
+                    <span className="reward-chip reward-chip--title">
+                      🏆 {achievement.title}
+                    </span>
+                  ) : null}
+                </div>
+                {achievement.claimed ? (
+                  <span className="ach-claimed-note">
+                    {achievement.title && activeTitle !== achievement.title
+                      ? 'Unlocked title above'
+                      : 'Reward claimed'}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className={`btn ${achievement.complete ? 'btn--primary' : ''}`}
+                    disabled={!achievement.complete}
+                    onClick={() => handleClaim(achievement)}
+                  >
+                    {achievement.complete ? 'Claim Reward' : 'Locked'}
+                  </button>
+                )}
+              </div>
+              {rewards.length > 0 && achievement.claimed && (
+                <p className="ach-card__note">{rewards.join(' · ')}</p>
+              )}
+            </article>
+          );
+        })}
+      </section>
+
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

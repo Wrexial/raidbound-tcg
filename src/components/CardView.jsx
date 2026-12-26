@@ -1,4 +1,5 @@
 import { TYPES } from '../data/cards.js';
+import { KEYWORDS, bossKeywords, battlecryText, keywordTextList } from '../data/keywords.js';
 import { Emblem, MightIcon, TypeIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { SpellIcon } from './SpellIcon.jsx';
@@ -136,6 +137,8 @@ export function HandCard({
   const type = TYPES[card.type];
   const weak = TYPES[type.weak];
   const location = card.raid || card.dungeon || '';
+  const keywords = bossKeywords(card);
+  const keywordInfo = keywordTextList(card);
   return (
     <button
       type="button"
@@ -149,7 +152,9 @@ export function HandCard({
       }}
       onClick={onClick}
       onMouseEnter={onMouseEnter}
-      title={`${card.name}, ${card.title} — ${location}. Weak to ${weak.name}. "${card.flavor}"`}
+      title={`${card.name}, ${card.title} — ${location}. Weak to ${weak.name}.${
+        keywordInfo.length ? ` ${keywordInfo.join(' ')}` : ''
+      } "${card.flavor}"`}
     >
       <div className="card__head">
         <div className="card__names">
@@ -169,6 +174,19 @@ export function HandCard({
         <div className="card__type">
           <TypeIcon type={card.type} size={9} /> {type.name}
         </div>
+        {keywords.length > 0 && (
+          <div className="card__keywords">
+            {keywords.map((kw) => (
+              <span
+                key={kw}
+                className={`keyword-chip keyword-chip--${kw}`}
+                title={kw === 'battlecry' ? battlecryText(card) : KEYWORDS[kw].description}
+              >
+                {KEYWORDS[kw].short || KEYWORDS[kw].name}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="card__attacks">

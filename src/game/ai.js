@@ -12,6 +12,8 @@ import {
   previewAttack,
   canAttackNow,
   maxAttackCost,
+  hasActiveShield,
+  tauntBlocksSwitch,
 } from './engine.js';
 
 function bestAttackDamage(card) {
@@ -147,6 +149,7 @@ export function nextAiAction(state, side = AI) {
   const healthiestBench = [...ai.bench].sort((a, b) => effectiveHp(b) - effectiveHp(a))[0];
   const willRetreat =
     !ai.retreated &&
+    !tauntBlocksSwitch(state, side) &&
     ai.bench.length > 0 &&
     active.might >= 1 &&
     effectiveHp(active) <= 25 &&
@@ -185,10 +188,10 @@ export function nextAiAction(state, side = AI) {
     // 4c. Shadow Bolt to finish off the enemy active boss.
     const bolt = findSpell('damage');
     if (bolt) {
-      if (foe.active && effectiveHp(foe.active) <= 20) {
+      if (foe.active && !hasActiveShield(foe.active) && effectiveHp(foe.active) <= 20) {
         return { type: 'spell', side, uid: bolt.uid, targetUid: foe.active.uid };
       }
-      const weakBench = foe.bench.find((b) => effectiveHp(b) <= 20);
+      const weakBench = foe.bench.find((b) => !hasActiveShield(b) && effectiveHp(b) <= 20);
       if (!willRetreat && weakBench) {
         return { type: 'spell', side, uid: bolt.uid, targetUid: weakBench.uid };
       }
@@ -198,14 +201,14 @@ export function nextAiAction(state, side = AI) {
     const drain = findSpell('drain');
     if (drain) {
       const amount = getCard(drain.cardId).amount;
-      if (foe.active && effectiveHp(foe.active) <= amount) {
+      if (foe.active && !hasActiveShield(foe.active) && effectiveHp(foe.active) <= amount) {
         return { type: 'spell', side, uid: drain.uid, targetUid: foe.active.uid };
       }
-      const weakBench = foe.bench.find((b) => effectiveHp(b) <= amount);
+      const weakBench = foe.bench.find((b) => !hasActiveShield(b) && effectiveHp(b) <= amount);
       if (!willRetreat && weakBench) {
         return { type: 'spell', side, uid: drain.uid, targetUid: weakBench.uid };
       }
-      if (foe.active && active.damage >= 25) {
+      if (foe.active && !hasActiveShield(foe.active) && active.damage >= 25) {
         return { type: 'spell', side, uid: drain.uid, targetUid: foe.active.uid };
       }
     }
@@ -248,7 +251,7 @@ export function nextAiAction(state, side = AI) {
       let best = null;
       let bestReduction = 0;
       for (const b of [foe.active, ...foe.bench].filter(Boolean)) {
-        if (b.might <= 0) continue;
+        if (b.might <= 0 || hasActiveShield(b)) continue;
         const before = threat(b, b.might);
         const after = threat(b, Math.max(0, b.might - amount));
         const reduction = before - after;

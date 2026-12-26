@@ -63,6 +63,9 @@ export default function PlayScreen({ profile, onStart, onEditDeck, onGoDecks }) 
           </span>
           <span className="reward-chip">Loss +{LOSS_REWARD}</span>
           <span className="reward-chip">Pack {PACK_COST} coins</span>
+          {profile.activeTitle && (
+            <span className="reward-chip reward-chip--title">🏆 {profile.activeTitle}</span>
+          )}
         </div>
       </header>
 

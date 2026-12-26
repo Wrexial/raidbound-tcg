@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react';
 import { TYPES, getCard } from '../data/cards.js';
+import { KEYWORDS, bossKeywords, battlecryText, keywordTextList } from '../data/keywords.js';
+import { effectiveHp, maxHp } from '../game/engine.js';
 import { Emblem, MightIcon, TypeIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 
@@ -40,6 +43,11 @@ function HpBar({ hp, max }) {
   );
 }
 
+function keywordTitle(card, kw) {
+  if (kw === 'battlecry') return battlecryText(card);
+  return KEYWORDS[kw]?.description || '';
+}
+
 /**
  * A boss on the board. Bench units are compact; active units show attacks.
  *
@@ -50,11 +58,27 @@ function HpBar({ hp, max }) {
  *   onAttack: (i) => void,
  * }
  */
-export function BossUnit({ boss, zone, highlight = false, onClick, attacks, hit }) {
+export function BossUnit({ boss, side = 'player', zone, highlight = false, onClick, attacks, hit }) {
+  const [fx, setFx] = useState(null);
+
+  useEffect(() => {
+    if (!hit || !hit.seq) return undefined;
+    let nextFx = null;
+    if (hit.attackerUid === boss.uid && hit.attackerSide === side) nextFx = 'attacking';
+    else if (hit.uid === boss.uid) nextFx = hit.strong ? 'hit-strong' : 'hit';
+    if (!nextFx) return undefined;
+    setFx(nextFx);
+    const timer = setTimeout(() => setFx(null), 480);
+    return () => clearTimeout(timer);
+  }, [hit?.seq, hit?.uid, hit?.attackerUid, hit?.attackerSide, hit?.strong, boss.uid, side]);
+
   const card = getCard(boss.cardId);
   const type = TYPES[card.type];
-  const hp = Math.max(0, card.hp - boss.damage);
+  const hp = effectiveHp(boss);
+  const max = maxHp(boss);
   const localHit = hitFor(hit, boss);
+  const keywords = bossKeywords(card);
+  const keywordInfo = keywordTextList(card);
   const style = {
     '--tc': type.color,
     '--tc2': type.color2,
@@ -64,13 +88,24 @@ export function BossUnit({ boss, zone, highlight = false, onClick, attacks, hit 
     .map((atk) => `${atk.name} (${atk.cost} Might, ${atk.damage} dmg)`)
     .join('; ');
   const location = card.raid || card.dungeon || '';
-  const title = `${card.name}, ${card.title} — ${location}. Weak to ${TYPES[type.weak].name}. Attacks: ${attacksSummary}.`;
+  const title = `${card.name}, ${card.title} — ${location}. Weak to ${TYPES[type.weak].name}. Attacks: ${attacksSummary}.${
+    keywordInfo.length ? ` ${keywordInfo.join(' ')}` : ''
+  }`;
   const targetClass = highlight ? 'is-target' : '';
+  const sideClass = side === 'ai' ? 'unit--ai' : 'unit--player';
+  const fxClass =
+    fx === 'attacking'
+      ? 'is-attacking'
+      : fx === 'hit-strong'
+        ? 'is-hit is-hit-strong'
+        : fx === 'hit'
+          ? 'is-hit'
+          : '';
 
   if (zone === 'bench') {
     return (
       <div
-        className={`unit unit--bench ${targetClass}`}
+        className={`unit unit--bench ${sideClass} ${targetClass} ${fxClass}`}
         style={style}
         onClick={onClick}
         title={title}
@@ -79,6 +114,22 @@ export function BossUnit({ boss, zone, highlight = false, onClick, attacks, hit 
           <Emblem name={card.emblem} className="unit__emblem unit__emblem--fallback" />
           <Portrait id={card.id} className="unit__portrait" />
           <div className="unit__art-shade" aria-hidden="true" />
+          {keywords.length > 0 && (
+            <div className="unit__kws unit__kws--bench">
+              {keywords.map((kw) => {
+                const broken = kw === 'spellshield' && boss.shieldBroken;
+                return (
+                  <span
+                    key={kw}
+                    className={`kw-glyph kw-glyph--${kw} ${broken ? 'is-broken' : ''}`}
+                    title={keywordTitle(card, kw)}
+                  >
+                    {KEYWORDS[kw].glyph}
+                  </span>
+                );
+              })}
+            </div>
+          )}
           {localHit && <HitPop hit={localHit} />}
         </div>
         <div className="unit__bench-head">
@@ -91,7 +142,7 @@ export function BossUnit({ boss, zone, highlight = false, onClick, attacks, hit 
           </span>
         </div>
         <div className="unit__bench-hp">
-          <HpBar hp={hp} max={card.hp} />
+          <HpBar hp={hp} max={max} />
         </div>
         <div className="unit__bench-attacks">
           {card.attacks.map((atk) => {
@@ -123,7 +174,7 @@ export function BossUnit({ boss, zone, highlight = false, onClick, attacks, hit 
 
   return (
     <div
-      className={`unit unit--active ${targetClass}`}
+      className={`unit unit--active ${sideClass} ${targetClass} ${fxClass}`}
       style={style}
       onClick={onClick}
       title={title}
@@ -140,11 +191,29 @@ export function BossUnit({ boss, zone, highlight = false, onClick, attacks, hit 
           <span className="unit__name">{card.name}</span>
           <span className="unit__hpnum">
             {hp}
-            <small>/{card.hp}</small>
+            <small>/{max}</small>
           </span>
         </div>
 
-        <HpBar hp={hp} max={card.hp} />
+        <HpBar hp={hp} max={max} />
+
+        {keywords.length > 0 && (
+          <div className="unit__keywords">
+            {keywords.map((kw) => {
+              const broken = kw === 'spellshield' && boss.shieldBroken;
+              return (
+                <span
+                  key={kw}
+                  className={`keyword-chip keyword-chip--${kw} ${broken ? 'is-broken' : ''}`}
+                  title={keywordTitle(card, kw)}
+                >
+                  {KEYWORDS[kw].name}
+                  {broken ? ' (broken)' : ''}
+                </span>
+              );
+            })}
+          </div>
+        )}
 
         <div className="unit__might">
           <span className="unit__might-label">Might</span>

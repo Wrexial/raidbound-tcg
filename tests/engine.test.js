@@ -211,9 +211,9 @@ test('play boss: fills bench up to 3, then rejects', () => {
 });
 
 test('play boss into empty active slot', () => {
-  let s = makeState({ playerActive: null, playerHand: ['illidan'] });
+  let s = makeState({ playerActive: null, playerHand: ['onyxia'] });
   s = playBoss(s, PLAYER, 30);
-  assert.equal(s.players.player.active.cardId, 'illidan');
+  assert.equal(s.players.player.active.cardId, 'onyxia');
   assert.equal(s.players.player.active.might, 0);
 });
 

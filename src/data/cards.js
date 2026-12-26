@@ -3,6 +3,7 @@
 // ---------------------------------------------------------------------------
 
 import { ARENAS } from './arenas.js';
+import { KEYWORD_IDS } from './keywords.js';
 
 /**
  * Elemental cycle (each type is strong against the next, weak to the previous):
@@ -3849,6 +3850,80 @@ const TERRAINS = ARENAS.map((arena) => ({
   emblem: TERRAIN_EMBLEM[arena.type] || 'star',
   expansion: arena.expansionId,
 }));
+
+// ---------------------------------------------------------------------------
+// Boss keywords
+// Hand-picked iconic bosses get a signature keyword; the rest of the roster is
+// assigned a keyword deterministically so every expansion and deck pool has
+// some variety. Keywords are small automatic rules (see data/keywords.js).
+// ---------------------------------------------------------------------------
+
+const BOSS_KEYWORD_OVERRIDES = {
+  ragnaros: ['enrage'],
+  deathwing: ['battlecry', { effect: 'damage', amount: 15 }],
+  'lich-king': ['taunt'],
+  onyxia: ['spellshield'],
+  fyrakk: ['enrage'],
+  helya: ['regenerate'],
+  cenarius: ['regenerate'],
+  denathrius: ['battlecry', { effect: 'damage', amount: 15 }],
+  algalon: ['spellshield'],
+  mannoroth: ['enrage'],
+  sindragosa: ['spellshield'],
+  raszageth: ['enrage'],
+  garrosh: ['taunt'],
+  nefarian: ['battlecry', { effect: 'damage', amount: 15 }],
+  sapphiron: ['regenerate'],
+  ansurek: ['battlecry', { effect: 'might', amount: 1 }],
+  kiljaeden: ['battlecry', { effect: 'damage', amount: 15 }],
+  nzoth: ['taunt'],
+  malygos: ['spellshield'],
+  illidan: ['battlecry', { effect: 'might', amount: 1 }],
+  kelthuzad: ['spellshield'],
+  ghuun: ['regenerate'],
+  cthun: ['taunt'],
+  kaelthas: ['battlecry', { effect: 'draw', amount: 1 }],
+  archimonde: ['battlecry', { effect: 'damage', amount: 15 }],
+  hakkar: ['regenerate'],
+  'yogg-saron': ['battlecry', { effect: 'draw', amount: 1 }],
+  jailer: ['taunt'],
+  guldan: ['battlecry', { effect: 'draw', amount: 1 }],
+  argus: ['regenerate'],
+  xalatath: ['spellshield'],
+};
+
+const DETERMINISTIC_BATTLECRIES = [
+  { effect: 'might', amount: 1 },
+  { effect: 'damage', amount: 15 },
+  { effect: 'draw', amount: 1 },
+  { effect: 'heal', amount: 15 },
+];
+
+function hashBossId(id) {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i += 1) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+for (const boss of BOSSES) {
+  const override = BOSS_KEYWORD_OVERRIDES[boss.id];
+  if (override) {
+    boss.keywords = [override[0]];
+    if (override[0] === 'battlecry') boss.battlecry = override[1];
+    continue;
+  }
+  const h = hashBossId(boss.id);
+  if (h % 100 < 24) {
+    const kw = KEYWORD_IDS[(h >>> 8) % KEYWORD_IDS.length];
+    boss.keywords = [kw];
+    if (kw === 'battlecry') {
+      boss.battlecry = { ...DETERMINISTIC_BATTLECRIES[(h >>> 16) % DETERMINISTIC_BATTLECRIES.length] };
+    }
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Lookup
