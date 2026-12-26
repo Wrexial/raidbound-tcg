@@ -141,8 +141,9 @@ export function RulesModal({ onClose }) {
               scratch and chase 3 wins for coin prizes — entry costs 100 coins.
             </li>
             <li>
-              <b>Raid Leaders</b> — choose a commander on the Battle screen (also used in every
-              mode). Each has a free, once-per-game power such as dealing damage, healing, drawing
+              <b>Raid Leaders</b> — every deck has its own Raid Leader, chosen per deck in the
+              Deck Builder (and per Arena draft deck). Each has a free, once-per-game power such as
+              dealing damage, healing, drawing
               a card, granting Might or removing enemy Might.
             </li>
             <li>

@@ -84,7 +84,22 @@ function hasSeenTutorial() {
   }
 }
 
-function pickAiLeader(excludeId) {
+function pickAiLeader(excludeId, aiDeck = null) {
+  if (aiDeck?.leaderId && LEADERS.some((l) => l.id === aiDeck.leaderId)) {
+    return aiDeck.leaderId;
+  }
+  const firstBossId = aiDeck?.bosses?.[0];
+  if (firstBossId) {
+    try {
+      const firstBoss = getCard(firstBossId);
+      const typeMatch =
+        LEADERS.find((l) => l.type === firstBoss.type && l.id !== excludeId) ||
+        LEADERS.find((l) => l.type === firstBoss.type);
+      if (typeMatch) return typeMatch.id;
+    } catch {
+      // fall through to random
+    }
+  }
   const pool = LEADERS.filter((l) => l.id !== excludeId);
   const list = pool.length ? pool : LEADERS;
   return list[Math.floor(Math.random() * list.length)].id;
@@ -145,13 +160,13 @@ export default function App() {
   }
 
   function startBattle({ playerDeck, aiDeck }) {
-    const playerLeaderId = profile.leaderId || 'ragnaros';
+    const playerLeaderId = playerDeck.leaderId || profile.leaderId || 'ragnaros';
     setMatch({
       playerDeck,
       aiDeck,
       mode: 'casual',
       playerLeaderId,
-      aiLeaderId: pickAiLeader(playerLeaderId),
+      aiLeaderId: pickAiLeader(playerLeaderId, aiDeck),
       aiDifficulty: profile.settings?.aiDifficulty || 'normal',
       serial: Date.now(),
     });
@@ -168,7 +183,7 @@ export default function App() {
   }, [tab]);
 
   function startArenaBattle(playerDeck, aiDeck) {
-    const playerLeaderId = profile.leaderId || 'ragnaros';
+    const playerLeaderId = playerDeck.leaderId || profile.leaderId || 'ragnaros';
     setMatch({
       playerDeck,
       aiDeck,
@@ -176,7 +191,7 @@ export default function App() {
       arena: true,
       mode: 'arena',
       playerLeaderId,
-      aiLeaderId: pickAiLeader(playerLeaderId),
+      aiLeaderId: pickAiLeader(playerLeaderId, aiDeck),
       aiDifficulty: profile.settings?.aiDifficulty || 'normal',
     });
   }
@@ -198,7 +213,7 @@ export default function App() {
     if (preview.coins) bits.push(`+${preview.coins} coins`);
     if (preview.dust) bits.push(`+${preview.dust} dust`);
     if (preview.cardId) bits.push(`1× ${getCard(preview.cardId).name}`);
-    const playerLeaderId = profile.leaderId || 'ragnaros';
+    const playerLeaderId = playerDeck.leaderId || profile.leaderId || 'ragnaros';
     setCampaignChapterId(mission.chapterId);
     setMatch({
       playerDeck,
@@ -210,7 +225,7 @@ export default function App() {
       nextMission,
       serial: Date.now(),
       playerLeaderId,
-      aiLeaderId: pickAiLeader(playerLeaderId),
+      aiLeaderId: pickAiLeader(playerLeaderId, mission.enemyDeck),
       aiDifficulty: profile.settings?.aiDifficulty || 'normal',
       modeInfo: {
         label: `Campaign · ${chapter.short} ${mission.index}/4${difficulty === 'hard' ? ' · Hard' : ''}`,
@@ -240,13 +255,13 @@ export default function App() {
     const endless = !!payload.rushEndless;
     const finalNormal = !endless && wave >= RUSH_MAX_WAVES;
     const hasNext = endless || wave < RUSH_MAX_WAVES;
-    const playerLeaderId = profile.leaderId || 'ragnaros';
+    const playerLeaderId = payload.playerDeck?.leaderId || profile.leaderId || 'ragnaros';
     setMatch({
       ...payload,
       mode: 'rush',
       serial: Date.now(),
       playerLeaderId,
-      aiLeaderId: pickAiLeader(playerLeaderId),
+      aiLeaderId: pickAiLeader(playerLeaderId, payload.aiDeck),
       aiDifficulty: profile.settings?.aiDifficulty || 'normal',
       modeInfo: {
         label: `Boss Rush · Wave ${wave}/${RUSH_MAX_WAVES}${endless ? ' · Endless' : ''}`,
@@ -268,7 +283,7 @@ export default function App() {
   function startDailyBattle(payload) {
     const challenge = payload.daily;
     const firstClear = !isDailyCleared(profile);
-    const playerLeaderId = profile.leaderId || 'ragnaros';
+    const playerLeaderId = payload.playerDeck?.leaderId || profile.leaderId || 'ragnaros';
     setMatch({
       playerDeck: payload.playerDeck,
       aiDeck: challenge.enemyDeck,
@@ -278,7 +293,7 @@ export default function App() {
       dailyKey: payload.dailyKey,
       serial: Date.now(),
       playerLeaderId,
-      aiLeaderId: pickAiLeader(playerLeaderId),
+      aiLeaderId: pickAiLeader(playerLeaderId, challenge.enemyDeck),
       aiDifficulty: profile.settings?.aiDifficulty || 'normal',
       modeInfo: {
         label: `Daily Challenge · ${challenge.dateKey}`,

@@ -1,4 +1,5 @@
 import { getCard, TYPES } from '../data/cards.js';
+import { getLeader } from '../data/leaders.js';
 import { getValidDecks, deckToBattleDeck } from '../game/collection.js';
 import { Emblem } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
@@ -58,6 +59,9 @@ export default function ModeDeckPicker({
               onClick={() => onChange(deck.id)}
             >
               <span className="mode-deck__name">{deck.name || 'Untitled Deck'}</span>
+              <span className="mode-deck__leader">
+                Leader · {getLeader(battle.leaderId).name}
+              </span>
               <span className="mode-deck__emblems">
                 {battle.bosses.map((id, idx) => {
                   const card = getCard(id);

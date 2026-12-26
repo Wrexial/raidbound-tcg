@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // Raidbound TCG — Raid Leaders (commanders with a once-per-game power)
-// One leader per type; choose one on the Battle screen. Every leader power is
+// One leader per type; each deck (and Arena draft deck) picks its own leader. Every leader power is
 // usable once per game during your turn, costs nothing, and is optional.
 // ---------------------------------------------------------------------------
 

@@ -11,9 +11,9 @@ import {
 } from '../game/collection.js';
 import { HandCard } from './CardView.jsx';
 import { Emblem, TypeIcon, CoinIcon } from './icons.jsx';
-import { LEADERS } from '../data/leaders.js';
+import { getLeader } from '../data/leaders.js';
 import { AI_DIFFICULTIES, normalizeAiDifficulty } from '../game/ai.js';
-import { setLeader, setAiDifficulty } from '../game/collection.js';
+import { setAiDifficulty } from '../game/collection.js';
 import { levelInfo } from '../game/level.js';
 import { playSound } from '../audio.js';
 import { Portrait } from './Portrait.jsx';
@@ -28,7 +28,6 @@ export default function PlayScreen({
 }) {
   const level = levelInfo(profile.xp || 0).level;
   const difficulty = normalizeAiDifficulty(profile.settings?.aiDifficulty);
-  const selectedLeaderId = profile.leaderId || 'ragnaros';
   const [selectedId, setSelectedId] = useState(
     () => profile.activeDeckId || profile.decks[0]?.id || null,
   );
@@ -44,6 +43,7 @@ export default function PlayScreen({
     null;
 
   const selectedBattle = selected ? deckToBattleDeck(selected) : null;
+  const selectedLeader = selectedBattle ? getLeader(selectedBattle.leaderId) : null;
   const selectedSpells = selectedBattle ? selectedBattle.spells : [];
   const spellCounts = {};
   for (const id of selectedSpells) spellCounts[id] = (spellCounts[id] || 0) + 1;
@@ -88,35 +88,30 @@ export default function PlayScreen({
       <section className="play-config">
         <div className="play-config__block play-config__block--leader">
           <div className="play-config__head">
-            <h3>Raid Leader</h3>
-            <span>Once-per-game commander power</span>
+            <h3>Raid Leaders</h3>
+            <span>Picked per deck</span>
           </div>
-          <div className="leader-grid">
-            {LEADERS.map((leader) => {
-              const t = TYPES[leader.type];
-              const active = leader.id === selectedLeaderId;
-              return (
-                <button
-                  key={leader.id}
-                  type="button"
-                  className={`leader-option ${active ? 'is-selected' : ''}`}
-                  style={{ '--tc': t.color, '--tc2': t.color2 }}
-                  onClick={() => {
-                    setProfile((prev) => setLeader(prev, leader.id));
-                    playSound('click');
-                  }}
-                  title={`${leader.name}, ${leader.title} — ${leader.power.name}: ${leader.power.text} (once per game)`}
-                >
-                  <span className="leader-option__top">
-                    <TypeIcon type={leader.type} size={11} />
-                    <b>{leader.name}</b>
-                  </span>
-                  <span className="leader-option__power">{leader.power.name}</span>
-                  <span className="leader-option__text">{leader.power.text}</span>
-                </button>
-              );
-            })}
-          </div>
+          {selectedLeader ? (
+            <div className="selected-leader-preview">
+              <span
+                className="leader-option__top"
+                style={{ color: TYPES[selectedLeader.type].color }}
+              >
+                <TypeIcon type={selectedLeader.type} size={12} />
+                <b>{selectedLeader.name}</b>
+              </span>
+              <span className="leader-option__power">{selectedLeader.power.name}</span>
+              <span className="play-config__note">
+                {selectedLeader.power.text} (once per game). Each deck keeps its own Raid Leader
+                — change it for this deck in the Deck Builder.
+              </span>
+            </div>
+          ) : (
+            <p className="play-config__note">
+              Each deck carries its own Raid Leader with a once-per-game commander power. Open the
+              Deck Builder to choose a leader for a deck.
+            </p>
+          )}
         </div>
         <div className="play-config__side">
           <div className="play-config__block">
@@ -207,6 +202,10 @@ export default function PlayScreen({
                       .join(' · ')}
                     {battle.bosses.length > 2 ? ` +${battle.bosses.length - 2} more` : ''}
                   </p>
+                  <div className="deck-tile__leader">
+                    <TypeIcon type={getLeader(battle.leaderId).type} size={9} /> Leader ·{' '}
+                    {getLeader(battle.leaderId).name}
+                  </div>
                   <div className="deck-tile__emblems">
                     {battle.bosses.map((id, idx) => {
                       const card = getCard(id);
@@ -234,7 +233,11 @@ export default function PlayScreen({
               <div className="deck-detail__main">
                 <div className="deck-detail__head">
                   <h2>{selected.name || 'Untitled Deck'}</h2>
-                  <p>Your raid deck — 6 bosses, 5 spells and 1 terrain. Win battles to earn coins for packs.</p>
+                  <p>
+                    Your raid deck — 6 bosses, 5 spells and 1 terrain. Raid Leader:{' '}
+                    <b>{selectedLeader?.name}</b> — {selectedLeader?.power.name}. Win battles to
+                    earn coins for packs.
+                  </p>
                 </div>
 
                 <h3 className="detail-label">
@@ -309,6 +312,11 @@ export default function PlayScreen({
                 <div className="deck-side__meta">
                   <b>{selected.cards.length} cards</b> · 6 bosses · 5 spells · 1 terrain
                 </div>
+                {selectedLeader && (
+                  <div className="deck-side__leader">
+                    Raid Leader · <b>{selectedLeader.name}</b> ({selectedLeader.power.name})
+                  </div>
+                )}
                 <button type="button" className="btn btn--primary btn--big" onClick={start}>
                   Enter the Raid
                 </button>
@@ -316,8 +324,9 @@ export default function PlayScreen({
                   Edit Deck
                 </button>
                 <p className="deck-side__note">
-                  The enemy picks one of five preset raid decks at random. Both decks' terrain
-                  cards shape the battlefield and modify the fight for both sides.
+                  The enemy picks one of five preset raid decks at random — each preset also has
+                  its own Raid Leader. This deck brings {selectedLeader?.name}. Both terrain cards shape the
+                  battlefield for both sides.
                 </p>
               </aside>
             </section>

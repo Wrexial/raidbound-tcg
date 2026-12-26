@@ -126,6 +126,7 @@ export function createStarterProfile() {
   const deck = {
     id: 'starter-deck',
     name: 'Starter Deck',
+    leaderId: DEFAULT_LEADER_ID,
     cards: [...STARTER_DECK_BOSSES, ...STARTER_DECK_SPELLS, ...STARTER_DECK_TERRAINS],
   };
   return {
@@ -198,6 +199,15 @@ export function recordMatch(profile, entry) {
 
 export function setLeader(profile, leaderId) {
   return { ...profile, leaderId: normalizeLeaderId(leaderId) };
+}
+
+export function setDeckLeader(profile, deckId, leaderId) {
+  const clean = normalizeLeaderId(leaderId);
+  if (!profile.decks.some((d) => d.id === deckId)) return profile;
+  return {
+    ...profile,
+    decks: profile.decks.map((d) => (d.id === deckId ? { ...d, leaderId: clean } : d)),
+  };
 }
 
 export function setAiDifficulty(profile, difficulty) {
@@ -358,6 +368,7 @@ export function createDeck(profile, name = null) {
   const deck = {
     id: nextDeckId(profile),
     name: name || `Deck ${profile.decks.length + 1}`,
+    leaderId: normalizeLeaderId(profile.leaderId),
     cards: [],
   };
   return { ...profile, decks: [...profile.decks, deck] };
@@ -439,7 +450,14 @@ export function deckToBattleDeck(deck) {
     else if (card.kind === 'spell') spells.push(id);
     else if (card.kind === 'terrain' && !terrain) terrain = id;
   }
-  return { id: deck.id, name: deck.name || 'Deck', bosses, spells, terrain };
+  return {
+    id: deck.id,
+    name: deck.name || 'Deck',
+    leaderId: normalizeLeaderId(deck.leaderId),
+    bosses,
+    spells,
+    terrain,
+  };
 }
 
 /** Convert a preset deck (from data/decks.js) into the same battle shape. */
@@ -447,6 +465,7 @@ export function presetToBattleDeck(preset) {
   return {
     id: preset.id,
     name: preset.name,
+    leaderId: preset.leaderId || null,
     bosses: [...preset.bosses],
     spells: [...preset.spells],
     terrain: preset.terrain || null,
@@ -853,6 +872,7 @@ export function normalizeProfile(raw) {
       .map((d) => ({
         id: d.id,
         name: typeof d.name === 'string' ? d.name.slice(0, 24) : 'Deck',
+        leaderId: normalizeLeaderId(d.leaderId || raw.leaderId || DEFAULT_LEADER_ID),
         cards: d.cards.filter((id) => typeof id === 'string' && CARDS[id]),
       }));
     if (cleaned.length > 0) decks = cleaned.slice(0, MAX_DECKS);

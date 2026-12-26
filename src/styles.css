@@ -7620,3 +7620,137 @@ button {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Per-deck Raid Leaders (PlayScreen summary, Deck Builder picker, Arena, Pass)
+   ========================================================================== */
+
+.selected-leader-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.selected-leader-preview .leader-option__top {
+  font-size: 12px;
+}
+
+.selected-leader-preview .leader-option__power {
+  font-size: 10px;
+}
+
+.deck-tile__leader {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: -2px 0 2px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--gold-bright);
+  opacity: 0.9;
+}
+
+.deck-side__leader {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.deck-side__leader b {
+  color: var(--gold-bright);
+}
+
+.mode-deck__leader {
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--gold);
+}
+
+.deck-leader-picker,
+.arena-leader-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.arena-leader-picker {
+  width: 100%;
+}
+
+.deck-leader-picker__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.deck-leader-picker__head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.deck-leader-picker__head span {
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: right;
+}
+
+.leader-grid--builder .leader-option {
+  padding: 7px 8px;
+}
+
+.pass-leader-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(233, 200, 119, 0.22);
+  background: rgba(233, 200, 119, 0.06);
+  font-size: 11px;
+}
+
+.pass-leader-preview > span {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.pass-leader-preview b {
+  color: var(--gold-bright);
+  font-size: 11.5px;
+}
+
+.pass-leader-preview small {
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+@media (max-width: 680px) {
+  .deck-leader-picker__head span {
+    text-align: left;
+  }
+}

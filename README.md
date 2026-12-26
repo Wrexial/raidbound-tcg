@@ -37,10 +37,11 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   **Holy** and **Physical**. Strong attacks deal **double damage** on an 8-type wheel. Bosses
   have a character portrait on cards and board units (SVG emblems remain as a fallback for a
   few world bosses); spell cards use classic WoW ability/item icons.
-- **Raid Leaders** — choose one of 8 commanders with a free **once-per-game** power (Ragnaros
+- **Raid Leaders** — each deck picks its own commander from 8 Raid Leaders (chosen per deck in
+  the Deck Builder, and per Arena draft deck). Each has a free **once-per-game** power (Ragnaros
   blasts the enemy active boss, Malfurion heals, Sylvanas drains, Medivh draws, Illidan
-  barrages the enemy board, Garrosh strips Might, and more). The AI uses its own commander
-  power too.
+  barrages the enemy board, Garrosh strips Might, and more). Preset AI decks carry their own
+  leaders, and the AI uses its commander power too.
 - **Boss keywords** — **Taunt**, **Spell Shield**, **Battlecry**, **Enrage** and
   **Regenerate** give iconic bosses signature rules. Each is a one-line automatic effect
   shown as a colored badge on cards and board units.
@@ -80,9 +81,10 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   bank by retiring or win by surviving; clear all eight for the **Gauntlet Champion** bonus.
 - **Daily Challenge** — one seeded encounter per day (same enemy deck, terrain and modifier
   for everyone) with shareable daily seed. First clear pays 150 coins + 20 dust + 60 XP.
-- **Pass & Play** — local two-player hotseat on one device. Each player picks a deck and Raid
-  Leader, the screen hides hands and prompts when to pass, and both sides use the full battle
-  engine (matchup badges, leader powers, keywords, terrain).
+- **Pass & Play** — local two-player hotseat on one device. Both players pick from the same
+  collected deck list (same deck allowed); each deck brings its own Raid Leader, the screen
+  hides hands and prompts when to pass, and both sides use the full battle engine (matchup
+  badges, leader powers, keywords, terrain).
 - **Achievements, levels & cosmetics** — 22 long-term goals across battles, packs, collection,
   crafting, Arena, Campaign, Boss Rush and Daily Challenges. Claim coin/dust rewards and
   equip cosmetic titles, card backs and menu themes. Earn XP from every activity to level up
@@ -523,9 +525,8 @@ each local day:
 
 **Modes → Pass & Play** is local two-player hotseat on one device:
 
-- Player 1 uses one of your collected battle-ready decks and your selected Raid Leader;
-  Player 2 picks one of the five preset raid decks and any Raid Leader. Both leader powers are
-  once per game.
+- Both players pick from your collected battle-ready decks (the same deck is allowed); each
+  deck's Raid Leader is used automatically. Both leader powers are once per game.
 - After every turn the screen prompts you to pass the device and hides the active hand until
   the next player confirms they are ready.
 - Both players use the full rules: terrain, keywords, matchup badges, leader powers, spells,
@@ -586,7 +587,7 @@ battles.
 │  ├─ data/
 │  │  ├─ cards.js             # 8-type wheel, 1,136 bosses, 20 spells, 20 terrains, lookup helpers
 │  │  ├─ keywords.js          # Boss keyword definitions, glyphs and Battlecry text
-│  │  ├─ leaders.js           # 8 Raid Leaders + once-per-game commander powers
+│  │  ├─ leaders.js           # 8 Raid Leaders + once-per-game commander powers (per deck)
 │  │  ├─ worldBosses.js       # 69 generated open-world bosses (from the catalog)
 │  │  ├─ cosmetics.js         # Card backs + menu themes unlocked by level
 │  │  ├─ achievements.js      # 22 achievement definitions, rewards and titles
@@ -752,7 +753,8 @@ The suite (117 tests) covers:
   champion settlement, best-streak tracking and retire/finish helpers
 - Achievements: completion metrics, one-time claims, title unlocks/equipping and rewards
 - save version 5 migration from v4 with campaign/achievement/title sanitization
-- Raid Leaders: 8 leaders / 8 types, every power effect, once-per-game lock (no reset), AI
+- Raid Leaders: 8 leaders / 8 types, per-deck leader resolution, every power effect,
+  once-per-game lock (no reset), AI
   leader usage and leader-powered games
 - AI difficulty: normalization, Easy skipping spells/leader powers, Normal using them
 - new spells: Pyroblast, Shield Breaker, Execute (25/40), Mend, Warhorn, Overload + shield

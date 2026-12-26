@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getCard } from '../data/cards.js';
+import { getCard, TYPES } from '../data/cards.js';
 import { DECKS } from '../data/decks.js';
 import { presetToBattleDeck } from '../game/collection.js';
 import {
@@ -19,6 +19,8 @@ import {
 import { HandCard } from './CardView.jsx';
 import { CoinIcon } from './icons.jsx';
 import { playSound } from '../audio.js';
+import { LEADERS, DEFAULT_LEADER_ID, normalizeLeaderId, getLeader } from '../data/leaders.js';
+import { TypeIcon } from './icons.jsx';
 
 export default function ArenaScreen({ profile, setProfile, arena, setArena, onStartBattle }) {
   const [error, setError] = useState(null);
@@ -36,7 +38,7 @@ export default function ArenaScreen({ profile, setProfile, arena, setArena, onSt
     try {
       const res = startArenaDraft(profile, Math.random);
       setProfile(res.profile);
-      setArena(res.run);
+      setArena({ ...res.run, leaderId: normalizeLeaderId(profile.leaderId) });
       setError(null);
       setConfirmAbandon(false);
       playSound('coin');
@@ -60,7 +62,11 @@ export default function ArenaScreen({ profile, setProfile, arena, setArena, onSt
   function handleFight() {
     if (!arena || arena.finished || arena.picks.length < ARENA_DECK_SIZE) return;
     const preset = DECKS[Math.floor(Math.random() * DECKS.length)];
-    onStartBattle(draftToBattleDeck(arena.picks), presetToBattleDeck(preset));
+    const playerDeck = {
+      ...draftToBattleDeck(arena.picks),
+      leaderId: normalizeLeaderId(arena.leaderId || profile.leaderId),
+    };
+    onStartBattle(playerDeck, presetToBattleDeck(preset));
     playSound('click');
   }
 
@@ -405,6 +411,46 @@ export default function ArenaScreen({ profile, setProfile, arena, setArena, onSt
               <HandCard card={getCard(id)} />
             </div>
           ))}
+        </div>
+
+        <div className="arena-leader-picker">
+          <div className="deck-leader-picker__head">
+            <h3>Arena Raid Leader</h3>
+            <span>
+              {getLeader(normalizeLeaderId(arena.leaderId || profile.leaderId)).name} —{' '}
+              {getLeader(normalizeLeaderId(arena.leaderId || profile.leaderId)).power.name}:{' '}
+              {getLeader(normalizeLeaderId(arena.leaderId || profile.leaderId)).power.text} (once
+              per game)
+            </span>
+          </div>
+          <div className="leader-grid leader-grid--builder">
+            {LEADERS.map((leader) => {
+              const active =
+                leader.id === normalizeLeaderId(arena.leaderId || profile.leaderId);
+              return (
+                <button
+                  key={leader.id}
+                  type="button"
+                  className={`leader-option ${active ? 'is-selected' : ''}`}
+                  style={{
+                    '--tc': TYPES[leader.type]?.color || '#e9c877',
+                    '--tc2': TYPES[leader.type]?.color2 || '#7a5a1a',
+                  }}
+                  onClick={() => {
+                    setArena({ ...arena, leaderId: leader.id });
+                    playSound('click');
+                  }}
+                  title={`${leader.name} — ${leader.power.name}: ${leader.power.text} (once per game)`}
+                >
+                  <span className="leader-option__top">
+                    <TypeIcon type={leader.type} size={10} />
+                    <b>{leader.name}</b>
+                  </span>
+                  <span className="leader-option__power">{leader.power.name}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="arena-actions">

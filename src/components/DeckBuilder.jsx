@@ -24,6 +24,7 @@ import {
   setDeckCards,
   encodeDeckCode,
   decodeDeckCode,
+  setDeckLeader,
 } from '../game/collection.js';
 import { HandCard, SPELL_VISUALS } from './CardView.jsx';
 import { Emblem, TypeIcon, MightIcon, RarityGem } from './icons.jsx';
@@ -32,6 +33,7 @@ import { SpellIcon } from './SpellIcon.jsx';
 import { playSound } from '../audio.js';
 import { EXPANSIONS, expansionForBoss } from '../data/expansions.js';
 import { KEYWORDS, KEYWORD_IDS, bossKeywords } from '../data/keywords.js';
+import { LEADERS, DEFAULT_LEADER_ID, normalizeLeaderId, getLeader } from '../data/leaders.js';
 
 const TYPE_INDEX = Object.fromEntries(TYPE_ORDER.map((t, i) => [t, i]));
 const BOSSES_SORTED = [...BOSS_LIST].sort((a, b) => {
@@ -87,6 +89,13 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
 
   const validation = validateDeck(deck.cards, profile.collection);
   const isActive = profile.activeDeckId === deck.id;
+  const deckLeaderId = normalizeLeaderId(deck.leaderId);
+  const deckLeader = getLeader(deckLeaderId);
+
+  function handleDeckLeader(leaderId) {
+    setProfile((prev) => setDeckLeader(prev, deck.id, leaderId));
+    playSound('click');
+  }
   const bossCount = deck.cards.filter((id) => CARDS[id]?.kind === 'boss').length;
   const spellCount = deck.cards.filter((id) => CARDS[id]?.kind === 'spell').length;
   const terrainCount = deck.cards.filter((id) => CARDS[id]?.kind === 'terrain').length;
@@ -413,6 +422,39 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
                 .join(' · ')}
             </p>
           )}
+
+          <div className="deck-leader-picker">
+            <div className="deck-leader-picker__head">
+              <h3>Deck Raid Leader</h3>
+              <span>
+                {deckLeader.name} — {deckLeader.power.name}: {deckLeader.power.text} (once per
+                game)
+              </span>
+            </div>
+            <div className="leader-grid leader-grid--builder">
+              {LEADERS.map((leader) => {
+                const t = TYPES[leader.type];
+                const active = leader.id === deckLeaderId;
+                return (
+                  <button
+                    key={leader.id}
+                    type="button"
+                    className={`leader-option ${active ? 'is-selected' : ''}`}
+                    style={{ '--tc': t.color, '--tc2': t.color2 }}
+                    onClick={() => handleDeckLeader(leader.id)}
+                    title={`${leader.name}, ${leader.title} — ${leader.power.name}: ${leader.power.text} (once per game)`}
+                  >
+                    <span className="leader-option__top">
+                      <TypeIcon type={leader.type} size={10} />
+                      <b>{leader.name}</b>
+                    </span>
+                    <span className="leader-option__power">{leader.power.name}</span>
+                    <span className="leader-option__text">{leader.power.text}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <div className="builder-section-head">
             <h3>Bosses</h3>

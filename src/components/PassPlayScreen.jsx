@@ -1,33 +1,35 @@
 import { useState } from 'react';
-import { DECKS } from '../data/decks.js';
-import { getCard, TYPES } from '../data/cards.js';
-import { LEADERS } from '../data/leaders.js';
-import { getValidDecks, deckToBattleDeck, presetToBattleDeck } from '../game/collection.js';
-import { Emblem, TypeIcon } from './icons.jsx';
-import { Portrait } from './Portrait.jsx';
+import { getValidDecks, deckToBattleDeck } from '../game/collection.js';
+import { getLeader } from '../data/leaders.js';
 import ModeDeckPicker from './ModeDeckPicker.jsx';
 import { playSound } from '../audio.js';
 
 export default function PassPlayScreen({ profile, onStart, onGoDecks }) {
-  const [deckId, setDeckId] = useState(profile.activeDeckId || null);
-  const [p2DeckId, setP2DeckId] = useState(DECKS[1]?.id || DECKS[0].id);
-  const [p2LeaderId, setP2LeaderId] = useState('jaina');
+  const [p1DeckId, setP1DeckId] = useState(profile.activeDeckId || null);
+  const [p2DeckId, setP2DeckId] = useState(null);
+
   const validDecks = getValidDecks(profile);
   const p1Deck =
-    validDecks.find((d) => d.id === deckId) ||
+    validDecks.find((d) => d.id === p1DeckId) ||
     validDecks.find((d) => d.id === profile.activeDeckId) ||
     validDecks[0] ||
     null;
-  const p2Deck = DECKS.find((d) => d.id === p2DeckId) || DECKS[0];
+  const p2Deck =
+    validDecks.find((d) => d.id === p2DeckId) ||
+    validDecks.find((d) => d.id !== p1Deck?.id) ||
+    p1Deck ||
+    null;
+  const p1Leader = p1Deck ? getLeader(p1Deck.leaderId) : null;
+  const p2Leader = p2Deck ? getLeader(p2Deck.leaderId) : null;
 
   function start() {
-    if (!p1Deck) return;
+    if (!p1Deck || !p2Deck) return;
     playSound('click');
     onStart({
       playerDeck: deckToBattleDeck(p1Deck),
-      aiDeck: presetToBattleDeck(p2Deck),
-      playerLeaderId: profile.leaderId || 'ragnaros',
-      aiLeaderId: p2LeaderId,
+      aiDeck: deckToBattleDeck(p2Deck),
+      playerLeaderId: p1Leader.id,
+      aiLeaderId: p2Leader.id,
       playerLabel: 'Player 1',
       aiLabel: 'Player 2',
     });
@@ -39,99 +41,68 @@ export default function PassPlayScreen({ profile, onStart, onGoDecks }) {
         <div className="section-label">Pass &amp; Play · Local Hotseat</div>
         <h1 className="page-title">Two Players, One Device</h1>
         <p className="page-sub">
-          Take turns on the same screen. The device tells you when to pass it over, hides the
-          active player's hand until they are ready, and lets both players use their own Raid
-          Leader power. No collection needed for Player 2.
+          Take turns on the same screen. Both players pick from the same collected deck list — each
+          deck brings its own Raid Leader, terrain and cards. The device tells you when to pass it
+          over and hides the active player's hand until they are ready.
         </p>
       </header>
 
       <div className="pass-setup-grid">
         <section className="rush-panel">
           <div className="rush-panel__label">Player 1</div>
-          <h2 className="rush-panel__title">Your Deck &amp; Leader</h2>
+          <h2 className="rush-panel__title">Choose Player 1's Deck</h2>
           <ModeDeckPicker
             profile={profile}
             deckId={p1Deck?.id}
-            onChange={setDeckId}
+            onChange={setP1DeckId}
             onGoDecks={onGoDecks}
             label="Player 1 Deck"
           />
-          <p className="pack-note">
-            Player 1 uses the Raid Leader selected on the Battle screen (
-            <b>{LEADERS.find((l) => l.id === (profile.leaderId || 'ragnaros'))?.name}</b>).
-          </p>
+          {p1Leader && (
+            <div className="pass-leader-preview">
+              <span>Raid Leader</span>
+              <b>
+                {p1Leader.name} — {p1Leader.power.name}
+              </b>
+              <small>{p1Leader.power.text} (once per game)</small>
+            </div>
+          )}
         </section>
 
         <section className="rush-panel">
           <div className="rush-panel__label">Player 2</div>
-          <h2 className="rush-panel__title">Pick a Preset Raid Deck</h2>
-          <div className="pass-decks">
-            {DECKS.map((deck) => {
-              const active = deck.id === p2Deck.id;
-              const firstCard = getCard(deck.bosses[0]);
-              const t = TYPES[firstCard.type];
-              return (
-                <button
-                  key={deck.id}
-                  type="button"
-                  className={`mode-deck ${active ? 'is-selected' : ''}`}
-                  onClick={() => {
-                    setP2DeckId(deck.id);
-                    playSound('click');
-                  }}
-                  style={{ '--tc': t.color, '--tc2': t.color2 }}
-                >
-                  <span className="mode-deck__name">{deck.name}</span>
-                  <span className="mode-deck__emblems">
-                    {deck.bosses.map((id, idx) => {
-                      const card = getCard(id);
-                      const ct = TYPES[card.type];
-                      return (
-                        <span
-                          key={`${id}-${idx}`}
-                          className="mode-deck__emblem"
-                          style={{ '--tc': ct.color, '--tc2': ct.color2 }}
-                          title={card.name}
-                        >
-                          <Emblem name={card.emblem} />
-                          <Portrait id={id} className="mode-deck__img" />
-                        </span>
-                      );
-                    })}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <label className="pass-leader-select">
-            <span>Player 2 Raid Leader</span>
-            <select
-              className="collection-select"
-              value={p2LeaderId}
-              onChange={(e) => setP2LeaderId(e.target.value)}
-            >
-              {LEADERS.map((leader) => (
-                <option key={leader.id} value={leader.id}>
-                  {leader.name} — {leader.power.name}
-                </option>
-              ))}
-            </select>
-            <small>
-              {
-                LEADERS.find((l) => l.id === p2LeaderId)?.power.text
-              }
-            </small>
-          </label>
+          <h2 className="rush-panel__title">Choose Player 2's Deck</h2>
+          <ModeDeckPicker
+            profile={profile}
+            deckId={p2Deck?.id}
+            onChange={setP2DeckId}
+            onGoDecks={onGoDecks}
+            label="Player 2 Deck"
+          />
+          {p2Leader && (
+            <div className="pass-leader-preview">
+              <span>Raid Leader</span>
+              <b>
+                {p2Leader.name} — {p2Leader.power.name}
+              </b>
+              <small>{p2Leader.power.text} (once per game)</small>
+            </div>
+          )}
           <div className="rush-actions">
             <button
               type="button"
               className="btn btn--primary btn--big"
               onClick={start}
-              disabled={!p1Deck}
+              disabled={!p1Deck || !p2Deck}
             >
               Start Pass &amp; Play
             </button>
           </div>
+          <p className="pack-note">
+            Both players can use any battle-ready deck from your collection — including the same
+            deck. Leaders are locked to each deck in the Deck Builder, so pick decks with the
+            commanders you want.
+          </p>
         </section>
       </div>
     </div>

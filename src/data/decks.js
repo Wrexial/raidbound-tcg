@@ -9,6 +9,7 @@
 export const DECKS = [
   {
     id: 'eclipse',
+    leaderId: 'sylvanas',
     name: 'Ashen Eclipse',
     tagline: 'Worldbreakers, void sovereigns and cosmic heralds.',
     accent: 'shadow',
@@ -18,6 +19,7 @@ export const DECKS = [
   },
   {
     id: 'tempest',
+    leaderId: 'ragnaros',
     name: 'Elemental Tempest',
     tagline: 'A firelord, a frost queen and things from beyond.',
     accent: 'fire',
@@ -27,6 +29,7 @@ export const DECKS = [
   },
   {
     id: 'whispers',
+    leaderId: 'illidan',
     name: 'Whispers Below',
     tagline: 'Black dragons, old gods and burning ambition.',
     accent: 'fel',
@@ -36,6 +39,7 @@ export const DECKS = [
   },
   {
     id: 'nightmare',
+    leaderId: 'malfurion',
     name: 'Endless Nightmare',
     tagline: 'Blood gods, mad titans and the chains of the Maw.',
     accent: 'nature',
@@ -45,6 +49,7 @@ export const DECKS = [
   },
   {
     id: 'titans',
+    leaderId: 'medivh',
     name: "Titans' Fall",
     tagline: 'Frozen kings, wild gods and the unmaking of worlds.',
     accent: 'arcane',

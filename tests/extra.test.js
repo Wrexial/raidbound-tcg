@@ -26,6 +26,7 @@ import {
   TERRAIN_LIST,
 } from '../src/data/cards.js';
 import { WORLD_BOSSES } from '../src/data/worldBosses.js';
+import { DECKS } from '../src/data/decks.js';
 import { KEYWORD_IDS, hasKeyword } from '../src/data/keywords.js';
 import {
   CARD_BACKS,
@@ -42,7 +43,10 @@ import {
   recordMatch,
   addXp,
   setLeader,
+  setDeckLeader,
   setAiDifficulty,
+  createDeck,
+  presetToBattleDeck,
   setCardBack,
   setTheme,
   SAVE_VERSION,
@@ -389,6 +393,41 @@ test('world bosses and new terrains are integrated into the catalog', () => {
     assert.equal(terrain.kind, 'terrain');
     assert.ok(terrain.amount > 0);
   }
+});
+
+test('raid leaders are stored and resolved per deck', () => {
+  const start = createStarterProfile();
+  assert.equal(start.decks[0].leaderId, DEFAULT_LEADER_ID);
+  assert.equal(deckToBattleDeck(start.decks[0]).leaderId, DEFAULT_LEADER_ID);
+
+  const firstDeckId = start.decks[0].id;
+  const changed = setDeckLeader(start, firstDeckId, 'jaina');
+  assert.equal(changed.decks.find((d) => d.id === firstDeckId).leaderId, 'jaina');
+  assert.equal(deckToBattleDeck(changed.decks[0]).leaderId, 'jaina');
+
+  let p = createDeck(changed, 'Second Deck');
+  const second = p.decks[p.decks.length - 1];
+  assert.equal(second.leaderId, DEFAULT_LEADER_ID);
+  p = setDeckLeader(p, second.id, 'illidan');
+  assert.equal(p.decks.find((d) => d.id === second.id).leaderId, 'illidan');
+  assert.equal(p.decks.find((d) => d.id === firstDeckId).leaderId, 'jaina');
+  // invalid leader falls back to default rather than corrupting the deck
+  const bad = setDeckLeader(p, second.id, 'not-a-leader');
+  assert.equal(bad.decks.find((d) => d.id === second.id).leaderId, DEFAULT_LEADER_ID);
+
+  for (const deck of DECKS) {
+    assert.ok(deck.leaderId && LEADER_BY_ID[deck.leaderId], deck.id);
+    assert.equal(presetToBattleDeck(deck).leaderId, deck.leaderId);
+  }
+
+  // older decks without a leaderId inherit the profile's legacy leader
+  const migrated = normalizeProfile({
+    ...start,
+    leaderId: 'anduin',
+    decks: [{ id: 'old', name: 'Old Deck', cards: start.decks[0].cards }],
+    activeDeckId: 'old',
+  });
+  assert.equal(migrated.decks[0].leaderId, 'anduin');
 });
 
 // ---------------------------------------------------------------------------

@@ -46,9 +46,9 @@ const STEPS = [
   {
     title: 'Raid Leaders',
     kicker: 'Step 5 of 7 · Commander Powers',
-    body: 'Choose a Raid Leader on the Battle screen (and before any battle). Each leader has a free once-per-game power — for example, Ragnaros blasts the enemy active boss for 10 damage, while Malfurion heals your active boss 15 HP.',
+    body: 'Each deck has its own Raid Leader, picked per deck in the Deck Builder (and per Arena draft deck). Each leader has a free once-per-game power — for example, Ragnaros blasts the enemy active boss for 10 damage, while Malfurion heals your active boss 15 HP.',
     bullets: [
-      'The leader power button sits next to Channel Might in battle.',
+      'Your deck\'s leader power button sits next to Channel Might in battle.',
       'The enemy commander has their own once-per-game power too — watch for it.',
       'Leader powers are free but high-impact: each one can only be used once per game, so pick the right moment.',
     ],
