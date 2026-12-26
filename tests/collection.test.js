@@ -13,6 +13,11 @@ import {
 } from '../src/data/cards.js';
 import { DECKS } from '../src/data/decks.js';
 import {
+  EXPANSIONS,
+  EXPANSION_BOSS_POOLS,
+  expansionForRaid,
+} from '../src/data/expansions.js';
+import {
   DECK_BOSSES,
   DECK_SPELLS,
   MAX_COPIES,
@@ -86,18 +91,18 @@ test('every card has a valid rarity', () => {
   for (const card of [...BOSS_LIST, ...SPELL_LIST]) {
     assert.ok(RARITIES[card.rarity], `${card.id} has invalid rarity`);
   }
-  assert.equal(BOSS_LIST.length, 66);
+  assert.equal(BOSS_LIST.length, 96);
   assert.equal(SPELL_LIST.length, 14);
   assert.deepEqual(
     RARITY_ORDER.map((r) => BOSS_POOLS[r].length),
-    [18, 19, 15, 14],
+    [29, 29, 23, 15],
   );
   assert.deepEqual(
     RARITY_ORDER.map((r) => SPELL_POOLS[r].length),
     [7, 7, 0, 0],
   );
   const total = Object.values(BOSS_POOLS).flat().length + Object.values(SPELL_POOLS).flat().length;
-  assert.equal(total, 80);
+  assert.equal(total, 110);
 });
 
 // ---------------------------------------------------------------------------
@@ -349,39 +354,53 @@ test('every raid instance in WoW history is represented by at least one boss', (
   assert.equal(covered.size, 56);
 });
 
-test('generatePack rolls 5 cards: 4 bosses + 1 spell with valid rarities', () => {
+test('expansion packs contain 3 bosses: 2 from the chosen expansion + 1 Rare+ wildcard', () => {
   const profile = createStarterProfile();
-  for (let seed = 1; seed <= 40; seed += 1) {
-    const pack = generatePack(profile, seededRng(seed));
-    assert.equal(pack.length, PACK_SIZE);
-    const bosses = pack.slice(0, 4);
-    const spell = pack[4];
-    for (const id of bosses) {
-      assert.ok(CARDS[id], `unknown id ${id}`);
-      assert.equal(CARDS[id].kind, 'boss');
+  assert.equal(PACK_SIZE, 3);
+  for (const exp of EXPANSIONS) {
+    for (let seed = 1; seed <= 8; seed += 1) {
+      const pack = generatePack(profile, exp.id, seededRng(seed));
+      assert.equal(pack.length, PACK_SIZE);
+      for (const id of pack) {
+        assert.ok(CARDS[id], `unknown id ${id}`);
+        assert.equal(CARDS[id].kind, 'boss');
+      }
+      // first two cards come from the selected expansion
+      assert.equal(expansionForRaid(CARDS[pack[0]].raid), exp.id);
+      assert.equal(expansionForRaid(CARDS[pack[1]].raid), exp.id);
+      // the wildcard slot is guaranteed Rare or better
+      assert.ok(['rare', 'epic', 'legendary'].includes(CARDS[pack[2]].rarity));
+      // spells never appear in packs
+      assert.equal(pack.some((id) => CARDS[id].kind === 'spell'), false);
     }
-    assert.equal(CARDS[spell].kind, 'spell');
-    // the hit slot is always rare or better
-    assert.ok(['rare', 'epic', 'legendary'].includes(CARDS[bosses[3]].rarity));
-    // with 4 bosses + 1 spell, at least 4 bosses per pack
-    assert.equal(pack.filter((id) => CARDS[id].kind === 'boss').length, 4);
   }
 });
 
 test('generatePack is deterministic with a seeded rng', () => {
   const profile = createStarterProfile();
-  assert.deepEqual(generatePack(profile, seededRng(123)), generatePack(profile, seededRng(123)));
+  assert.deepEqual(
+    generatePack(profile, 'tww', seededRng(123)),
+    generatePack(profile, 'tww', seededRng(123)),
+  );
+  assert.deepEqual(
+    generatePack(profile, 'classic', seededRng(123)),
+    generatePack(profile, 'classic', seededRng(123)),
+  );
 });
 
 test('generatePack prefers cards the player owns fewer than 2 copies of', () => {
-  // Give the player 2 copies of every common boss except Fyrakk.
+  const target = EXPANSION_BOSS_POOLS.classic.common[0];
   const collection = { ...starterCollection() };
-  for (const id of BOSS_POOLS.common) collection[id] = 2;
-  collection.fyrakk = 0;
+  for (const id of EXPANSION_BOSS_POOLS.classic.common) collection[id] = 2;
+  collection[target] = 0;
   const profile = { ...createStarterProfile(), collection };
-  // rng constant 0 → common rarity, first preferred card in the pool
-  const pack = generatePack(profile, () => 0);
-  assert.deepEqual(pack.slice(0, 3), ['fyrakk', 'fyrakk', 'fyrakk']);
+  // rng constant 0 → common for expansion slots, rare for wildcard, first preferred card
+  const pack = generatePack(profile, 'classic', () => 0);
+  assert.equal(pack[0], target);
+  assert.equal(pack[1], target);
+  const expectedWildcard = BOSS_POOLS.rare.find((id) => (collection[id] || 0) < MAX_COPIES);
+  assert.equal(pack[2], expectedWildcard);
+  assert.equal(CARDS[pack[2]].rarity, 'rare');
 });
 
 test('legendary pity forces a legendary on the 20th pack', () => {
@@ -390,8 +409,8 @@ test('legendary pity forces a legendary on the 20th pack', () => {
     ...base,
     stats: { ...base.stats, packsSinceLegendary: LEGENDARY_PITY - 1 },
   };
-  const pack = generatePack(lucky, () => 0);
-  assert.equal(CARDS[pack[3]].rarity, 'legendary');
+  const pack = generatePack(lucky, 'classic', () => 0);
+  assert.equal(CARDS[pack[2]].rarity, 'legendary');
   assert.equal(pack.filter((id) => CARDS[id].rarity === 'legendary').length >= 1, true);
 
   // 18 packs since a legendary does not force one
@@ -399,42 +418,51 @@ test('legendary pity forces a legendary on the 20th pack', () => {
     ...base,
     stats: { ...base.stats, packsSinceLegendary: LEGENDARY_PITY - 2 },
   };
-  const pack2 = generatePack(notYet, () => 0);
-  assert.equal(CARDS[pack2[3]].rarity, 'rare');
+  const pack2 = generatePack(notYet, 'classic', () => 0);
+  assert.equal(CARDS[pack2[2]].rarity, 'rare');
 });
 
-test('openPack deducts coins, adds cards to the collection and flags new cards', () => {
+test('generatePack rejects an unknown expansion', () => {
+  assert.throws(
+    () => generatePack(createStarterProfile(), 'nope', seededRng(1)),
+    /unknown expansion/i,
+  );
+  assert.throws(
+    () => openPack(createStarterProfile(), 'nope', seededRng(1)),
+    /unknown expansion/i,
+  );
+});
+
+test('openPack deducts coins, adds boss cards to the collection and flags new cards', () => {
   const profile = createStarterProfile();
   const before = JSON.parse(JSON.stringify(profile));
-  const result = openPack(profile, seededRng(42));
+  const result = openPack(profile, 'tww', seededRng(42));
 
   // original profile is untouched (immutable update)
   assert.deepEqual(profile, before);
 
   assert.equal(result.profile.coins, profile.coins - PACK_COST);
-  assert.equal(result.cards.length, 5);
+  assert.equal(result.cards.length, PACK_SIZE);
   assert.equal(result.profile.stats.packsOpened, 1);
-
-  const running = { ...profile.collection };
+  assert.equal(expansionForRaid(CARDS[result.cards[0].id].raid), 'tww');
+  assert.equal(expansionForRaid(CARDS[result.cards[1].id].raid), 'tww');
   for (const card of result.cards) {
-    const beforeCount = running[card.id] || 0;
+    assert.equal(CARDS[card.id].kind, 'boss');
+    const beforeCount = profile.collection[card.id] || 0;
     assert.equal(card.isNew, beforeCount === 0);
     assert.equal(card.copiesBefore, beforeCount);
     assert.equal(card.copiesAfter, beforeCount + 1);
-    running[card.id] = beforeCount + 1;
   }
-  assert.deepEqual(result.profile.collection, running);
-
-  // total copies increased by exactly 5
+  // total copies increased by exactly PACK_SIZE
   const total = (c) => Object.values(c).reduce((a, b) => a + b, 0);
-  assert.equal(total(result.profile.collection), total(profile.collection) + 5);
+  assert.equal(total(result.profile.collection), total(profile.collection) + PACK_SIZE);
 });
 
 test('openPack pity counter increments without a legendary and resets on one', () => {
   const base = createStarterProfile();
 
   // rng constant 0 gives only common/rare results → no legendary, counter increments
-  const noLeg = openPack(base, () => 0);
+  const noLeg = openPack(base, 'classic', () => 0);
   const hasLegendary = noLeg.cards.some((c) => CARDS[c.id].rarity === 'legendary');
   assert.equal(hasLegendary, false);
   assert.equal(noLeg.profile.stats.packsSinceLegendary, 1);
@@ -444,16 +472,16 @@ test('openPack pity counter increments without a legendary and resets on one', (
     ...base,
     stats: { ...base.stats, packsSinceLegendary: LEGENDARY_PITY - 1 },
   };
-  const opened = openPack(forced, () => 0);
+  const opened = openPack(forced, 'classic', () => 0);
   assert.ok(opened.cards.some((c) => CARDS[c.id].rarity === 'legendary'));
   assert.equal(opened.profile.stats.packsSinceLegendary, 0);
 });
 
 test('openPack throws when the player cannot afford a pack', () => {
   const broke = { ...createStarterProfile(), coins: PACK_COST - 1 };
-  assert.throws(() => openPack(broke), /need 100 coins/i);
+  assert.throws(() => openPack(broke, 'classic'), /need 60 coins/i);
   const ok = { ...createStarterProfile(), coins: PACK_COST };
-  const result = openPack(ok, seededRng(1));
+  const result = openPack(ok, 'classic', seededRng(1));
   assert.equal(result.profile.coins, 0);
 });
 
@@ -461,10 +489,12 @@ test('openPack throws when the player cannot afford a pack', () => {
 // Rewards
 // ---------------------------------------------------------------------------
 
-test('battle rewards are two packs for a win and one pack for a loss', () => {
-  assert.equal(WIN_REWARD, PACK_COST * 2);
-  assert.equal(LOSS_REWARD, PACK_COST);
-  assert.equal(STARTING_COINS, PACK_COST * 10);
+test('economy constants: pack cost, starting coins and battle rewards', () => {
+  assert.equal(PACK_COST, 60);
+  assert.equal(PACK_SIZE, 3);
+  assert.equal(WIN_REWARD, 200);
+  assert.equal(LOSS_REWARD, 100);
+  assert.equal(STARTING_COINS, 1000);
 });
 
 test('recordGameResult awards coins and tracks wins/losses', () => {
@@ -570,7 +600,7 @@ test('craftCard spends dust and enforces copy and dust limits', () => {
 test('daily free pack can be claimed once per day and adds cards', () => {
   const day = '2026-03-10';
   const base = createStarterProfile();
-  const res = claimDailyPack(base, seededRng(7), day);
+  const res = claimDailyPack(base, 'sl', seededRng(7), day);
   const total = (collection) => Object.values(collection).reduce((a, b) => a + b, 0);
 
   assert.equal(res.cards.length, PACK_SIZE);
@@ -580,18 +610,21 @@ test('daily free pack can be claimed once per day and adds cards', () => {
   assert.equal(res.profile.daily.progress.packs, 1);
   assert.equal(res.profile.daily.questDate, day);
   assert.equal(total(res.profile.collection), total(base.collection) + PACK_SIZE);
-  assert.ok(res.cards.length > 0);
+  assert.equal(expansionForRaid(CARDS[res.cards[0].id].raid), 'sl');
+  assert.equal(expansionForRaid(CARDS[res.cards[1].id].raid), 'sl');
 
   assert.throws(
-    () => claimDailyPack(res.profile, seededRng(8), day),
+    () => claimDailyPack(res.profile, 'sl', seededRng(8), day),
     /already claimed/i,
   );
 
-  // available again the next day
-  const next = claimDailyPack(res.profile, seededRng(8), '2026-03-11');
+  // available again the next day, from the selected expansion
+  const next = claimDailyPack(res.profile, 'df', seededRng(8), '2026-03-11');
   assert.equal(next.profile.daily.lastPackDate, '2026-03-11');
   assert.equal(next.profile.stats.packsOpened, 2);
   assert.equal(next.profile.daily.progress.packs, 1); // new day, new quest progress
+  assert.equal(expansionForRaid(CARDS[next.cards[0].id].raid), 'df');
+  assert.equal(expansionForRaid(CARDS[next.cards[1].id].raid), 'df');
 });
 
 test('daily quests track battles, spells, bosses and packs', () => {
@@ -610,8 +643,8 @@ test('daily quests track battles, spells, bosses and packs', () => {
   p = recordQuestProgress(p, 'spells', 1, day);
   p = recordQuestProgress(p, 'bosses', 5, day);
   p = recordGameResult(p, PLAYER, day).profile; // win adds coins + win quest progress
-  p = openPack(p, seededRng(3), day).profile;
-  p = openPack(p, seededRng(4), day).profile;
+  p = openPack(p, 'classic', seededRng(3), day).profile;
+  p = openPack(p, 'classic', seededRng(4), day).profile;
 
   const state = getDailyState(p, day);
   const byId = Object.fromEntries(state.quests.map((q) => [q.id, q]));
@@ -638,7 +671,7 @@ test('quests reset on a new day while the free pack claim date persists', () => 
   const day2 = '2026-03-11';
   let p = recordQuestProgress(createStarterProfile(), 'spells', 3, day1);
   p = claimQuestReward(p, 'spells', day1);
-  p = claimDailyPack(p, seededRng(9), day1).profile;
+  p = claimDailyPack(p, 'legion', seededRng(9), day1).profile;
   assert.ok(p.daily.claimed.includes('spells'));
   assert.equal(p.daily.lastPackDate, day1);
 
@@ -647,7 +680,7 @@ test('quests reset on a new day while the free pack claim date persists', () => 
   assert.ok(nextDay.quests.every((q) => q.progress === 0 && !q.claimed));
 
   // opening a pack on the new day resets the daily quest block but keeps lastPackDate
-  const opened = openPack(p, seededRng(5), day2).profile;
+  const opened = openPack(p, 'legion', seededRng(5), day2).profile;
   assert.equal(opened.daily.questDate, day2);
   assert.equal(opened.daily.progress.spells, 0);
   assert.equal(opened.daily.progress.packs, 1);

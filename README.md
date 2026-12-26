@@ -32,9 +32,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 
 - **Simple, readable rules** — draw, channel Might, play bosses, cast one spell, retreat,
   then attack. Attacking ends your turn.
-- **66 raid bosses** across **6 elemental types** (Fire, Frost, Nature, Shadow, Arcane, Fel) —
-  every raid in World of Warcraft history (all 56 instances from Classic through The War
-  Within) is represented.
+- **96 raid bosses** across **6 elemental types** (Fire, Frost, Nature, Shadow, Arcane, Fel —
+  16 per type) — every raid in World of Warcraft history (all 56 instances from Classic
+  through The War Within) is represented, with at least 8 bosses in every expansion.
   with a clean rock-paper-scissors-style type wheel: strong attacks deal **double damage** —
   each with a character portrait on its card and board unit, and spell cards use classic
   WoW ability/item icons (SVG emblems remain as a fallback if an image is missing).
@@ -47,9 +47,13 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **14 spells** — Healing Potion, Arcane Intellect, Shadow Bolt, Bloodlust, Shadowstep,
   Prayer of Healing, Frost Nova, Innervate, Rallying Cry, Disarm, Cleave, Drain Life,
   Sprint, Resurrection.
-- **Collection tab with crafting & dusting** — browse all 80 cards with type filters and
+- **11 expansion packs** — choose any expansion (Classic, TBC, Wrath, Cataclysm, MoP, WoD,
+  Legion, BFA, Shadowlands, Dragonflight or The War Within). Each 60-coin pack contains 3
+  boss cards: 2 from your chosen expansion + 1 wildcard boss (Rare or better) from any
+  expansion. **Spells are crafted only** and no longer appear in packs.
+- **Collection tab with crafting & dusting** — browse all 110 cards with type filters and
   search; extra copies beyond 2 can be dusted for **Arcane Dust** and spent to craft the
-  cards you're missing.
+  cards (and spells) you're missing.
 - **Arena Draft mode** — pay 100 coins to draft 6 bosses and 5 spells from scratch (pick 1 of
   3 each round), then fight preset raid decks until 3 wins or 2 losses for up to 400 coins.
 - **Deck share codes** — share any complete deck as a text code (`RB1:…`) and import decks
@@ -61,8 +65,8 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Sound effects with a mute toggle** — synthesized Web Audio SFX for packs, battles,
   crafting and rewards (no audio files needed), with a sound button in the nav and battle
   topbar.
-- **79 unit tests** covering the battle engine, AI, packs, crafting, daily quests, Arena
-  drafting, deck codes, deck validation and save data.
+- **84 unit tests** covering the battle engine, AI, expansion packs, crafting, daily quests,
+  Arena drafting, deck codes, deck validation and save data.
 - **AI opponent** that channels Might, builds a bench, uses spells, retreats wounded bosses,
   promotes wisely, and goes for lethal.
 - **Full battle UI** — a centered battlefield with each bench lined up *behind* its active
@@ -126,31 +130,33 @@ loses.
 - Decks have exactly **6 bosses + 5 spells** (11 cards) with at most **2 copies** of any
   card you own. If your deck runs out you simply stop drawing — no penalty.
 - Retreating is the only thing that consumes Might.
-- Battles earn coins: **+200 for a win (two packs' worth) and +100 for a loss**. A booster
-  pack costs **100 coins**.
+- Battles earn coins: **+200 for a win and +100 for a loss**. An expansion pack costs
+  **60 coins** and contains 3 boss cards. Spells don't drop from packs — craft them with
+  Arcane Dust.
 
 ---
 
 ## Cards
 
-### Bosses (66 — 11 per type)
+### Bosses (96 — 16 per type)
 
 | Type | Bosses |
 | --- | --- |
-| **Fire** | Ragnaros, Deathwing, Fyrakk, Nefarian, Onyxia, Baron Geddon, Alysrazor, Sartharion, Blackhand, Halion, Magmaw |
-| **Frost** | The Lich King, Kel'Thuzad, Sindragosa, Helya, Sapphiron, Hodir, Anub'arak, Lady Vashj, Toravon the Ice Watcher, Jaina Proudmoore, Queen Azshara |
-| **Nature** | G'huun, Raszageth, Queen Ansurek, Cenarius, Hakkar, Al'Akir, Freya, Gruul the Dragonkiller, Zul'jin, Lei Shen, Grand Empress Shek'zeer |
-| **Shadow** | C'Thun, Yogg-Saron, N'Zoth, Garrosh Hellscream, Sire Denathrius, Sylvanas Windrunner, Xavius, Cho'gall, Sha of Fear, Uu'nat, Dimensius the All-Devouring |
-| **Arcane** | Argus the Unmaker, Algalon the Observer, The Jailer, Malygos, Kael'thas Sunstrider, Kalecgos, Prince Malchezaar, Ossirian the Unscarred, Elegon, Imperator Mar'gok, Chrome King Gallywix |
-| **Fel** | Illidan Stormrage, Kil'jaeden, Archimonde, Gul'dan, Mannoroth, Magtheridon, Tichondrius, Argaloth, Fallen Avatar, Kazzara, Lord Jaraxxus |
+| **Fire** | Ragnaros, Deathwing, Fyrakk, Nefarian, Onyxia, Baron Geddon, Alysrazor, Sartharion, Blackhand, Halion, Magmaw, Baleroc, Flamebender Ka'graz, Painsmith Raznal, Tindral Sageswift, Sprocketmonger Lockenstock |
+| **Frost** | The Lich King, Kel'Thuzad, Sindragosa, Helya, Sapphiron, Hodir, Anub'arak, Lady Vashj, Toravon the Ice Watcher, Jaina Proudmoore, Queen Azshara, Hagara, Mistress Sassz'ine, Remnant of Ner'zhul, Broodkeeper Diurna, Rasha'nan |
+| **Nature** | G'huun, Raszageth, Queen Ansurek, Cenarius, Hakkar, Al'Akir, Freya, Gruul the Dragonkiller, Zul'jin, Lei Shen, Grand Empress Shek'zeer, Garalon, Eonar, Ra-den, Kurog Grimtotem, Broodtwister Ovi'nax |
+| **Shadow** | C'Thun, Yogg-Saron, N'Zoth, Garrosh Hellscream, Sire Denathrius, Sylvanas Windrunner, Xavius, Cho'gall, Sha of Fear, Uu'nat, Dimensius the All-Devouring, Thaddius, Sha of Pride, King Rastakhan, Anduin Wrynn, Scalecommander Sarkareth |
+| **Arcane** | Argus the Unmaker, Algalon the Observer, The Jailer, Malygos, Kael'thas Sunstrider, Kalecgos, Prince Malchezaar, Ossirian the Unscarred, Elegon, Imperator Mar'gok, Chrome King Gallywix, Tsulong, High Tinker Mekkatorque, Artificer Xy'mox, Nymue, Plexus Sentinel |
+| **Fel** | Illidan Stormrage, Kil'jaeden, Archimonde, Gul'dan, Mannoroth, Magtheridon, Tichondrius, Argaloth, Fallen Avatar, Kazzara, Lord Jaraxxus, Xhul'horac, Tyrant Velhari, Zakuun, Soulrender Dormazain, Soulbinder Naazindhri |
 
 Each boss has two attacks with a Might cost (1–3) and base damage (20–85).
 
 ### Raid coverage (all 56 raids)
 
 Every instanced raid in WoW history — from Classic through The War Within — has at least one
-boss card in Raidbound. The raid name is printed on each boss card, and more bosses from the
-same raid can be added over time.
+boss card in Raidbound. The roster is spread across **11 expansions** so every expansion has
+at least 8 bosses: Classic 10, TBC 10, Wrath 12, Cataclysm 8, MoP 8, WoD 8, Legion 8, BFA 8,
+Shadowlands 8, Dragonflight 8, The War Within 8.
 
 | Raid | Boss(es) in Raidbound |
 | --- | --- |
@@ -161,7 +167,7 @@ same raid can be added over time.
 | Zul'Gurub | Hakkar |
 | Ruins of Ahn'Qiraj | Ossirian the Unscarred |
 | Temple of Ahn'Qiraj | C'Thun |
-| Naxxramas | Kel'Thuzad, Sapphiron |
+| Naxxramas | Kel'Thuzad, Sapphiron, Thaddius |
 | **The Burning Crusade** | |
 | Karazhan | Prince Malchezaar |
 | Gruul's Lair | Gruul the Dragonkiller |
@@ -184,43 +190,43 @@ same raid can be added over time.
 | Blackwing Descent | Magmaw |
 | Bastion of Twilight | Cho'gall |
 | Throne of the Four Winds | Al'Akir |
-| Firelands | Alysrazor |
-| Dragon Soul | Deathwing |
+| Firelands | Alysrazor, Baleroc |
+| Dragon Soul | Deathwing, Hagara |
 | Baradin Hold | Argaloth |
 | **Mists of Pandaria** | |
 | Mogu'shan Vaults | Elegon |
-| Heart of Fear | Grand Empress Shek'zeer |
-| Terrace of Endless Spring | Sha of Fear |
+| Heart of Fear | Grand Empress Shek'zeer, Garalon |
+| Terrace of Endless Spring | Sha of Fear, Tsulong |
 | Throne of Thunder | Lei Shen |
-| Siege of Orgrimmar | Garrosh Hellscream |
+| Siege of Orgrimmar | Garrosh Hellscream, Sha of Pride |
 | **Warlords of Draenor** | |
 | Highmaul | Imperator Mar'gok |
-| Blackrock Foundry | Blackhand |
-| Hellfire Citadel | Archimonde, Mannoroth |
+| Blackrock Foundry | Blackhand, Flamebender Ka'graz |
+| Hellfire Citadel | Archimonde, Mannoroth, Xhul'horac, Tyrant Velhari, Zakuun |
 | **Legion** | |
 | Emerald Nightmare | Cenarius, Xavius |
 | Trial of Valor | Helya |
 | The Nighthold | Gul'dan |
-| Tomb of Sargeras | Fallen Avatar |
-| Antorus | Argus the Unmaker |
+| Tomb of Sargeras | Fallen Avatar, Mistress Sassz'ine |
+| Antorus | Argus the Unmaker, Eonar |
 | **Battle for Azeroth** | |
 | Uldir | G'huun |
-| Battle of Dazar'alor | Jaina Proudmoore |
+| Battle of Dazar'alor | Jaina Proudmoore, King Rastakhan, High Tinker Mekkatorque |
 | Crucible of Storms | Uu'nat |
 | The Eternal Palace | Queen Azshara |
-| Ny'alotha | N'Zoth |
+| Ny'alotha | N'Zoth, Ra-den |
 | **Shadowlands** | |
-| Castle Nathria | Sire Denathrius |
-| Sanctum of Domination | Sylvanas Windrunner |
-| Sepulcher of the First Ones | The Jailer |
+| Castle Nathria | Sire Denathrius, Artificer Xy'mox |
+| Sanctum of Domination | Sylvanas Windrunner, Soulrender Dormazain, Painsmith Raznal, Remnant of Ner'zhul |
+| Sepulcher of the First Ones | The Jailer, Anduin Wrynn |
 | **Dragonflight** | |
-| Vault of the Incarnates | Raszageth |
-| Aberrus | Kazzara |
-| Amirdrassil | Fyrakk |
+| Vault of the Incarnates | Raszageth, Broodkeeper Diurna, Kurog Grimtotem |
+| Aberrus | Kazzara, Scalecommander Sarkareth |
+| Amirdrassil | Fyrakk, Tindral Sageswift, Nymue |
 | **The War Within** | |
-| Nerub-ar Palace | Queen Ansurek |
-| Liberation of Undermine | Chrome King Gallywix |
-| Manaforge Omega | Dimensius the All-Devouring |
+| Nerub-ar Palace | Queen Ansurek, Rasha'nan, Broodtwister Ovi'nax |
+| Liberation of Undermine | Chrome King Gallywix, Sprocketmonger Lockenstock |
+| Manaforge Omega | Dimensius the All-Devouring, Soulbinder Naazindhri, Plexus Sentinel |
 
 Trial of the Crusader also includes Lord Jaraxxus as an extra boss from an already-covered
 raid.
@@ -265,14 +271,15 @@ every type, so AI matchups stay varied.
 
 | Action | Coins |
 | --- | --- |
-| Win a battle | **+200** (two packs) |
-| Lose a battle | **+100** (one pack) |
-| Open a booster pack | **−100** |
+| Win a battle | **+200** |
+| Lose a battle | **+100** |
+| Open an expansion pack (3 bosses) | **−60** |
 
-You start with **1000 coins** (enough for 10 packs), a **Starter Deck**, 12 starter bosses
-(two of each type, one copy each) and **2 copies of the 5 original spells**. The other 9
-spells (Prayer of Healing, Frost Nova, Innervate, Rallying Cry, Disarm, Cleave, Drain Life,
-Sprint, Resurrection) are found in booster packs.
+You start with **1000 coins** (enough for 16 packs), a **Starter Deck**, 12 starter bosses
+(two of each type, one copy each) and **2 copies of the 5 original spells**. Spells no
+longer drop from packs: the other 9 spells (Prayer of Healing, Frost Nova, Innervate,
+Rallying Cry, Disarm, Cleave, Drain Life, Sprint, Resurrection) must be crafted with Arcane
+Dust in the Collection tab.
 
 ### Crafting & dusting
 
@@ -288,14 +295,17 @@ own show a Craft button; cards with extra copies show a Dust button.
 | Legendary | 150 | 600 |
 
 The Collection tab includes a **Dust all extras** shortcut, per-card dust/craft buttons,
-and a searchable, type-filterable grid of all 66 bosses and 14 spells with a card preview.
+and a searchable, type-filterable grid of all 96 bosses and 14 spells with a card preview.
+Spells are crafted only (apart from the starter spells), so dusting duplicate bosses is the
+main way to build your spell collection.
 
 ### Daily rewards & quests
 
 The Packs tab has a daily panel that resets at local midnight:
 
-- **Free Booster Pack** — claim once per local day; same odds and Legendary pity timer as
-  bought packs, and it counts toward the "Open 2 packs" quest.
+- **Free Booster Pack** — claim once per local day; it opens your currently selected
+  expansion pack with the same odds and Legendary pity timer as bought packs, and counts
+  toward the "Open 2 packs" quest.
 - **Daily quests** (progress tracked automatically, claim rewards on the Packs tab):
 
 | Quest | Reward |
@@ -311,49 +321,46 @@ automatically; version-1 saves reset to the starter profile. To reset progress, 
 site's local storage or run `localStorage.removeItem('raidbound-save-v1')` in the browser
 console.
 
-### Booster packs
+### Expansion packs (11 expansions)
 
-Every pack contains **5 cards: 4 bosses + 1 spell**.
+Every pack costs **60 coins** and contains **3 boss cards**:
+
+- **2 bosses from your selected expansion** (slots 1–2)
+- **1 wildcard boss from any expansion** (slot 3), always **Rare or better**
+- **No spells** — spells are crafted only in the Collection tab
 
 | Pack slot | Common | Rare | Epic | Legendary |
 | --- | --- | --- | --- | --- |
-| Boss slots 1–3 | 70% | 24% | 5% | 1% |
-| Boss slot 4 (Rare+) | — | 72% | 23% | 5% |
-| Spell slot | 65% | 35% | — | — |
+| Expansion slots 1–2 | 70% | 24% | 5% | 1% |
+| Wildcard slot 3 (Rare+) | — | 72% | 23% | 5% |
 
-- Every pack is guaranteed at least one **Rare or better**.
-- A **Legendary** is guaranteed within **20 packs** (pity timer resets whenever you open one;
-  the Packs screen shows how many packs remain until the guarantee).
+Choose the expansion pack on the Packs tab (Classic 10 bosses, TBC 10, Wrath 12, Cataclysm 8,
+MoP 8, WoD 8, Legion 8, BFA 8, Shadowlands 8, Dragonflight 8, The War Within 8). The daily
+free pack uses the same selected expansion, and the selection is remembered.
+
+- Every pack is guaranteed at least one **Rare or better** (the wildcard slot).
+- A **Legendary** is guaranteed within **20 packs** (shared pity timer across all pack types;
+  it resets whenever you open one, and the Packs screen shows how many packs remain).
 - Packs prefer cards you own fewer than 2 copies of, so duplicates are less likely until
   your collection fills out.
 - Duplicates are still useful: you can put up to 2 copies of a card in a deck. Extra copies
-  beyond 2 can be dusted for Arcane Dust in the Collection tab (see below).
+  beyond 2 can be dusted for Arcane Dust in the Collection tab.
 - New cards get a **“New!”** badge and the reveal shows the rarity plus your copy count.
 - Packs are added to your collection automatically when opened; the reveal is just the
   celebration.
 
-### Rarity breakdown (80 cards)
+### Rarity breakdown (110 cards)
 
-- **Legendary (14):** Deathwing, The Lich King, C'Thun, Argus the Unmaker, Illidan Stormrage,
-  Al'Akir, Sylvanas Windrunner, Blackhand, Jaina Proudmoore, Queen Azshara, Lei Shen,
-  Dimensius the All-Devouring, Chrome King Gallywix, Lord Jaraxxus
-- **Epic (15):** Ragnaros, Kel'Thuzad, G'huun, N'Zoth, The Jailer, Kil'jaeden, Baron Geddon,
-  Xavius, Kalecgos, Sartharion, Lady Vashj, Grand Empress Shek'zeer, Cho'gall,
-  Imperator Mar'gok, Fallen Avatar
-- **Rare (26):** Nefarian, Helya, Raszageth, Queen Ansurek, Yogg-Saron, Garrosh Hellscream,
-  Malygos, Kael'thas Sunstrider, Archimonde, Gul'dan, Alysrazor, Anub'arak,
-  Prince Malchezaar, Magtheridon, Halion, Gruul the Dragonkiller, Sha of Fear, Elegon,
-  Argaloth, Shadow Bolt, Shadowstep, Innervate, Frost Nova, Rallying Cry, Drain Life, Sprint
-- **Common (25):** Onyxia, Fyrakk, Sapphiron, Sindragosa, Cenarius, Hakkar, Sire Denathrius,
-  Algalon the Observer, Mannoroth, Hodir, Freya, Tichondrius, Magmaw, Toravon the Ice Watcher,
-  Zul'jin, Uu'nat, Ossirian the Unscarred, Kazzara, Healing Potion, Arcane Intellect,
-  Bloodlust, Prayer of Healing, Disarm, Cleave, Resurrection
+- **Legendary (15):** Deathwing, The Lich King, C'Thun, Argus the Unmaker, Illidan Stormrage, Al'Akir, Sylvanas Windrunner, Blackhand, Jaina Proudmoore, Queen Azshara, Lei Shen, Dimensius the All-Devouring, Chrome King Gallywix, Lord Jaraxxus, Scalecommander Sarkareth
+- **Epic (23):** Ragnaros, Kel'Thuzad, G'huun, N'Zoth, The Jailer, Kil'jaeden, Baron Geddon, Xavius, Kalecgos, Sartharion, Lady Vashj, Grand Empress Shek'zeer, Cho'gall, Imperator Mar'gok, Fallen Avatar, Sha of Pride, Zakuun, Eonar, Anduin Wrynn, Kurog Grimtotem, Nymue, Plexus Sentinel, Broodtwister Ovi'nax
+- **Rare (36):** Nefarian, Helya, Raszageth, Queen Ansurek, Yogg-Saron, Garrosh Hellscream, Malygos, Kael'thas Sunstrider, Archimonde, Gul'dan, Alysrazor, Anub'arak, Prince Malchezaar, Magtheridon, Halion, Gruul the Dragonkiller, Sha of Fear, Elegon, Argaloth, Thaddius, Baleroc, Xhul'horac, Tyrant Velhari, Mistress Sassz'ine, King Rastakhan, Remnant of Ner'zhul, Artificer Xy'mox, Broodkeeper Diurna, Soulbinder Naazindhri, Shadow Bolt, Shadowstep, Innervate, Frost Nova, Rallying Cry, Drain Life, Sprint
+- **Common (36):** Fyrakk, Onyxia, Sindragosa, Sapphiron, Cenarius, Hakkar, Sire Denathrius, Algalon the Observer, Mannoroth, Hodir, Freya, Tichondrius, Magmaw, Toravon the Ice Watcher, Zul'jin, Uu'nat, Ossirian the Unscarred, Kazzara, Hagara, Garalon, Tsulong, Flamebender Ka'graz, High Tinker Mekkatorque, Ra-den, Soulrender Dormazain, Painsmith Raznal, Tindral Sageswift, Sprocketmonger Lockenstock, Rasha'nan, Healing Potion, Arcane Intellect, Bloodlust, Prayer of Healing, Disarm, Cleave, Resurrection
 
 ### Arena Draft
 
 The **Arena** tab is a self-contained draft mode that doesn't use your collection:
 
-- Entry costs **100 coins** (one pack).
+- Entry costs **100 coins**.
 - Draft **6 bosses** (picks 1–6) and **5 spells** (picks 7–11). Each round offers 3 distinct
   cards to choose from, and you can never be offered a third copy of a card already picked.
 - Fight a random preset raid deck each round until you reach **3 wins** or **2 losses**.
@@ -377,8 +384,8 @@ In the **Decks** tab you can:
 
 - Create up to 12 decks (`+ New Deck`), rename them inline, delete them, and mark one as
   your **Active Deck** (used by default on the Battle tab).
-- Browse all 66 bosses (filterable by type) and all 14 spells — unowned cards are shown
-  greyed out so you can see what to chase in packs.
+- Browse all 96 bosses (filterable by type) and all 14 spells — unowned cards are shown
+  greyed out so you can see what to seek in packs or craft in the Collection tab.
 - See owned count, how many copies are in the deck, and each boss's attack summary
   (Might cost + damage) right on the tile; hover a card for a full card preview.
 - Add/remove copies with **− / +**; the builder tracks `Bosses x/6` and `Spells x/5` live
@@ -406,7 +413,7 @@ battles.
 ├─ netlify.toml               # Netlify build + SPA redirect config
 ├─ public/
 │  ├─ favicon.svg
-│  ├─ portraits/              # 66 boss portrait images (<boss-id>.jpg)
+│  ├─ portraits/              # 96 boss portrait images (<boss-id>.jpg)
 │  └─ spells/                 # 14 spell icon images (<spell-id>.png)
 ├─ docs/                      # README screenshots
 ├─ src/
@@ -415,8 +422,9 @@ battles.
 │  ├─ audio.js                # Tiny Web Audio synth for sound effects + mute setting
 │  ├─ styles.css              # Full visual design (fantasy TCG theme, responsive)
 │  ├─ data/
-│  │  ├─ cards.js             # Type chart, 66 bosses, 14 spells, lookup helpers
-│  │  └─ decks.js             # 5 preset decks
+│  │  ├─ cards.js             # Type chart, 96 bosses, 14 spells, lookup helpers
+│  │  ├─ decks.js             # 5 preset decks
+│  │  └─ expansions.js        # 11 expansions, raid map, expansion pack pools
 │  ├─ game/
 │  │  ├─ engine.js            # Pure game state machine (no React, no DOM)
 │  │  ├─ ai.js                # Heuristic AI (returns the next action for either side)
@@ -441,7 +449,8 @@ battles.
 ├─ tests/
 │  ├─ engine.test.js          # Battle rules, spells, KO/promotion, AI games
 │  ├─ collection.test.js      # Packs, pity, rarity odds, decks, crafting, dailies, save
-│  └─ arena.test.js           # Arena drafting/payouts, AI speed, deck share codes
+│  ├─ arena.test.js           # Arena drafting/payouts, AI speed, deck share codes
+│  └─ expansions.test.js      # Expansion mapping, pack pools and roster balance
 ```
 
 ### Engine design
@@ -485,9 +494,9 @@ battles.
 npm test
 ```
 
-The suite (79 tests) covers:
+The suite (84 tests) covers:
 
-- card/deck data integrity (66 bosses, 14 spells, rarities, 5 AI raid decks)
+- card/deck data integrity (96 bosses, 14 spells, rarities, 5 AI raid decks)
 - every WoW raid instance (all 56, Classic through The War Within) has at least one boss card
 - opening hands always contain a boss (mulligan), setup and first-turn draw
 - Might attachment limits, bench limits, retreat cost, one-spell-per-turn
@@ -499,15 +508,18 @@ The suite (79 tests) covers:
 - full games played to completion for every AI deck pairing and a player-built starter deck
 - starter profile, starter collection and deck validation (counts, ownership, copy limit)
 - `canAddCard` limit explanations and all deck CRUD helpers (create/rename/delete/active)
-- pack generation: 4 bosses + 1 spell, guaranteed Rare+ slot, deterministic seeds,
-  duplicate-softening and the 20-pack Legendary pity timer
+- expansion packs: 3 bosses (2 from the selected expansion + 1 Rare+ wildcard), no spells,
+  deterministic seeds, duplicate-softening, unknown-expansion rejection and the 20-pack
+  Legendary pity timer
 - `openPack` coin deduction, collection updates, “new card” flags and pity counter resets
-- battle rewards (+200 win / +100 loss, i.e. two packs and one pack) and save-data
-  repair/normalization
+- battle reward constants (+200 win / +100 loss) and save-data repair/normalization
+- expansion data: 11 expansions covering all 56 raids, every expansion has at least 8 bosses
+  and all four rarities, correct expansion pools, 16 bosses per type and even HP totals
 - crafting & dusting: 2-copy limit, dust values by rarity, dust one card, dust all extras,
   craft costs, insufficient dust and max-copy errors
-- daily free pack (once per day, next-day reset, coin-free, pity/collection updates) and
-  daily quest progress/claims/reset across wins, spells, bosses and packs
+- daily free pack from the selected expansion (once per day, next-day reset, coin-free,
+  pity/collection updates) and daily quest progress/claims/reset across wins, spells,
+  bosses and packs
 - save migration from version-2 saves to the current dust/daily schema
 - Arena Draft: 6 boss + 5 spell rounds, 3 distinct options, no third copies, entry fee,
   battle deck shape, 3-win/2-loss run end and payout table
@@ -564,10 +576,13 @@ instructions (Netlify offers free `*.netlify.app` HTTPS out of the box).
 
 ## Ideas for future updates
 
-- Crafting / dusting: convert extra copies beyond 2 into coins or a specific card
-- Daily reward packs or a free pack timer
-- More bosses, spells and signature mechanics (Burn, Freeze, Shields, summoning)
-- Evolution-style phases for bosses
-- Sound effects, music and victory animations
-- Pack-opening rarity animations and a collection browser screen
-- Online multiplayer (e.g. Netlify Functions + WebSockets or Firebase)
+- Boss keywords / signature mechanics (Taunt, Spell Shield, Battlecry, Enrage, summoning)
+- Raid leaders / hero powers for extra deck identity
+- More bosses and raids (e.g. Midnight expansion raids)
+- Daily challenge mode with special rules or seeded modifiers
+- Puzzle challenges ("win this turn" boards)
+- Background music, attack animations and holographic legendary cards
+- Interactive first-time tutorial / onboarding
+- PWA/offline support
+- Local pass-and-play or online multiplayer (Netlify Functions + WebSockets/Firebase)
+- GitHub repository link for automatic Netlify deploys on push

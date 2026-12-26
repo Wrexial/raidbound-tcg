@@ -3953,6 +3953,94 @@ button {
   margin-top: 12px;
 }
 
+/* --------------------------------------------------------------------------
+   Expansion pack picker
+   -------------------------------------------------------------------------- */
+
+.expansion-picker {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(30, 23, 54, 0.8), rgba(14, 10, 26, 0.85));
+}
+
+.expansion-picker__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.expansion-picker__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.expansion-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.expansion-tab {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.expansion-tab:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.expansion-tab.is-active {
+  color: var(--gold-bright);
+  border-color: var(--line-strong);
+  background: rgba(233, 200, 119, 0.14);
+  box-shadow: 0 0 16px rgba(233, 200, 119, 0.12);
+}
+
+.expansion-tab__count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.expansion-tab.is-active .expansion-tab__count {
+  color: var(--gold-bright);
+}
+
+.expansion-picker__note {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.expansion-picker__note b {
+  color: var(--text);
+}
+
 @media (max-width: 1140px) {
   .game-body {
     grid-template-columns: minmax(0, 1fr);
@@ -4784,5 +4872,26 @@ button {
 
   .arena-result-title {
     font-size: 22px;
+  }
+}
+
+@media (max-width: 620px) {
+  .expansion-picker {
+    padding: 12px;
+  }
+
+  .expansion-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+
+  .expansion-tab {
+    flex: 0 0 auto;
+  }
+
+  .expansion-picker__note {
+    font-size: 11px;
   }
 }

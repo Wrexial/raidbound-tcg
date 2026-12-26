@@ -6,20 +6,21 @@
 import {
   CARDS,
   BOSS_POOLS,
-  SPELL_POOLS,
   RARITIES,
   RARITY_ORDER,
   getCard,
 } from '../data/cards.js';
+import { EXPANSION_BOSS_POOLS } from '../data/expansions.js';
 
 export const DECK_BOSSES = 6;
 export const DECK_SPELLS = 5;
 export const MAX_COPIES = 2;
 export const MAX_DECKS = 12;
 
-export const PACK_SIZE = 5;
-export const PACK_BOSS_SLOTS = 4;
-export const PACK_COST = 100;
+export const PACK_SIZE = 3;
+export const PACK_BOSS_SLOTS = 3;
+export const PACK_EXPANSION_SLOTS = 2;
+export const PACK_COST = 60;
 export const LEGENDARY_PITY = 20;
 
 export const WIN_REWARD = 200;
@@ -163,7 +164,9 @@ export function validateDeck(cards, collection = {}) {
     if (n > owned) {
       errors.push(
         owned === 0
-          ? `You don't own ${card.name} — find it in packs.`
+          ? card.kind === 'spell'
+            ? `You don't own ${card.name} — craft it in the Collection tab.`
+            : `You don't own ${card.name} — find it in expansion packs.`
           : `You only own ${owned} cop${owned === 1 ? 'y' : 'ies'} of ${card.name}.`,
       );
     }
@@ -188,7 +191,13 @@ export function canAddCard(cards, cardId, collection = {}) {
 
   const owned = collection[cardId] || 0;
   if (owned === 0) {
-    return { ok: false, reason: `You don't own ${card.name} — find it in packs.` };
+    return {
+      ok: false,
+      reason:
+        card.kind === 'spell'
+          ? `You don't own ${card.name} — craft it in the Collection tab.`
+          : `You don't own ${card.name} — find it in expansion packs.`,
+    };
   }
   if (current >= MAX_COPIES) {
     return { ok: false, reason: `You can include at most ${MAX_COPIES} copies of ${card.name}.` };
@@ -482,15 +491,11 @@ export function craftCard(profile, cardId) {
 // Pack contents & opening
 // ---------------------------------------------------------------------------
 
-// Rarity odds per slot. Boss slots 1-3 are standard; boss slot 4 is always
-// Rare or better; the 5th slot is a spell.
-const BOSS_SLOT_WEIGHTS = [
-  { common: 70, rare: 24, epic: 5, legendary: 1 },
-  { common: 70, rare: 24, epic: 5, legendary: 1 },
-  { common: 70, rare: 24, epic: 5, legendary: 1 },
-  { rare: 72, epic: 23, legendary: 5 },
-];
-const SPELL_SLOT_WEIGHTS = { common: 65, rare: 35 };
+// Expansion packs contain 3 bosses: 2 from the chosen expansion using standard
+// odds, plus 1 wildcard boss from any expansion that is always Rare or better.
+// Spells are crafted only (not found in packs).
+const EXPANSION_SLOT_WEIGHTS = { common: 70, rare: 24, epic: 5, legendary: 1 };
+const WILDCARD_WEIGHTS = { rare: 72, epic: 23, legendary: 5 };
 
 function pickRarity(weights, pools, rng) {
   const options = RARITY_ORDER.filter((r) => (pools[r]?.length ?? 0) > 0 && weights[r] > 0);
@@ -511,26 +516,26 @@ function pickCard(poolIds, collection, rng) {
 }
 
 /**
- * Roll the 5 card ids in a pack. `profile.stats.packsSinceLegendary` drives
- * the legendary pity timer (a legendary is forced on the 20th pack).
+ * Roll the 3 boss card ids in an expansion pack: 2 bosses from the chosen
+ * expansion + 1 wildcard boss (Rare or better) from any expansion.
+ * `profile.stats.packsSinceLegendary` drives the legendary pity timer (a
+ * legendary is forced on the 20th pack's wildcard slot).
  */
-export function generatePack(profile, rng = Math.random) {
+export function generatePack(profile, expansionId = 'classic', rng = Math.random) {
+  const pools = EXPANSION_BOSS_POOLS[expansionId];
+  if (!pools) throw new Error('Unknown expansion pack.');
   const collection = profile.collection || {};
   const sinceLegendary = profile.stats?.packsSinceLegendary || 0;
   const pityPack = sinceLegendary + 1 >= LEGENDARY_PITY;
   const cards = [];
 
-  for (let i = 0; i < PACK_BOSS_SLOTS; i += 1) {
-    const isHitSlot = i === PACK_BOSS_SLOTS - 1;
-    const rarity =
-      isHitSlot && pityPack
-        ? 'legendary'
-        : pickRarity(BOSS_SLOT_WEIGHTS[i], BOSS_POOLS, rng);
-    cards.push(pickCard(BOSS_POOLS[rarity], collection, rng));
+  for (let i = 0; i < PACK_EXPANSION_SLOTS; i += 1) {
+    const rarity = pickRarity(EXPANSION_SLOT_WEIGHTS, pools, rng);
+    cards.push(pickCard(pools[rarity], collection, rng));
   }
 
-  const spellRarity = pickRarity(SPELL_SLOT_WEIGHTS, SPELL_POOLS, rng);
-  cards.push(pickCard(SPELL_POOLS[spellRarity], collection, rng));
+  const wildcardRarity = pityPack ? 'legendary' : pickRarity(WILDCARD_WEIGHTS, BOSS_POOLS, rng);
+  cards.push(pickCard(BOSS_POOLS[wildcardRarity], collection, rng));
 
   return cards;
 }
@@ -577,12 +582,13 @@ function bumpPackQuest(profile) {
  * Buy and open one pack: deducts coins, adds cards to the collection and
  * returns the updated profile plus per-card reveal info.
  */
-export function openPack(profile, rng = Math.random, date = new Date()) {
+export function openPack(profile, expansionId = 'classic', rng = Math.random, date = new Date()) {
   if (profile.coins < PACK_COST) {
     throw new Error(`You need ${PACK_COST} coins to open a pack.`);
   }
+  if (!EXPANSION_BOSS_POOLS[expansionId]) throw new Error('Unknown expansion pack.');
   const withDaily = ensureDaily(profile, date);
-  const ids = generatePack(withDaily, rng);
+  const ids = generatePack(withDaily, expansionId, rng);
   const applied = addPackCards(withDaily, ids);
   return {
     profile: {
@@ -594,13 +600,19 @@ export function openPack(profile, rng = Math.random, date = new Date()) {
 }
 
 /** Claim today's free booster pack (once per local calendar day). */
-export function claimDailyPack(profile, rng = Math.random, date = new Date()) {
+export function claimDailyPack(
+  profile,
+  expansionId = 'classic',
+  rng = Math.random,
+  date = new Date(),
+) {
   const key = resolveDateKey(date);
   const withDaily = ensureDaily(profile, date);
   if ((withDaily.daily.lastPackDate || '') === key) {
     throw new Error("You already claimed today's free pack.");
   }
-  const ids = generatePack(withDaily, rng);
+  if (!EXPANSION_BOSS_POOLS[expansionId]) throw new Error('Unknown expansion pack.');
+  const ids = generatePack(withDaily, expansionId, rng);
   const applied = addPackCards(withDaily, ids);
   const bumped = bumpPackQuest(applied.profile);
   return {

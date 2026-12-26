@@ -21,6 +21,7 @@ import { HandCard, SPELL_VISUALS } from './CardView.jsx';
 import { Emblem, TypeIcon, MightIcon, RarityGem, DustIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { SpellIcon } from './SpellIcon.jsx';
+import { EXPANSION_BY_ID, expansionForRaid } from '../data/expansions.js';
 import { playSound } from '../audio.js';
 
 const TYPE_INDEX = Object.fromEntries(TYPE_ORDER.map((t, i) => [t, i]));
@@ -59,9 +60,11 @@ export default function CollectionScreen({ profile, setProfile }) {
   const q = query.trim().toLowerCase();
   const matches = (card) => {
     if (!q) return true;
+    const expansion = card.raid ? EXPANSION_BY_ID[expansionForRaid(card.raid)] : null;
     return (
       card.name.toLowerCase().includes(q) ||
       (card.raid && card.raid.toLowerCase().includes(q)) ||
+      (expansion && expansion.name.toLowerCase().includes(q)) ||
       (card.title && card.title.toLowerCase().includes(q)) ||
       (card.text && card.text.toLowerCase().includes(q))
     );
@@ -133,7 +136,8 @@ export default function CollectionScreen({ profile, setProfile }) {
         <h1 className="page-title">Inspect, Craft & Dust</h1>
         <p className="page-sub">
           Every extra copy beyond {MAX_COPIES} can be dusted for <b>Arcane Dust</b>, then spent
-          to craft the cards you're missing — up to {MAX_COPIES} copies of any card.
+          to craft the cards you're missing — up to {MAX_COPIES} copies of any card. Spells are
+          crafted only (they no longer appear in packs).
         </p>
       </header>
 

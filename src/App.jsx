@@ -147,7 +147,12 @@ export default function App() {
       )}
 
       {tab === 'packs' && (
-        <PacksScreen profile={profile} setProfile={setProfile} onGoPlay={() => setTab('play')} />
+        <PacksScreen
+          profile={profile}
+          setProfile={setProfile}
+          onGoPlay={() => setTab('play')}
+          onGoCollection={() => setTab('collection')}
+        />
       )}
 
       {showRules && <RulesModal onClose={() => setShowRules(false)} />}

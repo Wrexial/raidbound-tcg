@@ -95,7 +95,7 @@ export default function ArenaScreen({ profile, setProfile, arena, setArena, onSt
             <h2>How Arena Works</h2>
             <ul>
               <li>
-                Pay <b>{ARENA_ENTRY_COST} coins</b> to enter (one pack's worth).
+                Pay <b>{ARENA_ENTRY_COST} coins</b> to enter.
               </li>
               <li>
                 Draft <b>{ARENA_BOSS_PICKS} bosses</b> and <b>{ARENA_SPELL_PICKS} spells</b> — pick

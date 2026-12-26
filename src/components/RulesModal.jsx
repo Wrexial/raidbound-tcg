@@ -1,5 +1,5 @@
 import { TYPES, TYPE_ORDER, BOSS_LIST, SPELL_LIST } from '../data/cards.js';
-import { WIN_REWARD, LOSS_REWARD, PACK_COST } from '../game/collection.js';
+import { WIN_REWARD, LOSS_REWARD, PACK_COST, PACK_SIZE } from '../game/collection.js';
 import { TypeIcon } from './icons.jsx';
 
 export function TypeChip({ type, small = false }) {
@@ -103,12 +103,14 @@ export function RulesModal({ onClose }) {
             </li>
             <li>
               {BOSS_LIST.length} bosses and {SPELL_LIST.length} spells to collect — every raid
-              in WoW history is represented. Open packs to find them all.
+              in WoW history is represented. Boss cards come from expansion packs; spells are
+              crafted only in the Collection tab.
             </li>
             <li>
-              Win battles to earn coins: <b>+{WIN_REWARD} for a win</b> (two packs' worth) and{' '}
-              <b>+{LOSS_REWARD} for a loss</b>. Packs cost {PACK_COST} coins and add 5 cards to
-              your collection.
+              Win battles to earn coins: <b>+{WIN_REWARD} for a win</b> and{' '}
+              <b>+{LOSS_REWARD} for a loss</b>. Packs cost {PACK_COST} coins and contain{' '}
+              {PACK_SIZE} boss cards — 2 from your chosen expansion plus 1 wildcard boss from any
+              expansion.
             </li>
           </ul>
         </div>

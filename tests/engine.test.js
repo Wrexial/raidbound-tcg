@@ -102,7 +102,7 @@ function makeState({
 // ---------------------------------------------------------------------------
 
 test('card database is complete and valid', () => {
-  assert.equal(BOSS_LIST.length, 66);
+  assert.equal(BOSS_LIST.length, 96);
   for (const boss of BOSS_LIST) {
     assert.ok(boss.hp >= 90, boss.id);
     assert.equal(boss.attacks.length, 2, boss.id);
