@@ -86,8 +86,9 @@ export function RulesModal({ onClose }) {
           <ul>
             <li>The first player cannot attack on turn 1.</li>
             <li>Attacks do not consume Might — only retiring a boss costs 1 Might.</li>
-            <li>Each deck contains 6 bosses and 5 spells. If your deck runs out, you simply stop drawing.</li>
+            <li>Each deck contains 6 bosses and 5 spells, with at most 2 copies of any card. If your deck runs out, you simply stop drawing.</li>
             <li>Spells ignore type matchups.</li>
+            <li>Win battles to earn coins (+50 win, +20 loss). Packs cost 100 coins and add 5 cards to your collection.</li>
           </ul>
         </div>
       </div>

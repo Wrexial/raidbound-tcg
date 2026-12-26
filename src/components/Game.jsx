@@ -11,10 +11,11 @@ import {
   previewAttack,
 } from '../game/engine.js';
 import { nextAiAction, chooseAiStarter } from '../game/ai.js';
+import { WIN_REWARD, LOSS_REWARD } from '../game/collection.js';
 import { HandCard } from './CardView.jsx';
 import { BossUnit } from './BossUnit.jsx';
 import { RulesModal } from './RulesModal.jsx';
-import { MightIcon } from './icons.jsx';
+import { MightIcon, CoinIcon } from './icons.jsx';
 
 function buildGame(playerDeck, aiDeck) {
   return createGame({
@@ -23,11 +24,13 @@ function buildGame(playerDeck, aiDeck) {
   });
 }
 
-export default function Game({ playerDeck, aiDeck, onExit }) {
+export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onOpenPacks }) {
   const [game, setGame] = useState(() => buildGame(playerDeck, aiDeck));
   const [mode, setMode] = useState(null);
   const [toast, setToast] = useState(null);
   const [showRules, setShowRules] = useState(false);
+  const [reward, setReward] = useState(null);
+  const reportedRef = useRef(false);
   const logRef = useRef(null);
 
   const player = game.players[PLAYER];
@@ -117,6 +120,15 @@ export default function Game({ playerDeck, aiDeck, onExit }) {
     return () => clearTimeout(timer);
   }, [game]);
 
+  // Report the finished battle exactly once (grants coins in the profile).
+  useEffect(() => {
+    if (!game.winner || reportedRef.current) return;
+    reportedRef.current = true;
+    const amount = game.winner === PLAYER ? WIN_REWARD : LOSS_REWARD;
+    setReward(amount);
+    if (onResult) onResult(game.winner, amount);
+  }, [game.winner, onResult]);
+
   // -------------------------------------------------------------------------
   // Helpers
   // -------------------------------------------------------------------------
@@ -134,6 +146,8 @@ export default function Game({ playerDeck, aiDeck, onExit }) {
   }
 
   function restart() {
+    reportedRef.current = false;
+    setReward(null);
     setGame(buildGame(playerDeck, aiDeck));
     setMode(null);
     setToast(null);
@@ -365,6 +379,11 @@ export default function Game({ playerDeck, aiDeck, onExit }) {
           <span className={`turn-pill ${statusClass}`}>{statusLabel}</span>
         </div>
         <div className="topbar__actions">
+          {coins != null && (
+            <span className="coin-chip" title="Coins — win battles to earn more">
+              <CoinIcon size={14} /> {coins}
+            </span>
+          )}
           <button type="button" className="btn btn--ghost" onClick={() => setShowRules(true)}>
             How to Play
           </button>
@@ -638,11 +657,21 @@ export default function Game({ playerDeck, aiDeck, onExit }) {
                 ? 'The enemy raid has been crushed. Your legend grows.'
                 : 'Your raid has been wiped. Regroup and challenge them again.'}
             </p>
+            {reward != null && (
+              <div className="outcome-reward">
+                <CoinIcon size={17} /> +{reward} coins
+              </div>
+            )}
             <div className="overlay__actions">
               <button type="button" className="btn btn--primary" onClick={restart}>
                 Play Again
               </button>
-              <button type="button" className="btn" onClick={onExit}>
+              {onOpenPacks && (
+                <button type="button" className="btn" onClick={onOpenPacks}>
+                  Open Packs
+                </button>
+              )}
+              <button type="button" className="btn btn--ghost" onClick={onExit}>
                 Change Deck
               </button>
             </div>

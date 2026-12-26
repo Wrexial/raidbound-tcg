@@ -61,6 +61,39 @@ export const TYPES = {
 export const TYPE_ORDER = ['fire', 'frost', 'nature', 'shadow', 'arcane', 'fel'];
 
 // ---------------------------------------------------------------------------
+// Card rarities (used for packs and collection display)
+// ---------------------------------------------------------------------------
+
+export const RARITIES = {
+  common: {
+    name: 'Common',
+    color: '#9fb0c9',
+    glow: 'rgba(159, 176, 201, 0.55)',
+    rank: 0,
+  },
+  rare: {
+    name: 'Rare',
+    color: '#5aa9ff',
+    glow: 'rgba(90, 169, 255, 0.6)',
+    rank: 1,
+  },
+  epic: {
+    name: 'Epic',
+    color: '#c084fc',
+    glow: 'rgba(192, 132, 252, 0.65)',
+    rank: 2,
+  },
+  legendary: {
+    name: 'Legendary',
+    color: '#ffb84d',
+    glow: 'rgba(255, 184, 77, 0.7)',
+    rank: 3,
+  },
+};
+
+export const RARITY_ORDER = ['common', 'rare', 'epic', 'legendary'];
+
+// ---------------------------------------------------------------------------
 // Bosses (30)
 // ---------------------------------------------------------------------------
 
@@ -69,6 +102,7 @@ const BOSSES = [
   {
     id: 'ragnaros',
     kind: 'boss',
+    rarity: 'epic',
     name: 'Ragnaros',
     title: 'The Firelord',
     raid: 'Molten Core',
@@ -84,6 +118,7 @@ const BOSSES = [
   {
     id: 'deathwing',
     kind: 'boss',
+    rarity: 'legendary',
     name: 'Deathwing',
     title: 'The Worldbreaker',
     raid: 'Dragon Soul',
@@ -99,6 +134,7 @@ const BOSSES = [
   {
     id: 'fyrakk',
     kind: 'boss',
+    rarity: 'common',
     name: 'Fyrakk',
     title: 'The Blazing',
     raid: 'Amirdrassil',
@@ -114,6 +150,7 @@ const BOSSES = [
   {
     id: 'nefarian',
     kind: 'boss',
+    rarity: 'rare',
     name: 'Nefarian',
     title: 'Lord of Blackrock',
     raid: 'Blackwing Lair',
@@ -129,6 +166,7 @@ const BOSSES = [
   {
     id: 'onyxia',
     kind: 'boss',
+    rarity: 'common',
     name: 'Onyxia',
     title: 'The Broodmother',
     raid: "Onyxia's Lair",
@@ -146,6 +184,7 @@ const BOSSES = [
   {
     id: 'lich-king',
     kind: 'boss',
+    rarity: 'legendary',
     name: 'The Lich King',
     title: 'Lord of the Scourge',
     raid: 'Icecrown Citadel',
@@ -161,6 +200,7 @@ const BOSSES = [
   {
     id: 'kelthuzad',
     kind: 'boss',
+    rarity: 'epic',
     name: "Kel'Thuzad",
     title: 'Archlich of Naxxramas',
     raid: 'Naxxramas',
@@ -176,6 +216,7 @@ const BOSSES = [
   {
     id: 'sindragosa',
     kind: 'boss',
+    rarity: 'common',
     name: 'Sindragosa',
     title: 'The Frost Queen',
     raid: 'Icecrown Citadel',
@@ -191,6 +232,7 @@ const BOSSES = [
   {
     id: 'helya',
     kind: 'boss',
+    rarity: 'rare',
     name: 'Helya',
     title: 'Ruler of Helheim',
     raid: 'Trial of Valor',
@@ -206,6 +248,7 @@ const BOSSES = [
   {
     id: 'sapphiron',
     kind: 'boss',
+    rarity: 'common',
     name: 'Sapphiron',
     title: 'The Frost Wyrm',
     raid: 'Naxxramas',
@@ -223,6 +266,7 @@ const BOSSES = [
   {
     id: 'ghuun',
     kind: 'boss',
+    rarity: 'epic',
     name: "G'huun",
     title: 'The Blood God',
     raid: 'Uldir',
@@ -238,6 +282,7 @@ const BOSSES = [
   {
     id: 'raszageth',
     kind: 'boss',
+    rarity: 'rare',
     name: 'Raszageth',
     title: 'The Storm-Eater',
     raid: 'Vault of the Incarnates',
@@ -253,6 +298,7 @@ const BOSSES = [
   {
     id: 'ansurek',
     kind: 'boss',
+    rarity: 'rare',
     name: 'Queen Ansurek',
     title: 'The Nerubian Sovereign',
     raid: 'Nerub-ar Palace',
@@ -268,6 +314,7 @@ const BOSSES = [
   {
     id: 'cenarius',
     kind: 'boss',
+    rarity: 'common',
     name: 'Cenarius',
     title: 'Lord of the Forest',
     raid: 'Emerald Nightmare',
@@ -283,6 +330,7 @@ const BOSSES = [
   {
     id: 'hakkar',
     kind: 'boss',
+    rarity: 'common',
     name: 'Hakkar',
     title: 'The Soulflayer',
     raid: "Zul'Gurub",
@@ -300,6 +348,7 @@ const BOSSES = [
   {
     id: 'cthun',
     kind: 'boss',
+    rarity: 'legendary',
     name: "C'Thun",
     title: 'The Old God',
     raid: "Ahn'Qiraj",
@@ -315,6 +364,7 @@ const BOSSES = [
   {
     id: 'yogg-saron',
     kind: 'boss',
+    rarity: 'rare',
     name: 'Yogg-Saron',
     title: 'Beast with a Thousand Maws',
     raid: 'Ulduar',
@@ -330,6 +380,7 @@ const BOSSES = [
   {
     id: 'nzoth',
     kind: 'boss',
+    rarity: 'epic',
     name: "N'Zoth",
     title: 'The Corruptor',
     raid: "Ny'alotha",
@@ -345,6 +396,7 @@ const BOSSES = [
   {
     id: 'garrosh',
     kind: 'boss',
+    rarity: 'rare',
     name: 'Garrosh Hellscream',
     title: 'Warchief of the True Horde',
     raid: 'Siege of Orgrimmar',
@@ -360,6 +412,7 @@ const BOSSES = [
   {
     id: 'denathrius',
     kind: 'boss',
+    rarity: 'common',
     name: 'Sire Denathrius',
     title: 'Lord of Revendreth',
     raid: 'Castle Nathria',
@@ -377,6 +430,7 @@ const BOSSES = [
   {
     id: 'argus',
     kind: 'boss',
+    rarity: 'legendary',
     name: 'Argus the Unmaker',
     title: 'The World-Soul Titan',
     raid: 'Antorus',
@@ -392,6 +446,7 @@ const BOSSES = [
   {
     id: 'algalon',
     kind: 'boss',
+    rarity: 'common',
     name: 'Algalon the Observer',
     title: "The Titan's Herald",
     raid: 'Ulduar',
@@ -407,6 +462,7 @@ const BOSSES = [
   {
     id: 'jailer',
     kind: 'boss',
+    rarity: 'epic',
     name: 'The Jailer',
     title: 'Zovaal, the Banished One',
     raid: 'Sepulcher of the First Ones',
@@ -422,6 +478,7 @@ const BOSSES = [
   {
     id: 'malygos',
     kind: 'boss',
+    rarity: 'rare',
     name: 'Malygos',
     title: 'The Spellweaver',
     raid: 'Eye of Eternity',
@@ -437,6 +494,7 @@ const BOSSES = [
   {
     id: 'kaelthas',
     kind: 'boss',
+    rarity: 'rare',
     name: "Kael'thas Sunstrider",
     title: 'The Sun King',
     raid: 'Tempest Keep',
@@ -454,6 +512,7 @@ const BOSSES = [
   {
     id: 'illidan',
     kind: 'boss',
+    rarity: 'legendary',
     name: 'Illidan Stormrage',
     title: 'The Betrayer',
     raid: 'Black Temple',
@@ -469,6 +528,7 @@ const BOSSES = [
   {
     id: 'kiljaeden',
     kind: 'boss',
+    rarity: 'epic',
     name: "Kil'jaeden",
     title: 'The Deceiver',
     raid: 'Sunwell Plateau',
@@ -484,6 +544,7 @@ const BOSSES = [
   {
     id: 'archimonde',
     kind: 'boss',
+    rarity: 'rare',
     name: 'Archimonde',
     title: 'The Defiler',
     raid: 'Hellfire Citadel',
@@ -499,6 +560,7 @@ const BOSSES = [
   {
     id: 'guldan',
     kind: 'boss',
+    rarity: 'rare',
     name: "Gul'dan",
     title: 'Betrayer of the Horde',
     raid: 'The Nighthold',
@@ -514,6 +576,7 @@ const BOSSES = [
   {
     id: 'mannoroth',
     kind: 'boss',
+    rarity: 'common',
     name: 'Mannoroth',
     title: 'The Flayer',
     raid: 'Hellfire Citadel',
@@ -536,6 +599,7 @@ const SPELLS = [
   {
     id: 'potion',
     kind: 'spell',
+    rarity: 'common',
     name: 'Healing Potion',
     type: 'spell',
     effect: 'heal',
@@ -547,6 +611,7 @@ const SPELLS = [
   {
     id: 'intellect',
     kind: 'spell',
+    rarity: 'common',
     name: 'Arcane Intellect',
     type: 'spell',
     effect: 'draw',
@@ -558,6 +623,7 @@ const SPELLS = [
   {
     id: 'shadowbolt',
     kind: 'spell',
+    rarity: 'rare',
     name: 'Shadow Bolt',
     type: 'spell',
     effect: 'damage',
@@ -569,6 +635,7 @@ const SPELLS = [
   {
     id: 'bloodlust',
     kind: 'spell',
+    rarity: 'common',
     name: 'Bloodlust',
     type: 'spell',
     effect: 'buff',
@@ -580,6 +647,7 @@ const SPELLS = [
   {
     id: 'shadowstep',
     kind: 'spell',
+    rarity: 'rare',
     name: 'Shadowstep',
     type: 'spell',
     effect: 'switch',
@@ -599,6 +667,15 @@ export const BOSS_LIST = BOSSES;
 export const SPELL_LIST = SPELLS;
 export const BOSS_IDS = BOSSES.map((c) => c.id);
 export const SPELL_IDS = SPELLS.map((c) => c.id);
+
+/** Card ids grouped by kind and rarity, e.g. BOSS_POOLS.epic -> ['ragnaros', ...]. */
+export const BOSS_POOLS = Object.fromEntries(
+  RARITY_ORDER.map((r) => [r, BOSSES.filter((b) => b.rarity === r).map((b) => b.id)]),
+);
+
+export const SPELL_POOLS = Object.fromEntries(
+  RARITY_ORDER.map((r) => [r, SPELLS.filter((sp) => sp.rarity === r).map((sp) => sp.id)]),
+);
 
 export function getCard(id) {
   const card = CARDS[id];

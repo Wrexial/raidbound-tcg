@@ -12,7 +12,7 @@ export function CostPips({ cost, size = 10 }) {
   );
 }
 
-const SPELL_VISUALS = {
+export const SPELL_VISUALS = {
   potion: { emblem: 'potion', label: 'Potion' },
   intellect: { emblem: 'star', label: 'Arcane' },
   shadowbolt: { emblem: 'shadowbolt', label: 'Shadow' },

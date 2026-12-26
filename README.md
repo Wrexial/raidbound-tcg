@@ -8,10 +8,16 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 
 ![Raidbound TCG battle screen](docs/battle.png)
 
+![Raidbound TCG pack opening](docs/packs.png)
+
+![Raidbound TCG deck builder](docs/builder.png)
+
 <p align="center">
-  <img src="docs/mobile-menu.png" alt="Mobile deck select" width="260" />
+  <img src="docs/mobile-menu.png" alt="Mobile battle tab" width="230" />
   &nbsp;&nbsp;
-  <img src="docs/mobile-battle.png" alt="Mobile battle screen" width="260" />
+  <img src="docs/mobile-battle.png" alt="Mobile battle screen" width="230" />
+  &nbsp;&nbsp;
+  <img src="docs/mobile-packs.png" alt="Mobile pack opening" width="230" />
 </p>
 
 > **Fan-made, non-commercial project.** World of Warcraft and its characters are
@@ -30,9 +36,14 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   with a clean rock-paper-scissors-style type wheel: strong attacks deal **double damage** —
   each with a character portrait on its card and board unit (SVG emblems remain as a
   fallback if an image is missing).
-- **5 preset decks** (11 cards each: 6 bosses + 5 spells), balanced so every deck contains
-  exactly one boss of each type. The AI picks one of the other decks at random.
+- **Collection, packs & deck building** — earn coins from battles, open illustrated booster
+  packs with an animated card-flip reveal, collect cards by rarity (Common / Rare / Epic /
+  Legendary), and build your own legal decks in a full deck builder. Progress is saved
+  automatically in `localStorage` — no account needed.
+- **5 preset raid decks** (11 cards each: 6 bosses + 5 spells, one boss of each type) are
+  used by the AI opponent.
 - **5 spells** — Healing Potion, Arcane Intellect, Shadow Bolt, Bloodlust, Shadowstep.
+- **45 unit tests** covering the battle engine, AI, packs, deck validation and save data.
 - **AI opponent** that channels Might, builds a bench, uses spells, retreats wounded bosses,
   promotes wisely, and goes for lethal.
 - **Full battle UI** — a centered battlefield with each bench lined up *behind* its active
@@ -53,7 +64,7 @@ Requires Node.js 18+ (Node 20+ recommended).
 ```bash
 npm install
 npm run dev        # start local dev server at http://localhost:5173
-npm test           # run the engine/AI test suite (node:test)
+npm test           # run all tests: engine, AI, packs, decks, save data (node:test)
 npm run build      # production build into dist/
 npm run preview    # preview the production build
 ```
@@ -93,9 +104,10 @@ loses.
 
 - The first player cannot attack on turn 1.
 - Spells ignore type matchups.
-- Each deck has 6 bosses + 5 spells (11 cards). If your deck runs out you simply stop
-  drawing — no penalty.
+- Decks have exactly **6 bosses + 5 spells** (11 cards) with at most **2 copies** of any
+  card you own. If your deck runs out you simply stop drawing — no penalty.
 - Retreating is the only thing that consumes Might.
+- Battles earn coins: **+50 for a win, +20 for a loss**. A booster pack costs **100 coins**.
 
 ---
 
@@ -124,7 +136,10 @@ Each boss has two attacks with a Might cost (1–3) and base damage (20–85).
 | **Bloodlust** | Your next attack this turn deals +20 damage. |
 | **Shadowstep** | Switch your active boss with a benched boss for free. |
 
-### Decks (5)
+### AI raid decks (5)
+
+The AI opponent picks one of these five preset decks at random. Each contains one boss of
+every type, so AI matchups stay varied.
 
 | Deck | Bosses | Spells |
 | --- | --- | --- |
@@ -133,6 +148,73 @@ Each boss has two attacks with a Might cost (1–3) and base damage (20–85).
 | **Whispers Below** | Onyxia, Kel'Thuzad, G'huun, C'Thun, Kael'thas, Archimonde | Potion ×2, Shadow Bolt ×2, Arcane Intellect |
 | **Endless Nightmare** | Fyrakk, Helya, Hakkar, Yogg-Saron, The Jailer, Gul'dan | Potion ×2, Bloodlust, Shadow Bolt, Arcane Intellect |
 | **Titans' Fall** | Nefarian, The Lich King, Cenarius, Garrosh Hellscream, Argus the Unmaker, Mannoroth | Potion ×2, Arcane Intellect, Bloodlust, Shadowstep |
+
+---
+
+## Collection, packs & deck building
+
+### Coins and rewards
+
+| Action | Coins |
+| --- | --- |
+| Win a battle | **+50** |
+| Lose a battle | **+20** |
+| Open a booster pack | **−100** |
+
+You start with **300 coins** (enough for 3 packs), a **Starter Deck**, 12 starter bosses
+(two of each type, one copy each) and **2 copies of every spell**.
+
+### Booster packs
+
+Every pack contains **5 cards: 4 bosses + 1 spell**.
+
+| Pack slot | Common | Rare | Epic | Legendary |
+| --- | --- | --- | --- | --- |
+| Boss slots 1–3 | 70% | 24% | 5% | 1% |
+| Boss slot 4 (Rare+) | — | 72% | 23% | 5% |
+| Spell slot | 65% | 35% | — | — |
+
+- Every pack is guaranteed at least one **Rare or better**.
+- A **Legendary** is guaranteed within **20 packs** (pity timer resets whenever you open one;
+  the Packs screen shows how many packs remain until the guarantee).
+- Packs prefer cards you own fewer than 2 copies of, so duplicates are less likely until
+  your collection fills out.
+- Duplicates are still useful: you can put up to 2 copies of a card in a deck. Extra copies
+  beyond 2 simply sit in your collection.
+- New cards get a **“New!”** badge and the reveal shows the rarity plus your copy count.
+- Packs are added to your collection automatically when opened; the reveal is just the
+  celebration.
+
+### Rarity breakdown (35 cards)
+
+- **Legendary (5):** Deathwing, The Lich King, C'Thun, Argus the Unmaker, Illidan Stormrage
+- **Epic (6):** Ragnaros, Kel'Thuzad, G'huun, N'Zoth, The Jailer, Kil'jaeden
+- **Rare (12):** Nefarian, Helya, Raszageth, Queen Ansurek, Yogg-Saron, Garrosh Hellscream,
+  Malygos, Kael'thas Sunstrider, Archimonde, Gul'dan, Shadow Bolt, Shadowstep
+- **Common (12):** Onyxia, Fyrakk, Sapphiron, Sindragosa, Cenarius, Hakkar, Sire Denathrius,
+  Algalon the Observer, Mannoroth, Healing Potion, Arcane Intellect, Bloodlust
+
+### Deck rules
+
+A legal deck has **exactly 6 bosses and 5 spells**, with **at most 2 copies of any card**,
+and you can only use cards you own. Collection copies are shared across decks, so you never
+“spend” cards by putting them in a deck.
+
+In the **Decks** tab you can:
+
+- Create up to 12 decks (`+ New Deck`), rename them inline, delete them, and mark one as
+  your **Active Deck** (used by default on the Battle tab).
+- Browse all 30 bosses (filterable by type) and all 5 spells — unowned cards are shown
+  greyed out so you can see what to chase in packs.
+- See owned count, how many copies are in the deck, and each boss's attack summary
+  (Might cost + damage) right on the tile; hover a card for a full card preview.
+- Add/remove copies with **− / +**; the builder tracks `Bosses x/6` and `Spells x/5` live
+  and explains why a card can't be added (not owned, copy limit, slot full).
+- Click **Go to Battle** once the deck is complete.
+
+Progress (coins, collection, decks, stats) is stored in `localStorage` under the key
+`raidbound-save-v1`. To reset progress, clear the site's local storage or run
+`localStorage.removeItem('raidbound-save-v1')` in the browser console.
 
 ---
 
@@ -155,17 +237,22 @@ Each boss has two attacks with a Might cost (1–3) and base damage (20–85).
 │  │  └─ decks.js             # 5 preset decks
 │  ├─ game/
 │  │  ├─ engine.js            # Pure game state machine (no React, no DOM)
-│  │  └─ ai.js                # Heuristic AI (returns the next action for either side)
+│  │  ├─ ai.js                # Heuristic AI (returns the next action for either side)
+│  │  └─ collection.js        # Coins, packs, rarity odds, deck validation, save data
 │  └─ components/
-│     ├─ DeckSelect.jsx       # Landing page + deck picker
-│     ├─ Game.jsx             # Battle screen, AI turn driver, overlays, log
+│     ├─ TopNav.jsx           # Battle / Decks / Packs navigation + coin counter
+│     ├─ PlayScreen.jsx       # Battle tab: pick a deck, preview it, start a battle
+│     ├─ DeckBuilder.jsx      # Decks tab: create/edit decks from your collection
+│     ├─ PacksScreen.jsx      # Packs tab: buy packs + flip reveal
+│     ├─ Game.jsx             # Battle screen, AI turn driver, overlays, log, rewards
 │     ├─ CardView.jsx         # Full card rendering (bosses + spells)
 │     ├─ BossUnit.jsx         # Active / bench board units + attack buttons
 │     ├─ Portrait.jsx         # Boss portrait <img> with graceful fallback
 │     ├─ RulesModal.jsx       # "How to Play" modal + type chips
-│     └─ icons.jsx            # SVG type icons, Might icon, 20 boss emblems
-└─ tests/
-   └─ engine.test.js          # 26 tests: rules, spells, KO/promotion, AI full games
+│     └─ icons.jsx            # SVG type icons, Might, coin, rarity gem, emblems
+├─ tests/
+│  ├─ engine.test.js          # 26 tests: battle rules, spells, KO/promotion, AI games
+│  └─ collection.test.js      # 19 tests: packs, pity, rarity odds, deck validation, save
 ```
 
 ### Engine design
@@ -204,15 +291,21 @@ Each boss has two attacks with a Might cost (1–3) and base damage (20–85).
 npm test
 ```
 
-The suite covers:
+The suite (45 tests) covers:
 
-- card/deck data integrity (30 bosses, 5 spells per type, all decks 6 + 5)
+- card/deck data integrity (30 bosses, 5 spells, rarities, 5 AI raid decks)
 - opening hands always contain a boss (mulligan), setup and first-turn draw
 - Might attachment limits, bench limits, retreat cost, one-spell-per-turn
 - attack damage, weakness doubling, Bloodlust stacking, first-turn restriction
 - knockouts, promotion prompts, last-boss win condition
 - every spell effect, including Shadow Bolt KOs during your turn
-- full games played to completion for every deck pairing
+- full games played to completion for every AI deck pairing and a player-built starter deck
+- starter profile, starter collection and deck validation (counts, ownership, copy limit)
+- `canAddCard` limit explanations and all deck CRUD helpers (create/rename/delete/active)
+- pack generation: 4 bosses + 1 spell, guaranteed Rare+ slot, deterministic seeds,
+  duplicate-softening and the 20-pack Legendary pity timer
+- `openPack` coin deduction, collection updates, “new card” flags and pity counter resets
+- battle rewards (+50 win / +20 loss) and save-data repair/normalization
 
 ---
 
@@ -264,9 +357,10 @@ instructions (Netlify offers free `*.netlify.app` HTTPS out of the box).
 
 ## Ideas for future updates
 
-- Deck builder (pick any 6 bosses + 5 spells)
-- More bosses / signature mechanics (Burn, Freeze, Shields, summoning)
+- Crafting / dusting: convert extra copies beyond 2 into coins or a specific card
+- Daily reward packs or a free pack timer
+- More bosses, spells and signature mechanics (Burn, Freeze, Shields, summoning)
 - Evolution-style phases for bosses
 - Sound effects, music and victory animations
-- Local win/loss stats and match history (`localStorage`)
+- Pack-opening rarity animations and a collection browser screen
 - Online multiplayer (e.g. Netlify Functions + WebSockets or Firebase)

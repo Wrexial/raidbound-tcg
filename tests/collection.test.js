@@ -1,0 +1,490 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  BOSS_LIST,
+  SPELL_LIST,
+  CARDS,
+  RARITIES,
+  BOSS_POOLS,
+  SPELL_POOLS,
+  RARITY_ORDER,
+  getCard,
+} from '../src/data/cards.js';
+import { DECKS } from '../src/data/decks.js';
+import {
+  DECK_BOSSES,
+  DECK_SPELLS,
+  MAX_COPIES,
+  MAX_DECKS,
+  PACK_COST,
+  PACK_SIZE,
+  LEGENDARY_PITY,
+  WIN_REWARD,
+  LOSS_REWARD,
+  STARTING_COINS,
+  STARTER_BOSSES,
+  STARTER_SPELLS,
+  STARTER_DECK_BOSSES,
+  STARTER_DECK_SPELLS,
+  createStarterProfile,
+  starterCollection,
+  validateDeck,
+  canAddCard,
+  createDeck,
+  renameDeck,
+  deleteDeck,
+  setActiveDeck,
+  setDeckCards,
+  getValidDecks,
+  deckToBattleDeck,
+  presetToBattleDeck,
+  generatePack,
+  openPack,
+  recordGameResult,
+  normalizeProfile,
+  loadProfile,
+  saveProfile,
+} from '../src/game/collection.js';
+import {
+  PLAYER,
+  AI,
+  createGame,
+  chooseStarter,
+  applyAction,
+} from '../src/game/engine.js';
+import { nextAiAction, chooseAiStarter } from '../src/game/ai.js';
+
+function seededRng(seed = 1) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Rarity data
+// ---------------------------------------------------------------------------
+
+test('every card has a valid rarity', () => {
+  for (const card of [...BOSS_LIST, ...SPELL_LIST]) {
+    assert.ok(RARITIES[card.rarity], `${card.id} has invalid rarity`);
+  }
+  assert.deepEqual(
+    RARITY_ORDER.map((r) => BOSS_POOLS[r].length),
+    [9, 10, 6, 5],
+  );
+  assert.deepEqual(
+    RARITY_ORDER.map((r) => SPELL_POOLS[r].length),
+    [3, 2, 0, 0],
+  );
+  const total = Object.values(BOSS_POOLS).flat().length + Object.values(SPELL_POOLS).flat().length;
+  assert.equal(total, 35);
+});
+
+// ---------------------------------------------------------------------------
+// Starter profile
+// ---------------------------------------------------------------------------
+
+test('starter profile has coins, a valid starter deck and a starter collection', () => {
+  const profile = createStarterProfile();
+  assert.equal(profile.coins, STARTING_COINS);
+  assert.equal(profile.version, 1);
+  assert.equal(profile.stats.wins, 0);
+  assert.equal(profile.stats.packsOpened, 0);
+
+  // 12 bosses × 1 copy + 5 spells × 2 copies = 22 cards
+  const totalOwned = Object.values(profile.collection).reduce((a, b) => a + b, 0);
+  assert.equal(totalOwned, STARTER_BOSSES.length + STARTER_SPELLS.length * 2);
+  assert.equal(totalOwned, 22);
+  for (const id of STARTER_BOSSES) assert.equal(profile.collection[id], 1);
+  for (const id of STARTER_SPELLS) assert.equal(profile.collection[id], 2);
+
+  // starter collection includes all starter deck cards
+  for (const id of [...STARTER_DECK_BOSSES, ...STARTER_DECK_SPELLS]) {
+    assert.ok(profile.collection[id] >= 1, id);
+  }
+
+  assert.equal(profile.decks.length, 1);
+  const deck = profile.decks[0];
+  assert.equal(profile.activeDeckId, deck.id);
+  const v = validateDeck(deck.cards, profile.collection);
+  assert.equal(v.valid, true, v.errors.join('; '));
+  assert.equal(v.bossCount, DECK_BOSSES);
+  assert.equal(v.spellCount, DECK_SPELLS);
+  // one boss of each type
+  const types = new Set(deck.cards.map((id) => getCard(id).type).filter((t) => t !== 'spell'));
+  assert.equal(types.size, 6);
+});
+
+test('starterCollection is independent from the profile copy', () => {
+  const a = starterCollection();
+  const b = starterCollection();
+  a.ragnaros = 2;
+  assert.equal(b.ragnaros, undefined);
+});
+
+// ---------------------------------------------------------------------------
+// Deck validation
+// ---------------------------------------------------------------------------
+
+test('validateDeck accepts the starter deck and rejects illegal decks', () => {
+  const profile = createStarterProfile();
+  const col = profile.collection;
+  const valid = [...STARTER_DECK_BOSSES, ...STARTER_DECK_SPELLS];
+
+  assert.equal(validateDeck(valid, col).valid, true);
+
+  // too few bosses
+  let v = validateDeck(valid.slice(1), col);
+  assert.equal(v.valid, false);
+  assert.equal(v.bossCount, 5);
+  assert.ok(v.errors.some((e) => /Add 1 more boss/i.test(e)));
+
+  // too many spells
+  v = validateDeck([...valid, 'potion'], col);
+  assert.equal(v.valid, false);
+  assert.ok(v.errors.some((e) => /Remove 1 spell/i.test(e)));
+
+  // unowned card
+  const rich = { ...col };
+  delete rich.ragnaros;
+  v = validateDeck(['ragnaros', ...valid.slice(1)], rich);
+  assert.equal(v.valid, false);
+  assert.ok(v.errors.some((e) => /don't own Ragnaros/i.test(e)));
+
+  // only own 1 copy, deck tries to use 2
+  const withOne = [...valid];
+  withOne[1] = 'fyrakk'; // fyrakk appears twice now; owned 1
+  v = validateDeck(withOne, col);
+  assert.equal(v.valid, false);
+  assert.ok(v.errors.some((e) => /only own 1 copy of Fyrakk/i.test(e)));
+
+  // max 2 copies even when owning more
+  const manyPots = { ...col, potion: 5 };
+  const threePots = [...STARTER_DECK_BOSSES, 'potion', 'potion', 'potion', 'intellect', 'shadowbolt'];
+  v = validateDeck(threePots, manyPots);
+  assert.equal(v.valid, false);
+  assert.ok(v.errors.some((e) => /at most 2 copies of Healing Potion/i.test(e)));
+
+  // unknown card
+  v = validateDeck(['mystery-card', ...valid.slice(1)], col);
+  assert.equal(v.valid, false);
+  assert.ok(v.errors.some((e) => /unknown card/i.test(e)));
+});
+
+test('canAddCard enforces ownership, copy limit and slot limits', () => {
+  const profile = createStarterProfile();
+  const col = profile.collection;
+  const empty = [];
+
+  assert.equal(canAddCard(empty, 'fyrakk', col).ok, true);
+  assert.equal(canAddCard(empty, 'ragnaros', col).ok, false); // not owned
+  assert.match(canAddCard(empty, 'ragnaros', col).reason, /don't own/i);
+  assert.equal(canAddCard(empty, 'unknown', col).ok, false);
+
+  // only own 1 fyrakk → cannot add a second
+  assert.equal(canAddCard(['fyrakk'], 'fyrakk', col).ok, false);
+  assert.match(canAddCard(['fyrakk'], 'fyrakk', col).reason, /only own 1 copy/i);
+
+  // owning 2 lets you add up to 2
+  assert.equal(canAddCard(['potion'], 'potion', col).ok, true);
+  assert.equal(canAddCard(['potion', 'potion'], 'potion', col).ok, false);
+  assert.match(canAddCard(['potion', 'potion'], 'potion', col).reason, /at most 2 copies/i);
+
+  // boss slot limit
+  const sixBosses = [...STARTER_DECK_BOSSES];
+  const addBoss = canAddCard(sixBosses, 'ragnaros', { ...col, ragnaros: 2 });
+  assert.equal(addBoss.ok, false);
+  assert.match(addBoss.reason, /only hold 6 bosses/i);
+
+  // spell slot limit (Shadowstep is owned twice but not yet in the deck)
+  const fiveSpells = [...STARTER_DECK_SPELLS];
+  const addSpell = canAddCard(fiveSpells, 'shadowstep', col);
+  assert.equal(addSpell.ok, false);
+  assert.match(addSpell.reason, /only hold 5 spells/i);
+});
+
+// ---------------------------------------------------------------------------
+// Deck CRUD helpers
+// ---------------------------------------------------------------------------
+
+test('deck helpers: create, rename, edit, delete, active deck', () => {
+  let profile = createStarterProfile();
+  const starterId = profile.activeDeckId;
+
+  profile = createDeck(profile);
+  assert.equal(profile.decks.length, 2);
+  const created = profile.decks[1];
+  assert.equal(created.cards.length, 0);
+  assert.notEqual(created.id, starterId);
+  // new deck is not auto-activated and is invalid
+  assert.equal(profile.activeDeckId, starterId);
+  assert.equal(validateDeck(created.cards, profile.collection).valid, false);
+
+  // setActiveDeck refuses invalid decks
+  profile = setActiveDeck(profile, created.id);
+  assert.equal(profile.activeDeckId, starterId);
+
+  // rename truncates long names
+  profile = renameDeck(profile, created.id, 'A very long deck name that should be cut');
+  assert.equal(profile.decks[1].name.length, 24);
+
+  // fill the new deck with a valid list and activate it
+  const validCards = [
+    'fyrakk',
+    'onyxia',
+    'helya',
+    'sindragosa',
+    'cenarius',
+    'raszageth',
+    'potion',
+    'potion',
+    'intellect',
+    'intellect',
+    'shadowbolt',
+  ];
+  profile = setDeckCards(profile, created.id, validCards);
+  assert.equal(validateDeck(profile.decks[1].cards, profile.collection).valid, true);
+  profile = setActiveDeck(profile, created.id);
+  assert.equal(profile.activeDeckId, created.id);
+  assert.equal(getValidDecks(profile).length, 2);
+
+  // deleting the active deck promotes another deck
+  profile = deleteDeck(profile, created.id);
+  assert.equal(profile.decks.length, 1);
+  assert.equal(profile.activeDeckId, starterId);
+
+  // cannot delete the last deck
+  const same = deleteDeck(profile, starterId);
+  assert.equal(same.decks.length, 1);
+  assert.equal(same.activeDeckId, starterId);
+});
+
+test('createDeck stops at MAX_DECKS', () => {
+  let profile = createStarterProfile();
+  while (profile.decks.length < MAX_DECKS) profile = createDeck(profile);
+  assert.equal(profile.decks.length, MAX_DECKS);
+  const capped = createDeck(profile);
+  assert.equal(capped, profile);
+});
+
+test('deckToBattleDeck splits bosses and spells; presetToBattleDeck copies presets', () => {
+  const profile = createStarterProfile();
+  const battle = deckToBattleDeck(profile.decks[0]);
+  assert.equal(battle.bosses.length, 6);
+  assert.equal(battle.spells.length, 5);
+  assert.equal(battle.name, 'Starter Deck');
+
+  const preset = DECKS[0];
+  const copy = presetToBattleDeck(preset);
+  assert.deepEqual(copy.bosses, preset.bosses);
+  assert.deepEqual(copy.spells, preset.spells);
+  copy.bosses.push('x');
+  assert.equal(preset.bosses.length, 6);
+});
+
+// ---------------------------------------------------------------------------
+// Pack generation
+// ---------------------------------------------------------------------------
+
+test('generatePack rolls 5 cards: 4 bosses + 1 spell with valid rarities', () => {
+  const profile = createStarterProfile();
+  for (let seed = 1; seed <= 40; seed += 1) {
+    const pack = generatePack(profile, seededRng(seed));
+    assert.equal(pack.length, PACK_SIZE);
+    const bosses = pack.slice(0, 4);
+    const spell = pack[4];
+    for (const id of bosses) {
+      assert.ok(CARDS[id], `unknown id ${id}`);
+      assert.equal(CARDS[id].kind, 'boss');
+    }
+    assert.equal(CARDS[spell].kind, 'spell');
+    // the hit slot is always rare or better
+    assert.ok(['rare', 'epic', 'legendary'].includes(CARDS[bosses[3]].rarity));
+    // with 4 bosses + 1 spell, at least 4 bosses per pack
+    assert.equal(pack.filter((id) => CARDS[id].kind === 'boss').length, 4);
+  }
+});
+
+test('generatePack is deterministic with a seeded rng', () => {
+  const profile = createStarterProfile();
+  assert.deepEqual(generatePack(profile, seededRng(123)), generatePack(profile, seededRng(123)));
+});
+
+test('generatePack prefers cards the player owns fewer than 2 copies of', () => {
+  // Give the player 2 copies of every common boss except Fyrakk.
+  const collection = { ...starterCollection() };
+  for (const id of BOSS_POOLS.common) collection[id] = 2;
+  collection.fyrakk = 0;
+  const profile = { ...createStarterProfile(), collection };
+  // rng constant 0 → common rarity, first preferred card in the pool
+  const pack = generatePack(profile, () => 0);
+  assert.deepEqual(pack.slice(0, 3), ['fyrakk', 'fyrakk', 'fyrakk']);
+});
+
+test('legendary pity forces a legendary on the 20th pack', () => {
+  const base = createStarterProfile();
+  const lucky = {
+    ...base,
+    stats: { ...base.stats, packsSinceLegendary: LEGENDARY_PITY - 1 },
+  };
+  const pack = generatePack(lucky, () => 0);
+  assert.equal(CARDS[pack[3]].rarity, 'legendary');
+  assert.equal(pack.filter((id) => CARDS[id].rarity === 'legendary').length >= 1, true);
+
+  // 18 packs since a legendary does not force one
+  const notYet = {
+    ...base,
+    stats: { ...base.stats, packsSinceLegendary: LEGENDARY_PITY - 2 },
+  };
+  const pack2 = generatePack(notYet, () => 0);
+  assert.equal(CARDS[pack2[3]].rarity, 'rare');
+});
+
+test('openPack deducts coins, adds cards to the collection and flags new cards', () => {
+  const profile = createStarterProfile();
+  const before = JSON.parse(JSON.stringify(profile));
+  const result = openPack(profile, seededRng(42));
+
+  // original profile is untouched (immutable update)
+  assert.deepEqual(profile, before);
+
+  assert.equal(result.profile.coins, profile.coins - PACK_COST);
+  assert.equal(result.cards.length, 5);
+  assert.equal(result.profile.stats.packsOpened, 1);
+
+  const running = { ...profile.collection };
+  for (const card of result.cards) {
+    const beforeCount = running[card.id] || 0;
+    assert.equal(card.isNew, beforeCount === 0);
+    assert.equal(card.copiesBefore, beforeCount);
+    assert.equal(card.copiesAfter, beforeCount + 1);
+    running[card.id] = beforeCount + 1;
+  }
+  assert.deepEqual(result.profile.collection, running);
+
+  // total copies increased by exactly 5
+  const total = (c) => Object.values(c).reduce((a, b) => a + b, 0);
+  assert.equal(total(result.profile.collection), total(profile.collection) + 5);
+});
+
+test('openPack pity counter increments without a legendary and resets on one', () => {
+  const base = createStarterProfile();
+
+  // rng constant 0 gives only common/rare results → no legendary, counter increments
+  const noLeg = openPack(base, () => 0);
+  const hasLegendary = noLeg.cards.some((c) => CARDS[c.id].rarity === 'legendary');
+  assert.equal(hasLegendary, false);
+  assert.equal(noLeg.profile.stats.packsSinceLegendary, 1);
+
+  // when the pity timer triggers, a legendary is included and the counter resets
+  const forced = {
+    ...base,
+    stats: { ...base.stats, packsSinceLegendary: LEGENDARY_PITY - 1 },
+  };
+  const opened = openPack(forced, () => 0);
+  assert.ok(opened.cards.some((c) => CARDS[c.id].rarity === 'legendary'));
+  assert.equal(opened.profile.stats.packsSinceLegendary, 0);
+});
+
+test('openPack throws when the player cannot afford a pack', () => {
+  const broke = { ...createStarterProfile(), coins: PACK_COST - 1 };
+  assert.throws(() => openPack(broke), /need 100 coins/i);
+  const ok = { ...createStarterProfile(), coins: PACK_COST };
+  const result = openPack(ok, seededRng(1));
+  assert.equal(result.profile.coins, 0);
+});
+
+// ---------------------------------------------------------------------------
+// Rewards
+// ---------------------------------------------------------------------------
+
+test('recordGameResult awards coins and tracks wins/losses', () => {
+  const profile = createStarterProfile();
+  let res = recordGameResult(profile, PLAYER);
+  assert.equal(res.coinsEarned, WIN_REWARD);
+  assert.equal(res.profile.coins, profile.coins + WIN_REWARD);
+  assert.equal(res.profile.stats.wins, 1);
+  assert.equal(res.profile.stats.losses, 0);
+
+  res = recordGameResult(res.profile, AI);
+  assert.equal(res.coinsEarned, LOSS_REWARD);
+  assert.equal(res.profile.coins, profile.coins + WIN_REWARD + LOSS_REWARD);
+  assert.equal(res.profile.stats.wins, 1);
+  assert.equal(res.profile.stats.losses, 1);
+  // other stats survive
+  assert.equal(res.profile.stats.packsOpened, 0);
+});
+
+// ---------------------------------------------------------------------------
+// Save / load
+// ---------------------------------------------------------------------------
+
+test('normalizeProfile repairs bad or incomplete saves', () => {
+  const starter = createStarterProfile();
+
+  assert.deepEqual(normalizeProfile(null), starter);
+  assert.deepEqual(normalizeProfile('nonsense'), starter);
+  assert.deepEqual(normalizeProfile({ version: 99 }), starter);
+
+  const repaired = normalizeProfile({
+    version: 1,
+    coins: -50,
+    collection: { fyrakk: 2, ragnaros: 0, bogus: 4, helya: 'x' },
+    decks: [{ id: 'd1', name: 'Mine', cards: ['fyrakk', 'bogus', 'potion'] }],
+    activeDeckId: 'nope',
+    stats: { wins: 3, losses: -2 },
+  });
+  assert.equal(repaired.coins, starter.coins); // invalid negative → default
+  assert.equal(repaired.collection.fyrakk, 2);
+  assert.equal(repaired.collection.ragnaros, undefined);
+  assert.equal(repaired.collection.bogus, undefined);
+  assert.equal(repaired.collection.helya, undefined);
+  assert.deepEqual(repaired.decks[0].cards, ['fyrakk', 'potion']);
+  assert.equal(repaired.activeDeckId, 'd1');
+  assert.equal(repaired.stats.wins, 3);
+  assert.equal(repaired.stats.losses, 0);
+  assert.equal(repaired.stats.packsOpened, 0);
+});
+
+test('loadProfile returns the starter profile when no localStorage exists', () => {
+  const profile = loadProfile();
+  assert.equal(profile.coins, STARTING_COINS);
+  assert.equal(profile.decks.length, 1);
+  // saveProfile must not throw without localStorage
+  assert.doesNotThrow(() => saveProfile(profile));
+});
+
+// ---------------------------------------------------------------------------
+// A player-built starter deck plays a full game
+// ---------------------------------------------------------------------------
+
+test('starter deck plays a full game against an AI preset', () => {
+  const profile = createStarterProfile();
+  const playerDeck = deckToBattleDeck(profile.decks[0]);
+  assert.ok(playerDeck.bosses.length > 0);
+  const gameDeck = { ...playerDeck, bosses: playerDeck.bosses, spells: playerDeck.spells };
+  const aiDeck = presetToBattleDeck(DECKS[0]);
+
+  let game = createGame({
+    playerDeck: [...gameDeck.bosses, ...gameDeck.spells],
+    aiDeck: [...aiDeck.bosses, ...aiDeck.spells],
+    rng: seededRng(31),
+  });
+  game = chooseStarter(game, PLAYER, chooseAiStarter(game, PLAYER));
+  game = chooseStarter(game, AI, chooseAiStarter(game, AI));
+
+  let guard = 0;
+  while (!game.winner && guard < 3000) {
+    guard += 1;
+    const side = game.pending ? game.pending.player : game.activePlayer;
+    const action = nextAiAction(game, side);
+    game = applyAction(game, action);
+  }
+  assert.ok(game.winner, 'game should finish');
+});

@@ -2,6 +2,8 @@
 // Raidbound TCG — SVG glyphs (types, Might, boss emblems)
 // ---------------------------------------------------------------------------
 
+import { RARITIES } from '../data/cards.js';
+
 export function MightIcon({ size = 12, className = '' }) {
   return (
     <svg
@@ -301,5 +303,40 @@ export function Emblem({ name, className = '' }) {
     >
       {content}
     </svg>
+  );
+}
+
+export function CoinIcon({ size = 16, className = '' }) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="12" cy="12" r="10" fill="currentColor" />
+      <circle cx="12" cy="12" r="7" fill="none" stroke="rgba(46, 27, 5, 0.55)" strokeWidth="1.6" />
+      <path
+        d="M12 6.5 13.7 10.3 17.8 10.8 14.7 13.5 15.6 17.6 12 15.6 8.4 17.6 9.3 13.5 6.2 10.8 10.3 10.3z"
+        fill="rgba(46, 27, 5, 0.68)"
+      />
+    </svg>
+  );
+}
+
+export function RarityGem({ rarity, withLabel = false }) {
+  const r = RARITIES[rarity];
+  if (!r) return null;
+  return (
+    <span className="rarity-gem-wrap" title={r.name}>
+      <span className="rarity-gem" style={{ '--rc': r.color, '--rglow': r.glow }} />
+      {withLabel && (
+        <span className="rarity-label" style={{ color: r.color }}>
+          {r.name}
+        </span>
+      )}
+    </span>
   );
 }
