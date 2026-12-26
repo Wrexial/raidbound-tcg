@@ -6354,3 +6354,57 @@ button {
     animation: none;
   }
 }
+
+
+/* Bench type-matchup QOL badges (vs opposing active boss) */
+
+.unit--bench.is-matchup-strong {
+  border-color: rgba(110, 231, 160, 0.42);
+  box-shadow: 0 0 0 1px rgba(110, 231, 160, 0.18), 0 0 16px rgba(60, 190, 120, 0.12);
+}
+
+.unit--bench.is-matchup-weak {
+  border-color: rgba(255, 120, 100, 0.4);
+  box-shadow: 0 0 0 1px rgba(255, 120, 100, 0.16), 0 0 16px rgba(220, 70, 60, 0.1);
+}
+
+.bench-matchup {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+.bench-matchup--strong {
+  color: #c7ffd8;
+  border: 1px solid rgba(130, 240, 170, 0.7);
+  background: rgba(20, 74, 46, 0.88);
+}
+
+.bench-matchup--weak {
+  color: #ffd0c7;
+  border: 1px solid rgba(255, 135, 115, 0.7);
+  background: rgba(96, 30, 26, 0.9);
+}
+
+/* Keep the badge legible on the compact mobile bench art */
+@media (max-width: 620px) {
+  .bench-matchup {
+    top: 1px;
+    right: 2px;
+    padding: 0 4px;
+    font-size: 6.5px;
+  }
+}

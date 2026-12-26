@@ -568,6 +568,7 @@ export default function Game({
                     boss={b}
                     side={AI}
                     zone="bench"
+                    matchupCard={player.active ? getCard(player.active.cardId) : null}
                     highlight={isHighlighted(AI, 'bench', b)}
                     onClick={mode ? () => handleUnitClick(AI, 'bench', b) : undefined}
                     hit={game.lastHit}
@@ -631,6 +632,7 @@ export default function Game({
                     boss={b}
                     side={PLAYER}
                     zone="bench"
+                    matchupCard={ai.active ? getCard(ai.active.cardId) : null}
                     highlight={isHighlighted(PLAYER, 'bench', b)}
                     onClick={mode ? () => handleUnitClick(PLAYER, 'bench', b) : undefined}
                     hit={game.lastHit}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { TYPES, getCard } from '../data/cards.js';
 import { KEYWORDS, bossKeywords, battlecryText, keywordTextList } from '../data/keywords.js';
-import { effectiveHp, maxHp } from '../game/engine.js';
+import { effectiveHp, maxHp, typeMatchup } from '../game/engine.js';
 import { Emblem, MightIcon, TypeIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 
@@ -58,7 +58,16 @@ function keywordTitle(card, kw) {
  *   onAttack: (i) => void,
  * }
  */
-export function BossUnit({ boss, side = 'player', zone, highlight = false, onClick, attacks, hit }) {
+export function BossUnit({
+  boss,
+  side = 'player',
+  zone,
+  highlight = false,
+  onClick,
+  attacks,
+  hit,
+  matchupCard = null,
+}) {
   const [fx, setFx] = useState(null);
 
   useEffect(() => {
@@ -91,7 +100,16 @@ export function BossUnit({ boss, side = 'player', zone, highlight = false, onCli
   const title = `${card.name}, ${card.title} — ${location}. Weak to ${TYPES[type.weak].name}. Attacks: ${attacksSummary}.${
     keywordInfo.length ? ` ${keywordInfo.join(' ')}` : ''
   }`;
+  const matchup = zone === 'bench' ? typeMatchup(card, matchupCard) : null;
+  const matchupLabel =
+    matchup === 'strong'
+      ? ` ▲ Strong vs ${matchupCard.name} (deals ×2 damage)`
+      : matchup === 'weak'
+        ? ` ▼ Weak vs ${matchupCard.name} (takes ×2 damage)`
+        : '';
+  const titleWithMatchup = `${title}${matchupLabel}`;
   const targetClass = highlight ? 'is-target' : '';
+  const matchupClass = matchup ? `is-matchup-${matchup}` : '';
   const sideClass = side === 'ai' ? 'unit--ai' : 'unit--player';
   const fxClass =
     fx === 'attacking'
@@ -105,10 +123,10 @@ export function BossUnit({ boss, side = 'player', zone, highlight = false, onCli
   if (zone === 'bench') {
     return (
       <div
-        className={`unit unit--bench ${sideClass} ${targetClass} ${fxClass}`}
+        className={`unit unit--bench ${sideClass} ${targetClass} ${matchupClass} ${fxClass}`}
         style={style}
         onClick={onClick}
-        title={title}
+        title={titleWithMatchup}
       >
         <div className="unit__art">
           <Emblem name={card.emblem} className="unit__emblem unit__emblem--fallback" />
@@ -129,6 +147,18 @@ export function BossUnit({ boss, side = 'player', zone, highlight = false, onCli
                 );
               })}
             </div>
+          )}
+          {matchup && (
+            <span
+              className={`bench-matchup bench-matchup--${matchup}`}
+              title={
+                matchup === 'strong'
+                  ? `Strong vs ${matchupCard.name}: this boss deals ×2 damage to it.`
+                  : `Weak vs ${matchupCard.name}: this boss takes ×2 damage from it.`
+              }
+            >
+              {matchup === 'strong' ? '▲ Strong' : '▼ Weak'}
+            </span>
           )}
           {localHit && <HitPop hit={localHit} />}
         </div>

@@ -15,6 +15,7 @@ import {
   maxHp,
   hasActiveShield,
   tauntBlocksSwitch,
+  typeMatchup,
 } from '../src/game/engine.js';
 import { chooseAiStarter } from '../src/game/ai.js';
 import {
@@ -257,6 +258,20 @@ test('spell shield negates the first targeted enemy spell, then breaks', () => {
   broken.players.ai.active.shieldBroken = true;
   const after = playSpell(broken, PLAYER, 30, 2);
   assert.equal(after.players.ai.active.damage, 20);
+});
+
+test('bench matchup helper identifies strong, weak and neutral type pairs', () => {
+  const fire = getCard('ragnaros'); // Fire, strong vs Frost, weak to Physical
+  const frost = getCard('lich-king'); // Frost
+  const physical = getCard('chief-corewright-kasreth'); // Physical
+  const arcane = getCard('algalon'); // Arcane (neutral vs Fire)
+  assert.equal(typeMatchup(fire, frost), 'strong');
+  assert.equal(typeMatchup(frost, fire), 'weak');
+  assert.equal(typeMatchup(fire, physical), 'weak');
+  assert.equal(typeMatchup(physical, fire), 'strong');
+  assert.equal(typeMatchup(fire, arcane), null);
+  assert.equal(typeMatchup(fire, fire), null);
+  assert.equal(typeMatchup(fire, null), null);
 });
 
 // ---------------------------------------------------------------------------

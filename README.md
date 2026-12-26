@@ -86,7 +86,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Sound effects with a mute toggle** — synthesized Web Audio SFX for packs, battles,
   crafting and rewards (no audio files needed), with a sound button in the nav and battle
   topbar.
-- **104 unit tests** covering the battle engine, boss keywords, battle modifiers, Terrain
+- **105 unit tests** covering the battle engine, boss keywords, battle modifiers, Terrain
   cards & Battle Arenas, AI, expansion packs, Campaign, Boss Rush, Achievements, the
   1,067-boss roster and 8-type wheel, expansion mapping, crafting, daily quests, Arena
   drafting, deck codes, deck validation and save data.
@@ -97,7 +97,8 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   attack they already have the Might for. Plus hand cards, live damage previews (including
   ×2 weakness badges), battle log, floating damage numbers, attack lunge / hit shake / flash
   animations, battle modifier chips, targeting highlights, starter choice and promotion
-  prompts.
+  prompts. Bench bosses show **▲ Strong / ▼ Weak** badges against the opposing active boss's
+  type so you can plan promotions and retreats at a glance.
 - **Responsive** layout for desktop, tablet and mobile (sticky hand bar on phones).
 - **No backend** — the whole game runs in the browser, and the engine is pure,
   deterministic JavaScript covered by unit tests.
@@ -593,7 +594,7 @@ battles.
 npm test
 ```
 
-The suite (104 tests) covers:
+The suite (105 tests) covers:
 
 - card/deck data integrity (1,067 bosses, 14 spells, 16 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -637,6 +638,7 @@ The suite (104 tests) covers:
 - boss keywords: data validity & spread, Battlecry triggers, Enrage +10 while damaged,
   Regenerate turn-start healing, Taunt blocking retreat/Shadowstep, and Spell Shield
   absorbing the first targeted enemy spell then breaking
+- bench matchup helper (strong / weak / neutral type pairs against the opposing active boss)
 - battle modifiers: normalized per-side rules, HP/attack/start-Might bonuses in
   `createGame`, `chooseStarter`, `maxHp`/`effectiveHp` and `previewAttack`
 - Campaign: 12 chapters × 4 deterministic decks & modifiers, sequential unlock rules,

@@ -74,6 +74,18 @@ export function maxAttackCost(card) {
   return Math.max(...card.attacks.map((a) => a.cost));
 }
 
+/**
+ * Type matchup of one boss card against another:
+ * 'strong' when card's type beats the opponent, 'weak' when the opponent's type
+ * beats card, or null for neutral matchups. Used for bench QOL badges.
+ */
+export function typeMatchup(card, opponentCard) {
+  if (!card || !opponentCard) return null;
+  if (TYPES[card.type]?.strong === opponentCard.type) return 'strong';
+  if (TYPES[opponentCard.type]?.strong === card.type) return 'weak';
+  return null;
+}
+
 export function canAttackNow(state, side = state.activePlayer) {
   if (state.phase !== 'battle' || state.winner || state.pending) return false;
   if (state.activePlayer !== side) return false;

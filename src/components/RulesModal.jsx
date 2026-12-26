@@ -132,6 +132,11 @@ export function RulesModal({ onClose }) {
               example, Molten Core gives Fire bosses +10 attack damage).
             </li>
             <li>
+              <b>Bench matchups</b> — bench bosses show an <b>▲ Strong</b> or <b>▼ Weak</b> badge
+              comparing their type to the opposing active boss, so you can see who counters the
+              current threat before promoting or retreating.
+            </li>
+            <li>
               <b>Arena Draft</b> (Arena tab) lets you draft 6 bosses, 5 spells and 1 terrain from
               scratch and chase 3 wins for coin prizes — entry costs 100 coins.
             </li>
