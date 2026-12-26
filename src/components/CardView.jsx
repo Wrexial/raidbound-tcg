@@ -1,5 +1,6 @@
 import { TYPES } from '../data/cards.js';
 import { Emblem, MightIcon, TypeIcon } from './icons.jsx';
+import { Portrait } from './Portrait.jsx';
 
 export function CostPips({ cost, size = 10 }) {
   return (
@@ -101,7 +102,9 @@ export function HandCard({
       </div>
 
       <div className="card__art">
-        <Emblem name={card.emblem} className="card__emblem" />
+        <Emblem name={card.emblem} className="card__emblem card__emblem--fallback" />
+        <Portrait id={card.id} className="card__portrait" />
+        <div className="card__art-shade" aria-hidden="true" />
         <div className="card__type">
           <TypeIcon type={card.type} size={9} /> {type.name}
         </div>

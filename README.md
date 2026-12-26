@@ -14,9 +14,11 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   <img src="docs/mobile-battle.png" alt="Mobile battle screen" width="260" />
 </p>
 
-> Fan-made, non-commercial project. World of Warcraft and its characters are trademarks
-> of Blizzard Entertainment. This project is not affiliated with or endorsed by Blizzard.
-> All artwork is original CSS/SVG — no game assets are included.
+> **Fan-made, non-commercial project.** World of Warcraft and its characters are
+> trademarks and copyrights of Blizzard Entertainment. This project is not affiliated with
+> or endorsed by Blizzard. Boss portraits were sourced from the community-run
+> [Warcraft Wiki](https://warcraft.wiki.gg) and remain © Blizzard Entertainment; the card
+> frames, icons, UI and game code are original. See [Portraits & credits](#portraits--credits).
 
 ---
 
@@ -25,15 +27,17 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Simple, readable rules** — draw, channel Might, play bosses, cast one spell, retreat,
   then attack. Attacking ends your turn.
 - **30 raid bosses** across **6 elemental types** (Fire, Frost, Nature, Shadow, Arcane, Fel)
-  with a clean rock-paper-scissors-style type wheel: strong attacks deal **double damage**.
+  with a clean rock-paper-scissors-style type wheel: strong attacks deal **double damage** —
+  each with a character portrait on its card and board unit (SVG emblems remain as a
+  fallback if an image is missing).
 - **5 preset decks** (11 cards each: 6 bosses + 5 spells), balanced so every deck contains
   exactly one boss of each type. The AI picks one of the other decks at random.
 - **5 spells** — Healing Potion, Arcane Intellect, Shadow Bolt, Bloodlust, Shadowstep.
 - **AI opponent** that channels Might, builds a bench, uses spells, retreats wounded bosses,
   promotes wisely, and goes for lethal.
-- **Full battle UI** — hand cards, active/bench units, live damage previews (including ×2
-  weakness badges), battle log, floating damage numbers, targeting highlights, starter
-  choice and promotion prompts.
+- **Full battle UI** — a centered battlefield with each bench lined up *behind* its active
+  boss, hand cards, live damage previews (including ×2 weakness badges), battle log,
+  floating damage numbers, targeting highlights, starter choice and promotion prompts.
 - **Responsive** layout for desktop, tablet and mobile (sticky hand bar on phones).
 - **No backend** — the whole game runs in the browser, and the engine is pure,
   deterministic JavaScript covered by unit tests.
@@ -136,7 +140,10 @@ Each boss has two attacks with a Might cost (1–3) and base damage (20–85).
 .
 ├─ index.html                 # Vite entry, fonts, meta
 ├─ netlify.toml               # Netlify build + SPA redirect config
-├─ public/favicon.svg
+├─ public/
+│  ├─ favicon.svg
+│  └─ portraits/              # 30 boss portrait images (<boss-id>.jpg)
+├─ docs/                      # README screenshots
 ├─ src/
 │  ├─ main.jsx                # React bootstrap
 │  ├─ App.jsx                 # Menu ↔ Game screen switch
@@ -152,6 +159,7 @@ Each boss has two attacks with a Might cost (1–3) and base damage (20–85).
 │     ├─ Game.jsx             # Battle screen, AI turn driver, overlays, log
 │     ├─ CardView.jsx         # Full card rendering (bosses + spells)
 │     ├─ BossUnit.jsx         # Active / bench board units + attack buttons
+│     ├─ Portrait.jsx         # Boss portrait <img> with graceful fallback
 │     ├─ RulesModal.jsx       # "How to Play" modal + type chips
 │     └─ icons.jsx            # SVG type icons, Might icon, 20 boss emblems
 └─ tests/
@@ -170,6 +178,23 @@ Each boss has two attacks with a Might cost (1–3) and base damage (20–85).
   in AI-vs-AI simulations for balance checks.
 
 ---
+
+## Portraits & credits
+
+- **Boss portraits** live in `public/portraits/` as `<boss-id>.jpg` (e.g.
+  `public/portraits/ragnaros.jpg`, matching the card `id` in `src/data/cards.js`).
+  They were pulled from [Warcraft Wiki](https://warcraft.wiki.gg) via its MediaWiki API and
+  resized/compressed to ~680 px JPEGs. All character art remains the property of Blizzard
+  Entertainment and is used here for a non-commercial fan project.
+- Cards render like this: `<Portrait id={card.id} />` over a type-colored gradient with the
+  original SVG emblem underneath. If an image is missing it hides itself and the emblem
+  shows instead — no code changes needed to swap art.
+- **To use your own art:** replace the file at `public/portraits/<boss-id>.jpg` (landscape
+  or portrait both work; images are cropped with `object-fit: cover`). To add portraits
+  for new bosses, add the card to `src/data/cards.js` with a matching `id` and drop in the
+  image.
+- The card frames, type icons, Might icon, spell glyphs, UI, and all code are original to
+  this project.
 
 ## Tests
 

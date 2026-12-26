@@ -1,5 +1,6 @@
 import { TYPES, getCard } from '../data/cards.js';
 import { Emblem, MightIcon, TypeIcon } from './icons.jsx';
+import { Portrait } from './Portrait.jsx';
 
 function hitFor(hit, boss) {
   return hit && hit.uid === boss.uid ? hit : null;
@@ -71,7 +72,9 @@ export function BossUnit({ boss, zone, highlight = false, onClick, attacks, hit 
         title={title}
       >
         <div className="unit__art">
-          <Emblem name={card.emblem} className="unit__emblem" />
+          <Emblem name={card.emblem} className="unit__emblem unit__emblem--fallback" />
+          <Portrait id={card.id} className="unit__portrait" />
+          <div className="unit__art-shade" aria-hidden="true" />
           {localHit && <HitPop hit={localHit} />}
         </div>
         <div className="unit__name">{card.name}</div>
@@ -98,7 +101,9 @@ export function BossUnit({ boss, zone, highlight = false, onClick, attacks, hit 
       title={title}
     >
       <div className="unit__art">
-        <Emblem name={card.emblem} className="unit__emblem" />
+        <Emblem name={card.emblem} className="unit__emblem unit__emblem--fallback" />
+        <Portrait id={card.id} className="unit__portrait" />
+        <div className="unit__art-shade" aria-hidden="true" />
         {localHit && <HitPop hit={localHit} />}
       </div>
 

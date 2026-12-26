@@ -4,6 +4,7 @@ import { getCard, TYPES } from '../data/cards.js';
 import { HandCard } from './CardView.jsx';
 import { RulesModal } from './RulesModal.jsx';
 import { Emblem, TypeIcon } from './icons.jsx';
+import { Portrait } from './Portrait.jsx';
 
 export default function DeckSelect({ onStart }) {
   const [selectedId, setSelectedId] = useState(DECKS[0].id);
@@ -73,6 +74,7 @@ export default function DeckSelect({ onStart }) {
                       title={`${card.name} (${t.name})`}
                     >
                       <Emblem name={card.emblem} />
+                      <Portrait id={id} className="deck-emblem__img" />
                     </span>
                   );
                 })}
@@ -105,6 +107,7 @@ export default function DeckSelect({ onStart }) {
                 >
                   <div className="roster-item__art">
                     <Emblem name={card.emblem} />
+                    <Portrait id={id} className="roster-item__portrait" />
                   </div>
                   <div className="roster-item__info">
                     <div className="roster-item__name">{card.name}</div>

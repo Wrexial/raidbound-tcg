@@ -395,48 +395,42 @@ export default function Game({ playerDeck, aiDeck, onExit }) {
               <span className="meta-chip meta-chip--name">{aiDeck.name}</span>
             </div>
 
-            <div className="battle-row">
-              <div className="bench-area">
-                {[0, 1, 2].map((i) => {
-                  const b = ai.bench[i];
-                  if (!b) {
-                    return (
-                      <div className="bench-slot-empty" key={`ai-bench-${i}`}>
-                        Bench
-                      </div>
-                    );
-                  }
+            <div className="bench-row">
+              {[0, 1, 2].map((i) => {
+                const b = ai.bench[i];
+                if (!b) {
                   return (
-                    <BossUnit
-                      key={b.uid}
-                      boss={b}
-                      zone="bench"
-                      highlight={isHighlighted(AI, 'bench', b)}
-                      onClick={
-                        mode ? () => handleUnitClick(AI, 'bench', b) : undefined
-                      }
-                      hit={game.lastHit}
-                    />
+                    <div className="bench-slot-empty" key={`ai-bench-${i}`}>
+                      Bench
+                    </div>
                   );
-                })}
-              </div>
-              <div className="active-area">
-                {ai.active ? (
+                }
+                return (
                   <BossUnit
-                    key={ai.active.uid}
-                    boss={ai.active}
-                    zone="active"
-                    highlight={isHighlighted(AI, 'active', ai.active)}
-                    onClick={
-                      mode ? () => handleUnitClick(AI, 'active', ai.active) : undefined
-                    }
-                    attacks={aiAttacks}
+                    key={b.uid}
+                    boss={b}
+                    zone="bench"
+                    highlight={isHighlighted(AI, 'bench', b)}
+                    onClick={mode ? () => handleUnitClick(AI, 'bench', b) : undefined}
                     hit={game.lastHit}
                   />
-                ) : (
-                  <div className="active-empty">No active boss</div>
-                )}
-              </div>
+                );
+              })}
+            </div>
+            <div className="active-row">
+              {ai.active ? (
+                <BossUnit
+                  key={ai.active.uid}
+                  boss={ai.active}
+                  zone="active"
+                  highlight={isHighlighted(AI, 'active', ai.active)}
+                  onClick={mode ? () => handleUnitClick(AI, 'active', ai.active) : undefined}
+                  attacks={aiAttacks}
+                  hit={game.lastHit}
+                />
+              ) : (
+                <div className="active-empty">No active boss</div>
+              )}
             </div>
           </section>
 
@@ -446,48 +440,42 @@ export default function Game({ playerDeck, aiDeck, onExit }) {
 
           {/* ------------------------------ Player side ----------------------------- */}
           <section className="side side--player">
-            <div className="battle-row">
-              <div className="bench-area">
-                {[0, 1, 2].map((i) => {
-                  const b = player.bench[i];
-                  if (!b) {
-                    return (
-                      <div className="bench-slot-empty" key={`player-bench-${i}`}>
-                        Bench
-                      </div>
-                    );
-                  }
+            <div className="active-row">
+              {player.active ? (
+                <BossUnit
+                  key={player.active.uid}
+                  boss={player.active}
+                  zone="active"
+                  highlight={isHighlighted(PLAYER, 'active', player.active)}
+                  onClick={mode ? () => handleUnitClick(PLAYER, 'active', player.active) : undefined}
+                  attacks={playerAttacks}
+                  hit={game.lastHit}
+                />
+              ) : (
+                <div className="active-empty">No active boss</div>
+              )}
+            </div>
+            <div className="bench-row">
+              {[0, 1, 2].map((i) => {
+                const b = player.bench[i];
+                if (!b) {
                   return (
-                    <BossUnit
-                      key={b.uid}
-                      boss={b}
-                      zone="bench"
-                      highlight={isHighlighted(PLAYER, 'bench', b)}
-                      onClick={
-                        mode ? () => handleUnitClick(PLAYER, 'bench', b) : undefined
-                      }
-                      hit={game.lastHit}
-                    />
+                    <div className="bench-slot-empty" key={`player-bench-${i}`}>
+                      Bench
+                    </div>
                   );
-                })}
-              </div>
-              <div className="active-area">
-                {player.active ? (
+                }
+                return (
                   <BossUnit
-                    key={player.active.uid}
-                    boss={player.active}
-                    zone="active"
-                    highlight={isHighlighted(PLAYER, 'active', player.active)}
-                    onClick={
-                      mode ? () => handleUnitClick(PLAYER, 'active', player.active) : undefined
-                    }
-                    attacks={playerAttacks}
+                    key={b.uid}
+                    boss={b}
+                    zone="bench"
+                    highlight={isHighlighted(PLAYER, 'bench', b)}
+                    onClick={mode ? () => handleUnitClick(PLAYER, 'bench', b) : undefined}
                     hit={game.lastHit}
                   />
-                ) : (
-                  <div className="active-empty">No active boss</div>
-                )}
-              </div>
+                );
+              })}
             </div>
           </section>
         </main>
