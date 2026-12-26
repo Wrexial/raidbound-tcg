@@ -4,8 +4,15 @@ import TopNav from './components/TopNav.jsx';
 import PlayScreen from './components/PlayScreen.jsx';
 import DeckBuilder from './components/DeckBuilder.jsx';
 import PacksScreen from './components/PacksScreen.jsx';
+import CollectionScreen from './components/CollectionScreen.jsx';
 import { RulesModal } from './components/RulesModal.jsx';
-import { loadProfile, saveProfile, recordGameResult } from './game/collection.js';
+import {
+  loadProfile,
+  saveProfile,
+  recordGameResult,
+  recordQuestProgress,
+  ensureDaily,
+} from './game/collection.js';
 
 export default function App() {
   const [profile, setProfile] = useState(() => loadProfile());
@@ -27,8 +34,17 @@ export default function App() {
     setTab('decks');
   }
 
+  useEffect(() => {
+    // Roll the daily quests over when the player navigates around on a new day.
+    setProfile((prev) => ensureDaily(prev));
+  }, [tab]);
+
   function handleGameResult(winner) {
     setProfile((prev) => recordGameResult(prev, winner).profile);
+  }
+
+  function handleQuestProgress(metric) {
+    setProfile((prev) => recordQuestProgress(prev, metric));
   }
 
   if (match) {
@@ -40,6 +56,7 @@ export default function App() {
         coins={profile.coins}
         onExit={() => setMatch(null)}
         onResult={handleGameResult}
+        onQuestProgress={handleQuestProgress}
         onOpenPacks={() => {
           setMatch(null);
           setTab('packs');
@@ -57,6 +74,7 @@ export default function App() {
           if (next !== 'decks') setBuilderDeckId(null);
         }}
         coins={profile.coins}
+        dust={profile.dust}
         onRules={() => setShowRules(true)}
       />
 
@@ -76,6 +94,10 @@ export default function App() {
           initialDeckId={builderDeckId}
           onGoPlay={() => setTab('play')}
         />
+      )}
+
+      {tab === 'collection' && (
+        <CollectionScreen profile={profile} setProfile={setProfile} />
       )}
 
       {tab === 'packs' && (

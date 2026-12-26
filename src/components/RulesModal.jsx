@@ -90,6 +90,14 @@ export function RulesModal({ onClose }) {
             <li>Each deck contains 6 bosses and 5 spells, with at most 2 copies of any card. If your deck runs out, you simply stop drawing.</li>
             <li>Spells ignore type matchups.</li>
             <li>
+              Extra copies beyond 2 can be dusted for <b>Arcane Dust</b> in the Collection tab
+              and spent to craft missing cards.
+            </li>
+            <li>
+              Claim a free pack every day and complete daily quests on the Packs tab for bonus
+              coins.
+            </li>
+            <li>
               {BOSS_LIST.length} bosses and {SPELL_LIST.length} spells to collect — every raid
               in WoW history is represented. Open packs to find them all.
             </li>

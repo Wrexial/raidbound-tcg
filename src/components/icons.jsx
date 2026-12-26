@@ -348,6 +348,23 @@ export function CoinIcon({ size = 16, className = '' }) {
   );
 }
 
+export function DustIcon({ size = 16, className = '' }) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M12 2l2.8 6.6L22 11l-7.2 2.4L12 22l-2.8-8.6L2 11l7.2-2.4z" fill="currentColor" />
+      <circle cx="19.5" cy="4.5" r="1.5" fill="currentColor" />
+      <circle cx="4.5" cy="18.5" r="1.2" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function RarityGem({ rarity, withLabel = false }) {
   const r = RARITIES[rarity];
   if (!r) return null;

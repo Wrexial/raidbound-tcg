@@ -1,0 +1,475 @@
+import { useEffect, useState } from 'react';
+import {
+  BOSS_LIST,
+  SPELL_LIST,
+  CARDS,
+  TYPES,
+  RARITIES,
+  TYPE_ORDER,
+  getCard,
+} from '../data/cards.js';
+import {
+  MAX_COPIES,
+  DUST_VALUES,
+  CRAFT_COST,
+  getExtrasSummary,
+  dustExtras,
+  dustAllExtras,
+  craftCard,
+} from '../game/collection.js';
+import { HandCard, SPELL_VISUALS } from './CardView.jsx';
+import { Emblem, TypeIcon, MightIcon, RarityGem, DustIcon } from './icons.jsx';
+import { Portrait } from './Portrait.jsx';
+import { playSound } from '../audio.js';
+
+const TYPE_INDEX = Object.fromEntries(TYPE_ORDER.map((t, i) => [t, i]));
+const BOSSES_SORTED = [...BOSS_LIST].sort((a, b) => {
+  if (a.type !== b.type) return TYPE_INDEX[a.type] - TYPE_INDEX[b.type];
+  const rd = RARITIES[a.rarity].rank - RARITIES[b.rarity].rank;
+  if (rd !== 0) return rd;
+  return a.name.localeCompare(b.name);
+});
+const SPELLS_SORTED = [...SPELL_LIST].sort(
+  (a, b) => RARITIES[a.rarity].rank - RARITIES[b.rarity].rank || a.name.localeCompare(b.name),
+);
+const TOTAL_CARDS = BOSS_LIST.length + SPELL_LIST.length;
+
+export default function CollectionScreen({ profile, setProfile }) {
+  const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), 2800);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const collection = profile.collection || {};
+  const dust = profile.dust || 0;
+  const extrasSummary = getExtrasSummary(profile);
+  const uniqueOwned = Object.keys(CARDS).filter((id) => (collection[id] || 0) > 0).length;
+  const playsetProgress = Object.entries(collection).reduce(
+    (sum, [id, n]) => (CARDS[id] ? sum + Math.min(n, MAX_COPIES) : sum),
+    0,
+  );
+
+  const q = query.trim().toLowerCase();
+  const matches = (card) => {
+    if (!q) return true;
+    return (
+      card.name.toLowerCase().includes(q) ||
+      (card.raid && card.raid.toLowerCase().includes(q)) ||
+      (card.title && card.title.toLowerCase().includes(q)) ||
+      (card.text && card.text.toLowerCase().includes(q))
+    );
+  };
+  const visibleBosses = BOSSES_SORTED.filter(
+    (card) => (filter === 'all' || card.type === filter) && matches(card),
+  );
+  const visibleSpells = SPELLS_SORTED.filter((card) => matches(card));
+
+  const previewCard = selectedId && CARDS[selectedId] ? getCard(selectedId) : null;
+  const previewOwned = previewCard ? collection[previewCard.id] || 0 : 0;
+  const previewExtras = previewCard ? Math.max(0, previewOwned - MAX_COPIES) : 0;
+  const previewExtraValue = previewCard
+    ? previewExtras * (DUST_VALUES[previewCard.rarity] || 0)
+    : 0;
+  const previewCost = previewCard ? CRAFT_COST[previewCard.rarity] || 0 : 0;
+
+  function select(id) {
+    setSelectedId(id);
+  }
+
+  function handleCraft(cardId) {
+    try {
+      const card = getCard(cardId);
+      const res = craftCard(profile, cardId);
+      setProfile(res.profile);
+      setToast(`Crafted ${card.name} for ${res.spent} dust.`);
+      playSound('craft');
+    } catch (err) {
+      setToast(err.message);
+      playSound('click');
+    }
+  }
+
+  function handleDust(cardId) {
+    try {
+      const card = getCard(cardId);
+      const res = dustExtras(profile, cardId);
+      setProfile(res.profile);
+      setToast(
+        `Dusted ${res.dusted} extra ${res.dusted === 1 ? 'copy' : 'copies'} of ${card.name} for ${res.gained} dust.`,
+      );
+      playSound('dust');
+    } catch (err) {
+      setToast(err.message);
+      playSound('click');
+    }
+  }
+
+  function handleDustAll() {
+    try {
+      const res = dustAllExtras(profile);
+      if (res.dusted === 0) {
+        setToast('No extra copies to dust.');
+        return;
+      }
+      setProfile(res.profile);
+      setToast(`Dusted ${res.dusted} extra copies for ${res.gained} dust.`);
+      playSound('dust');
+    } catch (err) {
+      setToast(err.message);
+    }
+  }
+
+  return (
+    <div className="menu collection-screen">
+      <header className="page-head">
+        <div className="section-label">Collection</div>
+        <h1 className="page-title">Inspect, Craft & Dust</h1>
+        <p className="page-sub">
+          Every extra copy beyond {MAX_COPIES} can be dusted for <b>Arcane Dust</b>, then spent
+          to craft the cards you're missing — up to {MAX_COPIES} copies of any card.
+        </p>
+      </header>
+
+      <div className="packs-stats">
+        <div className="stat-box">
+          <span className="stat-box__label">Arcane Dust</span>
+          <span className="stat-box__value dust-value">
+            <DustIcon size={20} /> {dust}
+          </span>
+        </div>
+        <div className="stat-box">
+          <span className="stat-box__label">Cards discovered</span>
+          <span className="stat-box__value">
+            {uniqueOwned} <small>/ {TOTAL_CARDS}</small>
+          </span>
+        </div>
+        <div className="stat-box">
+          <span className="stat-box__label">Playsets (×2)</span>
+          <span className="stat-box__value">
+            {playsetProgress} <small>/ {TOTAL_CARDS * MAX_COPIES}</small>
+          </span>
+        </div>
+        <div className="stat-box">
+          <span className="stat-box__label">Extra copies</span>
+          <span className="stat-box__value">
+            {extrasSummary.copies}{' '}
+            <small>worth {extrasSummary.dust} dust</small>
+          </span>
+        </div>
+      </div>
+
+      <div className="builder">
+        <section className="builder__main">
+          <div className="collection-toolbar">
+            <div className="filter-chips" role="group" aria-label="Filter bosses by type">
+              <button
+                type="button"
+                className={`filter-chip ${filter === 'all' ? 'is-active' : ''}`}
+                onClick={() => setFilter('all')}
+              >
+                All
+              </button>
+              {TYPE_ORDER.map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  className={`filter-chip ${filter === type ? 'is-active' : ''}`}
+                  style={{ color: filter === type ? undefined : TYPES[type].color }}
+                  onClick={() => setFilter(type)}
+                >
+                  <TypeIcon type={type} size={10} /> {TYPES[type].name}
+                </button>
+              ))}
+            </div>
+            <input
+              type="search"
+              className="collection-search"
+              placeholder="Search name, raid or text…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search cards"
+            />
+          </div>
+
+          <div className="collection-toolbar collection-toolbar--sub">
+            <span className="collection-dust-note">
+              <DustIcon size={12} /> Dust values: Common {DUST_VALUES.common} · Rare{' '}
+              {DUST_VALUES.rare} · Epic {DUST_VALUES.epic} · Legendary {DUST_VALUES.legendary}
+            </span>
+            <button
+              type="button"
+              className="btn btn--ghost collection-dust-all"
+              onClick={handleDustAll}
+              disabled={extrasSummary.copies === 0}
+              title={
+                extrasSummary.copies === 0
+                  ? 'No extra copies beyond 2 to dust'
+                  : `Dust ${extrasSummary.copies} extra copies for ${extrasSummary.dust} dust`
+              }
+            >
+              <DustIcon size={13} /> Dust all extras
+              {extrasSummary.copies > 0 ? ` (+${extrasSummary.dust})` : ''}
+            </button>
+          </div>
+
+          <div className="builder-section-head">
+            <h3>Bosses</h3>
+            <span className="builder-section-note">
+              {visibleBosses.length} shown · click a card to inspect
+            </span>
+          </div>
+          {visibleBosses.length === 0 ? (
+            <p className="collection-empty">No bosses match your filters.</p>
+          ) : (
+            <div className="collection-grid">
+              {visibleBosses.map((card) => {
+                const t = TYPES[card.type];
+                const rarity = RARITIES[card.rarity];
+                const owned = collection[card.id] || 0;
+                const extras = Math.max(0, owned - MAX_COPIES);
+                const extraValue = extras * (DUST_VALUES[card.rarity] || 0);
+                const cost = CRAFT_COST[card.rarity] || 0;
+                const canCraft = owned < MAX_COPIES;
+                const canAffordCraft = dust >= cost;
+                return (
+                  <div
+                    key={card.id}
+                    className={`col-card ${owned === 0 ? 'is-locked' : ''} ${selectedId === card.id ? 'is-selected' : ''}`}
+                    style={{ '--tc': t.color, '--tc2': t.color2, '--rc': rarity.color }}
+                    onClick={() => select(card.id)}
+                    title={`${card.name} — ${card.title}. Owned ${owned}.`}
+                  >
+                    <div className="col-art">
+                      <Emblem name={card.emblem} className="col-art__emblem" />
+                      <Portrait id={card.id} className="col-art__portrait" />
+                      {owned === 0 && <span className="col-lock">Not owned</span>}
+                      <RarityGem rarity={card.rarity} />
+                    </div>
+                    <div className="col-body">
+                      <div className="col-name">{card.name}</div>
+                      <div className="col-meta">
+                        <span style={{ color: t.color }}>
+                          <TypeIcon type={card.type} size={9} /> {t.name}
+                        </span>
+                        <span>{card.hp} HP</span>
+                        <span className="col-owned">
+                          Owned {owned}
+                          {extras > 0 ? ` · ${extras} extra` : ''}
+                        </span>
+                      </div>
+                      <div className="col-attacks">
+                        {card.attacks.map((atk) => (
+                          <span
+                            key={atk.name}
+                            className="col-atk"
+                            title={`${atk.name} — ${atk.cost} Might for ${atk.damage} damage`}
+                          >
+                            {Array.from({ length: atk.cost }, (_, i) => (
+                              <MightIcon key={i} size={7} />
+                            ))}
+                            <b>{atk.damage}</b>
+                          </span>
+                        ))}
+                      </div>
+                      <div className="collect-controls">
+                        {extras > 0 && (
+                          <button
+                            type="button"
+                            className="collect-btn collect-btn--dust"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDust(card.id);
+                            }}
+                            title={`Dust ${extras} extra ${extras === 1 ? 'copy' : 'copies'} for ${extraValue} dust`}
+                          >
+                            <DustIcon size={10} /> Dust +{extraValue}
+                          </button>
+                        )}
+                        {canCraft && (
+                          <button
+                            type="button"
+                            className={`collect-btn collect-btn--craft ${canAffordCraft ? '' : 'is-disabled'}`}
+                            disabled={!canAffordCraft}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCraft(card.id);
+                            }}
+                            title={
+                              canAffordCraft
+                                ? `Craft ${card.name} for ${cost} dust`
+                                : `Need ${cost - dust} more dust to craft ${card.name}`
+                            }
+                          >
+                            Craft {cost} <DustIcon size={10} />
+                          </button>
+                        )}
+                        {!canCraft && extras === 0 && (
+                          <span className="collect-max">Max copies</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="builder-section-head builder-section-head--spells">
+            <h3>Spells</h3>
+            <span className="builder-section-note">{visibleSpells.length} shown · cast 1 per turn</span>
+          </div>
+          {visibleSpells.length === 0 ? (
+            <p className="collection-empty">No spells match your search.</p>
+          ) : (
+            <div className="spell-grid">
+              {visibleSpells.map((card) => {
+                const rarity = RARITIES[card.rarity];
+                const owned = collection[card.id] || 0;
+                const extras = Math.max(0, owned - MAX_COPIES);
+                const extraValue = extras * (DUST_VALUES[card.rarity] || 0);
+                const cost = CRAFT_COST[card.rarity] || 0;
+                const canCraft = owned < MAX_COPIES;
+                const canAffordCraft = dust >= cost;
+                const visual = SPELL_VISUALS[card.id] || { emblem: 'star' };
+                return (
+                  <div
+                    key={card.id}
+                    className={`spell-row ${owned === 0 ? 'is-locked' : ''} ${selectedId === card.id ? 'is-selected' : ''}`}
+                    style={{ '--rc': rarity.color }}
+                    onClick={() => select(card.id)}
+                  >
+                    <div className="spell-row__icon">
+                      <Emblem name={visual.emblem} />
+                    </div>
+                    <div className="spell-row__info">
+                      <div className="spell-row__name">
+                        {card.name} <RarityGem rarity={card.rarity} />
+                      </div>
+                      <div className="spell-row__text">{card.text}</div>
+                      <div className="spell-row__owned">
+                        {owned === 0 ? 'Not owned' : `Owned ${owned}`}
+                        {extras > 0 ? ` · ${extras} extra` : ''}
+                      </div>
+                    </div>
+                    <div className="collect-controls">
+                      {extras > 0 && (
+                        <button
+                          type="button"
+                          className="collect-btn collect-btn--dust"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDust(card.id);
+                          }}
+                          title={`Dust ${extras} extra ${extras === 1 ? 'copy' : 'copies'} for ${extraValue} dust`}
+                        >
+                          <DustIcon size={10} /> Dust +{extraValue}
+                        </button>
+                      )}
+                      {canCraft && (
+                        <button
+                          type="button"
+                          className={`collect-btn collect-btn--craft ${canAffordCraft ? '' : 'is-disabled'}`}
+                          disabled={!canAffordCraft}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCraft(card.id);
+                          }}
+                          title={
+                            canAffordCraft
+                              ? `Craft ${card.name} for ${cost} dust`
+                              : `Need ${cost - dust} more dust to craft ${card.name}`
+                          }
+                        >
+                          Craft {cost} <DustIcon size={10} />
+                        </button>
+                      )}
+                      {!canCraft && extras === 0 && (
+                        <span className="collect-max">Max copies</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <aside className="builder__preview collection-preview">
+          <div className="detail-label">Card Preview</div>
+          {previewCard ? (
+            <>
+              <div className="builder-preview-card" aria-hidden="true">
+                <HandCard card={previewCard} />
+              </div>
+              <p className="builder-preview-name">{previewCard.name}</p>
+              <div className="collection-detail-meta">
+                <span>
+                  Owned {previewOwned} / {MAX_COPIES} for decks
+                </span>
+                {previewExtras > 0 && (
+                  <span>
+                    {previewExtras} extra {previewExtras === 1 ? 'copy' : 'copies'} · worth{' '}
+                    {previewExtraValue} dust
+                  </span>
+                )}
+                <span>{RARITIES[previewCard.rarity].name}</span>
+              </div>
+              <div className="collection-detail-actions">
+                {previewExtras > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn--primary"
+                    onClick={() => handleDust(previewCard.id)}
+                  >
+                    Dust {previewExtras} extra {previewExtras === 1 ? 'copy' : 'copies'} · +
+                    {previewExtraValue} <DustIcon size={12} />
+                  </button>
+                )}
+                {previewOwned < MAX_COPIES && (
+                  <button
+                    type="button"
+                    className={`btn ${dust >= previewCost ? 'btn--primary' : ''}`}
+                    disabled={dust < previewCost}
+                    onClick={() => handleCraft(previewCard.id)}
+                    title={
+                      dust >= previewCost
+                        ? `Craft ${previewCard.name} for ${previewCost} dust`
+                        : `Need ${previewCost - dust} more dust`
+                    }
+                  >
+                    Craft copy · {previewCost} <DustIcon size={12} />
+                  </button>
+                )}
+                {previewExtras === 0 && previewOwned >= MAX_COPIES && (
+                  <span className="collection-detail-done">Max copies owned</span>
+                )}
+              </div>
+              <p className="builder-preview-note">
+                Extra copies beyond {MAX_COPIES} can be dusted; spend dust to craft missing cards.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="builder-preview-empty">
+                Select a card to preview, craft or dust extra copies.
+              </div>
+              <p className="builder-preview-note">Click any card tile or spell row.</p>
+            </>
+          )}
+        </aside>
+      </div>
+
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

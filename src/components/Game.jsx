@@ -16,6 +16,8 @@ import { HandCard } from './CardView.jsx';
 import { BossUnit } from './BossUnit.jsx';
 import { RulesModal } from './RulesModal.jsx';
 import { MightIcon, CoinIcon } from './icons.jsx';
+import SoundToggle from './SoundToggle.jsx';
+import { playSound } from '../audio.js';
 
 function buildGame(playerDeck, aiDeck) {
   return createGame({
@@ -24,7 +26,7 @@ function buildGame(playerDeck, aiDeck) {
   });
 }
 
-export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onOpenPacks }) {
+export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onQuestProgress, onOpenPacks }) {
   const [game, setGame] = useState(() => buildGame(playerDeck, aiDeck));
   const [mode, setMode] = useState(null);
   const [toast, setToast] = useState(null);
@@ -32,6 +34,7 @@ export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onOp
   const [reward, setReward] = useState(null);
   const reportedRef = useRef(false);
   const logRef = useRef(null);
+  const sndRef = useRef({ logSeq: game.logSeq || 0, hitSeq: game.hitSeq || 0 });
 
   const player = game.players[PLAYER];
   const ai = game.players[AI];
@@ -61,6 +64,27 @@ export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onOp
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  // Play sound effects for new battle events (works for both player and AI actions).
+  useEffect(() => {
+    const prev = sndRef.current;
+    const prevLog = prev.logSeq;
+    const newLogs = (game.logSeq || 0) > prevLog ? game.log.filter((l) => l.id > prevLog) : [];
+    const kinds = new Set(newLogs.map((l) => l.kind));
+    if (kinds.has('attack')) playSound('attack');
+    if (kinds.has('spell')) playSound('spell');
+    if (kinds.has('heal')) setTimeout(() => playSound('heal'), kinds.has('spell') ? 120 : 0);
+    if (game.hitSeq > prev.hitSeq && game.lastHit) {
+      const delay = kinds.has('attack') ? 70 : 0;
+      const strong = game.lastHit.strong;
+      setTimeout(() => playSound(strong ? 'weakness' : 'hit'), delay);
+    }
+    if (kinds.has('ko')) setTimeout(() => playSound('ko'), 160);
+    if (kinds.has('win')) {
+      setTimeout(() => playSound(game.winner === PLAYER ? 'win' : 'lose'), 320);
+    }
+    sndRef.current = { logSeq: game.logSeq || 0, hitSeq: game.hitSeq || 0 };
+  }, [game]);
 
   // Keep the battle log scrolled to the newest entry.
   useEffect(() => {
@@ -138,6 +162,13 @@ export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onOp
       const next = applyAction(game, action);
       setGame(next);
       setToast(null);
+      if (action.side === PLAYER) {
+        if (action.type === 'spell') onQuestProgress?.('spells');
+        else if (action.type === 'playBoss') onQuestProgress?.('bosses');
+        else if (['attach', 'retreat', 'endTurn', 'promote'].includes(action.type)) {
+          playSound('click');
+        }
+      }
       return next;
     } catch (err) {
       setToast(err.message);
@@ -416,6 +447,7 @@ export default function Game({ playerDeck, aiDeck, coins, onExit, onResult, onOp
               <CoinIcon size={14} /> {coins}
             </span>
           )}
+          <SoundToggle />
           <button type="button" className="btn btn--ghost" onClick={() => setShowRules(true)}>
             How to Play
           </button>

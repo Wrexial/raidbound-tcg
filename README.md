@@ -47,7 +47,16 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **14 spells** — Healing Potion, Arcane Intellect, Shadow Bolt, Bloodlust, Shadowstep,
   Prayer of Healing, Frost Nova, Innervate, Rallying Cry, Disarm, Cleave, Drain Life,
   Sprint, Resurrection.
-- **54 unit tests** covering the battle engine, AI, packs, deck validation and save data.
+- **Collection tab with crafting & dusting** — browse all 80 cards with type filters and
+  search; extra copies beyond 2 can be dusted for **Arcane Dust** and spent to craft the
+  cards you're missing.
+- **Daily rewards & quests** — claim a free booster pack every day and complete four daily
+  quests (win a battle, cast spells, play bosses, open packs) for bonus coins.
+- **Sound effects with a mute toggle** — synthesized Web Audio SFX for packs, battles,
+  crafting and rewards (no audio files needed), with a sound button in the nav and battle
+  topbar.
+- **72 unit tests** covering the battle engine, AI, packs, crafting, daily quests, deck
+  validation and save data.
 - **AI opponent** that channels Might, builds a bench, uses spells, retreats wounded bosses,
   promotes wisely, and goes for lethal.
 - **Full battle UI** — a centered battlefield with each bench lined up *behind* its active
@@ -259,6 +268,43 @@ You start with **1000 coins** (enough for 10 packs), a **Starter Deck**, 12 star
 spells (Prayer of Healing, Frost Nova, Innervate, Rallying Cry, Disarm, Cleave, Drain Life,
 Sprint, Resurrection) are found in booster packs.
 
+### Crafting & dusting
+
+Extra copies beyond the 2-copy deck limit can be converted into **Arcane Dust** in the
+Collection tab, then spent to craft missing cards (up to 2 copies each). Cards you don't
+own show a Craft button; cards with extra copies show a Dust button.
+
+| Rarity | Dust per extra copy | Craft cost (1 copy) |
+| --- | --- | --- |
+| Common | 5 | 25 |
+| Rare | 15 | 75 |
+| Epic | 60 | 250 |
+| Legendary | 150 | 600 |
+
+The Collection tab includes a **Dust all extras** shortcut, per-card dust/craft buttons,
+and a searchable, type-filterable grid of all 66 bosses and 14 spells with a card preview.
+
+### Daily rewards & quests
+
+The Packs tab has a daily panel that resets at local midnight:
+
+- **Free Booster Pack** — claim once per local day; same odds and Legendary pity timer as
+  bought packs, and it counts toward the "Open 2 packs" quest.
+- **Daily quests** (progress tracked automatically, claim rewards on the Packs tab):
+
+| Quest | Reward |
+| --- | --- |
+| Win a battle | 100 coins |
+| Cast 3 spells | 75 coins |
+| Play 5 boss cards | 50 coins |
+| Open 2 packs | 50 coins |
+
+Progress (coins, dust, collection, decks, stats, daily quest progress) is stored in
+`localStorage` under the key `raidbound-save-v1`. Older version-2 saves are migrated
+automatically; version-1 saves reset to the starter profile. To reset progress, clear the
+site's local storage or run `localStorage.removeItem('raidbound-save-v1')` in the browser
+console.
+
 ### Booster packs
 
 Every pack contains **5 cards: 4 bosses + 1 spell**.
@@ -275,7 +321,7 @@ Every pack contains **5 cards: 4 bosses + 1 spell**.
 - Packs prefer cards you own fewer than 2 copies of, so duplicates are less likely until
   your collection fills out.
 - Duplicates are still useful: you can put up to 2 copies of a card in a deck. Extra copies
-  beyond 2 simply sit in your collection.
+  beyond 2 can be dusted for Arcane Dust in the Collection tab (see below).
 - New cards get a **“New!”** badge and the reveal shows the rarity plus your copy count.
 - Packs are added to your collection automatically when opened; the reveal is just the
   celebration.
@@ -315,10 +361,6 @@ In the **Decks** tab you can:
   and explains why a card can't be added (not owned, copy limit, slot full).
 - Click **Go to Battle** once the deck is complete.
 
-Progress (coins, collection, decks, stats) is stored in `localStorage` under the key
-`raidbound-save-v1`. To reset progress, clear the site's local storage or run
-`localStorage.removeItem('raidbound-save-v1')` in the browser console.
-
 ---
 
 ## Project structure
@@ -334,6 +376,7 @@ Progress (coins, collection, decks, stats) is stored in `localStorage` under the
 ├─ src/
 │  ├─ main.jsx                # React bootstrap
 │  ├─ App.jsx                 # Menu ↔ Game screen switch
+│  ├─ audio.js                # Tiny Web Audio synth for sound effects + mute setting
 │  ├─ styles.css              # Full visual design (fantasy TCG theme, responsive)
 │  ├─ data/
 │  │  ├─ cards.js             # Type chart, 66 bosses, 14 spells, lookup helpers
@@ -343,19 +386,21 @@ Progress (coins, collection, decks, stats) is stored in `localStorage` under the
 │  │  ├─ ai.js                # Heuristic AI (returns the next action for either side)
 │  │  └─ collection.js        # Coins, packs, rarity odds, deck validation, save data
 │  └─ components/
-│     ├─ TopNav.jsx           # Battle / Decks / Packs navigation + coin counter
+│     ├─ TopNav.jsx           # Battle / Decks / Collection / Packs nav, coins, dust
 │     ├─ PlayScreen.jsx       # Battle tab: pick a deck, preview it, start a battle
 │     ├─ DeckBuilder.jsx      # Decks tab: create/edit decks from your collection
-│     ├─ PacksScreen.jsx      # Packs tab: buy packs + flip reveal
+│     ├─ CollectionScreen.jsx # Collection tab: browse, craft and dust cards
+│     ├─ PacksScreen.jsx      # Packs tab: daily reward/quests, buy packs + flip reveal
 │     ├─ Game.jsx             # Battle screen, AI turn driver, overlays, log, rewards
 │     ├─ CardView.jsx         # Full card rendering (bosses + spells)
 │     ├─ BossUnit.jsx         # Active / bench board units + attack buttons
 │     ├─ Portrait.jsx         # Boss portrait <img> with graceful fallback
+│     ├─ SoundToggle.jsx      # Mute/unmute button (nav + battle topbar)
 │     ├─ RulesModal.jsx       # "How to Play" modal + type chips
-│     └─ icons.jsx            # SVG type icons, Might, coin, rarity gem, emblems
+│     └─ icons.jsx            # SVG type icons, Might, coin, dust, rarity gem, emblems
 ├─ tests/
-│  ├─ engine.test.js          # 26 tests: battle rules, spells, KO/promotion, AI games
-│  └─ collection.test.js      # 19 tests: packs, pity, rarity odds, deck validation, save
+│  ├─ engine.test.js          # Battle rules, spells, KO/promotion, AI games
+│  └─ collection.test.js      # Packs, pity, rarity odds, decks, crafting, dailies, save
 ```
 
 ### Engine design
@@ -394,7 +439,7 @@ Progress (coins, collection, decks, stats) is stored in `localStorage` under the
 npm test
 ```
 
-The suite (65 tests) covers:
+The suite (72 tests) covers:
 
 - card/deck data integrity (66 bosses, 14 spells, rarities, 5 AI raid decks)
 - every WoW raid instance (all 56, Classic through The War Within) has at least one boss card
@@ -413,6 +458,11 @@ The suite (65 tests) covers:
 - `openPack` coin deduction, collection updates, “new card” flags and pity counter resets
 - battle rewards (+200 win / +100 loss, i.e. two packs and one pack) and save-data
   repair/normalization
+- crafting & dusting: 2-copy limit, dust values by rarity, dust one card, dust all extras,
+  craft costs, insufficient dust and max-copy errors
+- daily free pack (once per day, next-day reset, coin-free, pity/collection updates) and
+  daily quest progress/claims/reset across wins, spells, bosses and packs
+- save migration from version-2 saves to the current dust/daily schema
 
 ---
 

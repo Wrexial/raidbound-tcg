@@ -7,9 +7,13 @@ import {
   LOSS_REWARD,
   LEGENDARY_PITY,
   openPack,
+  claimDailyPack,
+  claimQuestReward,
+  getDailyState,
 } from '../game/collection.js';
 import { HandCard } from './CardView.jsx';
 import { Emblem, CoinIcon } from './icons.jsx';
+import { playSound } from '../audio.js';
 
 const TOTAL_CARDS = BOSS_LIST.length + SPELL_LIST.length;
 
@@ -36,6 +40,14 @@ export default function PacksScreen({ profile, setProfile, onGoPlay }) {
     0,
   );
   const canAfford = profile.coins >= PACK_COST;
+  const daily = getDailyState(profile);
+
+  function playPackSounds(cards, free = false) {
+    playSound(free ? 'daily' : 'pack');
+    cards.forEach((_, i) => {
+      setTimeout(() => playSound('flip'), 620 + i * 340);
+    });
+  }
 
   function handleOpen() {
     try {
@@ -44,6 +56,32 @@ export default function PacksScreen({ profile, setProfile, onGoPlay }) {
       setReveal(result.cards);
       setRevealKey((k) => k + 1);
       setToast(null);
+      playPackSounds(result.cards);
+    } catch (err) {
+      setToast(err.message);
+    }
+  }
+
+  function handleDailyPack() {
+    try {
+      const result = claimDailyPack(profile, Math.random);
+      setProfile(result.profile);
+      setReveal(result.cards);
+      setRevealKey((k) => k + 1);
+      setToast(null);
+      playPackSounds(result.cards, true);
+    } catch (err) {
+      setToast(err.message);
+    }
+  }
+
+  function handleClaimQuest(questId) {
+    try {
+      const quest = daily.quests.find((q) => q.id === questId);
+      const next = claimQuestReward(profile, questId);
+      setProfile(next);
+      playSound('coin');
+      if (quest) setToast(`+${quest.reward} coins — quest complete!`);
     } catch (err) {
       setToast(err.message);
     }
@@ -84,6 +122,73 @@ export default function PacksScreen({ profile, setProfile, onGoPlay }) {
           </span>
         </div>
       </div>
+
+      <section className="daily-panel" aria-label="Daily rewards and quests">
+        <div className="daily-card">
+          <div className="daily-card__head">
+            <span className="daily-label">Daily Reward</span>
+            <span className={`daily-status ${daily.packAvailable ? 'is-ready' : ''}`}>
+              {daily.packAvailable ? 'Available now' : 'Claimed today'}
+            </span>
+          </div>
+          <h2 className="daily-title">Free Booster Pack</h2>
+          <p className="daily-text">
+            Claim one free pack every day — same odds, Legendary pity timer and reveal as bought
+            packs.
+          </p>
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={handleDailyPack}
+            disabled={!daily.packAvailable}
+          >
+            {daily.packAvailable ? 'Claim Free Pack' : 'Come back tomorrow'}
+          </button>
+        </div>
+
+        <div className="daily-card daily-card--quests">
+          <div className="daily-card__head">
+            <span className="daily-label">Daily Quests</span>
+            <span className="daily-status">Resets daily</span>
+          </div>
+          <div className="quest-list">
+            {daily.quests.map((quest) => (
+              <div
+                key={quest.id}
+                className={`quest-row ${quest.complete ? 'is-complete' : ''} ${quest.claimed ? 'is-claimed' : ''}`}
+              >
+                <div className="quest-row__info">
+                  <span className="quest-row__title">{quest.label}</span>
+                  <span className="quest-row__progress">
+                    {quest.progress} / {quest.target}
+                  </span>
+                </div>
+                <div className="quest-bar" aria-hidden="true">
+                  <span
+                    style={{
+                      width: `${Math.min(100, (quest.progress / quest.target) * 100)}%`,
+                    }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className={`btn quest-row__claim ${quest.complete && !quest.claimed ? 'btn--primary' : ''}`}
+                  disabled={!quest.complete || quest.claimed}
+                  onClick={() => handleClaimQuest(quest.id)}
+                >
+                  {quest.claimed ? (
+                    'Claimed'
+                  ) : (
+                    <>
+                      <CoinIcon size={11} /> +{quest.reward}
+                    </>
+                  )}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {reveal ? (
         <section className="pack-open" key={revealKey}>

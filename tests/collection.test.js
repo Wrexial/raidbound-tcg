@@ -46,6 +46,17 @@ import {
   loadProfile,
   saveProfile,
   SAVE_VERSION,
+  DUST_VALUES,
+  CRAFT_COST,
+  DAILY_QUESTS,
+  getExtrasSummary,
+  dustExtras,
+  dustAllExtras,
+  craftCard,
+  claimDailyPack,
+  getDailyState,
+  recordQuestProgress,
+  claimQuestReward,
 } from '../src/game/collection.js';
 import {
   PLAYER,
@@ -97,8 +108,11 @@ test('starter profile has coins, a valid starter deck and a starter collection',
   const profile = createStarterProfile();
   assert.equal(profile.coins, STARTING_COINS);
   assert.equal(profile.version, SAVE_VERSION);
+  assert.equal(profile.dust, 0);
   assert.equal(profile.stats.wins, 0);
   assert.equal(profile.stats.packsOpened, 0);
+  assert.deepEqual(profile.daily.progress, { wins: 0, spells: 0, bosses: 0, packs: 0 });
+  assert.deepEqual(profile.daily.claimed, []);
 
   // 12 bosses × 1 copy + 5 spells × 2 copies = 22 cards
   const totalOwned = Object.values(profile.collection).reduce((a, b) => a + b, 0);
@@ -471,6 +485,177 @@ test('recordGameResult awards coins and tracks wins/losses', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Crafting & dusting
+// ---------------------------------------------------------------------------
+
+test('dustExtras only dusts copies beyond the 2-copy limit', () => {
+  const profile = {
+    ...createStarterProfile(),
+    dust: 0,
+    collection: { ...starterCollection(), fyrakk: 4, potion: 2 },
+  };
+  assert.deepEqual(getExtrasSummary(profile), {
+    copies: 2,
+    dust: 2 * DUST_VALUES.common,
+  });
+
+  const res = dustExtras(profile, 'fyrakk');
+  assert.equal(res.dusted, 2);
+  assert.equal(res.gained, 2 * DUST_VALUES.common);
+  assert.equal(res.profile.collection.fyrakk, 2);
+  assert.equal(res.profile.dust, 2 * DUST_VALUES.common);
+  // original profile is untouched
+  assert.equal(profile.collection.fyrakk, 4);
+  assert.equal(profile.dust, 0);
+
+  assert.throws(() => dustExtras(profile, 'potion'), /no extra copies/i);
+  assert.throws(() => dustExtras(profile, 'bogus'), /unknown card/i);
+});
+
+test('dustAllExtras converts every extra copy in one go', () => {
+  const profile = {
+    ...createStarterProfile(),
+    collection: {
+      ...starterCollection(),
+      fyrakk: 5, // 3 common extras
+      ragnaros: 3, // 1 epic extra
+      kelthuzad: 4, // 2 epic extras
+      deathwing: 3, // 1 legendary extra
+    },
+  };
+  const expected =
+    3 * DUST_VALUES.common + 3 * DUST_VALUES.epic + 1 * DUST_VALUES.legendary;
+  const res = dustAllExtras(profile);
+  assert.equal(res.dusted, 7);
+  assert.equal(res.gained, expected);
+  assert.equal(res.profile.dust, expected);
+  assert.equal(res.profile.collection.fyrakk, 2);
+  assert.equal(res.profile.collection.ragnaros, 2);
+  assert.equal(res.profile.collection.kelthuzad, 2);
+  assert.equal(res.profile.collection.deathwing, 2);
+
+  const none = dustAllExtras(createStarterProfile());
+  assert.equal(none.dusted, 0);
+  assert.equal(none.gained, 0);
+  assert.equal(none.profile.dust, 0);
+});
+
+test('craftCard spends dust and enforces copy and dust limits', () => {
+  const profile = {
+    ...createStarterProfile(),
+    dust: 100,
+    collection: { ...starterCollection(), fyrakk: 0 },
+  };
+
+  const first = craftCard(profile, 'fyrakk');
+  assert.equal(first.profile.collection.fyrakk, 1);
+  assert.equal(first.profile.dust, 100 - CRAFT_COST.common);
+  assert.equal(first.spent, CRAFT_COST.common);
+  assert.equal(profile.dust, 100); // original profile untouched
+
+  const second = craftCard(first.profile, 'fyrakk');
+  assert.equal(second.profile.collection.fyrakk, 2);
+  assert.equal(second.profile.dust, 100 - CRAFT_COST.common * 2);
+
+  assert.throws(() => craftCard(second.profile, 'fyrakk'), /maximum/i);
+  assert.throws(() => craftCard(profile, 'potion'), /maximum/i);
+  assert.throws(() => craftCard(profile, 'deathwing'), /more dust/i);
+  assert.throws(() => craftCard(profile, 'bogus'), /unknown card/i);
+});
+
+// ---------------------------------------------------------------------------
+// Daily rewards & quests
+// ---------------------------------------------------------------------------
+
+test('daily free pack can be claimed once per day and adds cards', () => {
+  const day = '2026-03-10';
+  const base = createStarterProfile();
+  const res = claimDailyPack(base, seededRng(7), day);
+  const total = (collection) => Object.values(collection).reduce((a, b) => a + b, 0);
+
+  assert.equal(res.cards.length, PACK_SIZE);
+  assert.equal(res.profile.coins, base.coins); // packs are free
+  assert.equal(res.profile.stats.packsOpened, 1);
+  assert.equal(res.profile.daily.lastPackDate, day);
+  assert.equal(res.profile.daily.progress.packs, 1);
+  assert.equal(res.profile.daily.questDate, day);
+  assert.equal(total(res.profile.collection), total(base.collection) + PACK_SIZE);
+  assert.ok(res.cards.length > 0);
+
+  assert.throws(
+    () => claimDailyPack(res.profile, seededRng(8), day),
+    /already claimed/i,
+  );
+
+  // available again the next day
+  const next = claimDailyPack(res.profile, seededRng(8), '2026-03-11');
+  assert.equal(next.profile.daily.lastPackDate, '2026-03-11');
+  assert.equal(next.profile.stats.packsOpened, 2);
+  assert.equal(next.profile.daily.progress.packs, 1); // new day, new quest progress
+});
+
+test('daily quests track battles, spells, bosses and packs', () => {
+  const day = '2026-03-10';
+  let p = createStarterProfile();
+  const initial = getDailyState(p, day);
+  assert.equal(initial.packAvailable, true);
+  assert.equal(initial.quests.length, DAILY_QUESTS.length);
+  assert.ok(initial.quests.every((q) => q.progress === 0 && !q.complete && !q.claimed));
+  assert.equal(
+    getDailyState(p, day).quests.find((q) => q.id === 'spells').target,
+    DAILY_QUESTS.find((q) => q.id === 'spells').target,
+  );
+
+  p = recordQuestProgress(p, 'spells', 2, day);
+  p = recordQuestProgress(p, 'spells', 1, day);
+  p = recordQuestProgress(p, 'bosses', 5, day);
+  p = recordGameResult(p, PLAYER, day).profile; // win adds coins + win quest progress
+  p = openPack(p, seededRng(3), day).profile;
+  p = openPack(p, seededRng(4), day).profile;
+
+  const state = getDailyState(p, day);
+  const byId = Object.fromEntries(state.quests.map((q) => [q.id, q]));
+  assert.equal(byId.spells.progress, 3);
+  assert.equal(byId.spells.complete, true);
+  assert.equal(byId.bosses.progress, 5);
+  assert.equal(byId.packs.progress, 2);
+  assert.equal(byId.win.progress, 1);
+
+  const spellsQuest = DAILY_QUESTS.find((q) => q.id === 'spells');
+  const coinsBefore = p.coins;
+  const claimed = claimQuestReward(p, 'spells', day);
+  assert.equal(claimed.coins, coinsBefore + spellsQuest.reward);
+  assert.ok(claimed.daily.claimed.includes('spells'));
+  assert.equal(getDailyState(claimed, day).quests.find((q) => q.id === 'spells').claimed, true);
+
+  assert.throws(() => claimQuestReward(claimed, 'spells', day), /already claimed/i);
+  assert.throws(() => claimQuestReward(claimed, 'bogus', day), /unknown quest/i);
+  assert.throws(() => claimQuestReward(createStarterProfile(), 'spells', day), /not complete/i);
+});
+
+test('quests reset on a new day while the free pack claim date persists', () => {
+  const day1 = '2026-03-10';
+  const day2 = '2026-03-11';
+  let p = recordQuestProgress(createStarterProfile(), 'spells', 3, day1);
+  p = claimQuestReward(p, 'spells', day1);
+  p = claimDailyPack(p, seededRng(9), day1).profile;
+  assert.ok(p.daily.claimed.includes('spells'));
+  assert.equal(p.daily.lastPackDate, day1);
+
+  const nextDay = getDailyState(p, day2);
+  assert.equal(nextDay.packAvailable, true);
+  assert.ok(nextDay.quests.every((q) => q.progress === 0 && !q.claimed));
+
+  // opening a pack on the new day resets the daily quest block but keeps lastPackDate
+  const opened = openPack(p, seededRng(5), day2).profile;
+  assert.equal(opened.daily.questDate, day2);
+  assert.equal(opened.daily.progress.spells, 0);
+  assert.equal(opened.daily.progress.packs, 1);
+  assert.deepEqual(opened.daily.claimed, []);
+  assert.equal(opened.daily.lastPackDate, day1);
+});
+
+// ---------------------------------------------------------------------------
 // Save / load
 // ---------------------------------------------------------------------------
 
@@ -504,6 +689,43 @@ test('normalizeProfile repairs bad or incomplete saves', () => {
   assert.equal(repaired.stats.wins, 3);
   assert.equal(repaired.stats.losses, 0);
   assert.equal(repaired.stats.packsOpened, 0);
+});
+
+test('normalizeProfile migrates version 2 saves and repairs dust/daily fields', () => {
+  const starter = createStarterProfile();
+  const migrated = normalizeProfile({
+    version: 2,
+    coins: 450,
+    stats: { wins: 4, losses: 2, packsOpened: 6, packsSinceLegendary: 3 },
+    collection: { fyrakk: 2, potion: 2 },
+    decks: [{ id: 'd1', name: 'Mine', cards: ['fyrakk', 'potion'] }],
+    activeDeckId: 'd1',
+  });
+  assert.equal(migrated.version, SAVE_VERSION);
+  assert.equal(migrated.coins, 450);
+  assert.equal(migrated.dust, 0);
+  assert.equal(migrated.collection.fyrakk, 2);
+  assert.equal(migrated.stats.wins, 4);
+  assert.equal(migrated.stats.packsOpened, 6);
+  assert.equal(migrated.activeDeckId, 'd1');
+  assert.deepEqual(migrated.daily, starter.daily);
+
+  const repaired = normalizeProfile({
+    version: SAVE_VERSION,
+    coins: 50,
+    dust: -5,
+    daily: {
+      lastPackDate: 5,
+      questDate: '2026-03-10',
+      progress: { wins: -2, spells: 4, bosses: 'x', packs: 3 },
+      claimed: ['nope', 'spells', 'spells'],
+    },
+  });
+  assert.equal(repaired.dust, 0);
+  assert.equal(repaired.daily.lastPackDate, '');
+  assert.equal(repaired.daily.questDate, '2026-03-10');
+  assert.deepEqual(repaired.daily.progress, { wins: 0, spells: 4, bosses: 0, packs: 3 });
+  assert.deepEqual(repaired.daily.claimed, ['spells']);
 });
 
 test('loadProfile returns the starter profile when no localStorage exists', () => {

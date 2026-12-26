@@ -26,8 +26,21 @@ export const WIN_REWARD = 200;
 export const LOSS_REWARD = 100;
 export const STARTING_COINS = 1000;
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const STORAGE_KEY = 'raidbound-save-v1';
+
+/** Arcane Dust gained per extra copy dusted, by rarity. */
+export const DUST_VALUES = { common: 5, rare: 15, epic: 60, legendary: 150 };
+/** Arcane Dust needed to craft one copy of a card, by rarity. */
+export const CRAFT_COST = { common: 25, rare: 75, epic: 250, legendary: 600 };
+
+/** Daily quests — progress resets each local calendar day. */
+export const DAILY_QUESTS = [
+  { id: 'win', metric: 'wins', target: 1, reward: 100, label: 'Win a battle' },
+  { id: 'spells', metric: 'spells', target: 3, reward: 75, label: 'Cast 3 spells' },
+  { id: 'bosses', metric: 'bosses', target: 5, reward: 50, label: 'Play 5 boss cards' },
+  { id: 'packs', metric: 'packs', target: 2, reward: 50, label: 'Open 2 packs' },
+];
 
 // ---------------------------------------------------------------------------
 // Starter set
@@ -70,6 +83,15 @@ export function starterCollection() {
   return collection;
 }
 
+function starterDaily() {
+  return {
+    lastPackDate: '',
+    questDate: '',
+    progress: { wins: 0, spells: 0, bosses: 0, packs: 0 },
+    claimed: [],
+  };
+}
+
 export function createStarterProfile() {
   const deck = {
     id: 'starter-deck',
@@ -79,10 +101,12 @@ export function createStarterProfile() {
   return {
     version: SAVE_VERSION,
     coins: STARTING_COINS,
+    dust: 0,
     stats: { wins: 0, losses: 0, packsOpened: 0, packsSinceLegendary: 0 },
     collection: starterCollection(),
     decks: [deck],
     activeDeckId: deck.id,
+    daily: starterDaily(),
   };
 }
 
@@ -265,7 +289,170 @@ export function presetToBattleDeck(preset) {
 }
 
 // ---------------------------------------------------------------------------
-// Packs
+// Daily rewards & quests
+// ---------------------------------------------------------------------------
+
+export function todayKey(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function resolveDateKey(date) {
+  return typeof date === 'string' ? date : todayKey(date || new Date());
+}
+
+/** Make sure the daily quests are for the current day (resets progress/claimed). */
+export function ensureDaily(profile, date = new Date()) {
+  const key = resolveDateKey(date);
+  const current = profile.daily || starterDaily();
+  if (current.questDate === key) return profile;
+  return {
+    ...profile,
+    daily: {
+      lastPackDate: current.lastPackDate || '',
+      questDate: key,
+      progress: { wins: 0, spells: 0, bosses: 0, packs: 0 },
+      claimed: [],
+    },
+  };
+}
+
+/** Read-only view of today's free pack availability and quest progress. */
+export function getDailyState(profile, date = new Date()) {
+  const key = resolveDateKey(date);
+  const daily = profile.daily || starterDaily();
+  const fresh = daily.questDate !== key;
+  const progress = fresh
+    ? { wins: 0, spells: 0, bosses: 0, packs: 0 }
+    : { ...daily.progress };
+  const claimed = fresh ? [] : [...(daily.claimed || [])];
+  return {
+    todayKey: key,
+    packAvailable: (daily.lastPackDate || '') !== key,
+    progress,
+    claimed,
+    quests: DAILY_QUESTS.map((quest) => {
+      const value = progress[quest.metric] || 0;
+      return {
+        ...quest,
+        progress: Math.min(value, quest.target),
+        complete: value >= quest.target,
+        claimed: claimed.includes(quest.id),
+      };
+    }),
+  };
+}
+
+export function recordQuestProgress(profile, metric, amount = 1, date = new Date()) {
+  if (!DAILY_QUESTS.some((q) => q.metric === metric)) return profile;
+  const withDaily = ensureDaily(profile, date);
+  const current = withDaily.daily.progress[metric] || 0;
+  return {
+    ...withDaily,
+    daily: {
+      ...withDaily.daily,
+      progress: { ...withDaily.daily.progress, [metric]: current + amount },
+    },
+  };
+}
+
+export function claimQuestReward(profile, questId, date = new Date()) {
+  const quest = DAILY_QUESTS.find((q) => q.id === questId);
+  if (!quest) throw new Error('Unknown quest.');
+  const withDaily = ensureDaily(profile, date);
+  const value = withDaily.daily.progress[quest.metric] || 0;
+  if (value < quest.target) throw new Error('Quest is not complete yet.');
+  if ((withDaily.daily.claimed || []).includes(quest.id)) {
+    throw new Error('Quest reward already claimed.');
+  }
+  return {
+    ...withDaily,
+    coins: withDaily.coins + quest.reward,
+    daily: {
+      ...withDaily.daily,
+      claimed: [...(withDaily.daily.claimed || []), quest.id],
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Crafting & dusting (extra copies beyond 2 become Arcane Dust)
+// ---------------------------------------------------------------------------
+
+export function getExtrasSummary(profile) {
+  let copies = 0;
+  let dust = 0;
+  for (const [id, count] of Object.entries(profile.collection || {})) {
+    const card = CARDS[id];
+    if (!card) continue;
+    const extras = Math.max(0, count - MAX_COPIES);
+    if (extras > 0) {
+      copies += extras;
+      dust += (DUST_VALUES[card.rarity] || 0) * extras;
+    }
+  }
+  return { copies, dust };
+}
+
+export function dustExtras(profile, cardId) {
+  const card = CARDS[cardId];
+  if (!card) throw new Error('Unknown card.');
+  const owned = profile.collection?.[cardId] || 0;
+  const extras = Math.max(0, owned - MAX_COPIES);
+  if (extras === 0) throw new Error('No extra copies to dust.');
+  const gained = (DUST_VALUES[card.rarity] || 0) * extras;
+  return {
+    profile: {
+      ...profile,
+      dust: (profile.dust || 0) + gained,
+      collection: { ...profile.collection, [cardId]: owned - extras },
+    },
+    gained,
+    dusted: extras,
+  };
+}
+
+export function dustAllExtras(profile) {
+  const summary = getExtrasSummary(profile);
+  if (summary.copies === 0) return { profile, gained: 0, dusted: 0 };
+  const collection = { ...profile.collection };
+  for (const [id, count] of Object.entries(collection)) {
+    if (CARDS[id] && count > MAX_COPIES) collection[id] = MAX_COPIES;
+  }
+  return {
+    profile: { ...profile, dust: (profile.dust || 0) + summary.dust, collection },
+    gained: summary.dust,
+    dusted: summary.copies,
+  };
+}
+
+export function craftCard(profile, cardId) {
+  const card = CARDS[cardId];
+  if (!card) throw new Error('Unknown card.');
+  const owned = profile.collection?.[cardId] || 0;
+  if (owned >= MAX_COPIES) {
+    throw new Error(`You already own the maximum ${MAX_COPIES} copies of ${card.name}.`);
+  }
+  const cost = CRAFT_COST[card.rarity] || 0;
+  const dust = profile.dust || 0;
+  if (dust < cost) {
+    throw new Error(`You need ${cost - dust} more dust to craft ${card.name}.`);
+  }
+  return {
+    profile: {
+      ...profile,
+      dust: dust - cost,
+      collection: { ...profile.collection, [cardId]: owned + 1 },
+    },
+    spent: cost,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Pack contents & opening
 // ---------------------------------------------------------------------------
 
 // Rarity odds per slot. Boss slots 1-3 are standard; boss slot 4 is always
@@ -321,17 +508,8 @@ export function generatePack(profile, rng = Math.random) {
   return cards;
 }
 
-/**
- * Buy and open one pack: deducts coins, adds cards to the collection and
- * returns the updated profile plus per-card reveal info.
- */
-export function openPack(profile, rng = Math.random) {
-  if (profile.coins < PACK_COST) {
-    throw new Error(`You need ${PACK_COST} coins to open a pack.`);
-  }
-
+function addPackCards(profile, ids) {
   const sinceLegendary = profile.stats?.packsSinceLegendary || 0;
-  const ids = generatePack(profile, rng);
   const collection = { ...profile.collection };
   const cards = ids.map((id) => {
     const before = collection[id] || 0;
@@ -342,38 +520,96 @@ export function openPack(profile, rng = Math.random) {
 
   const gotLegendary = cards.some((c) => getCard(c.id).rarity === 'legendary');
   const stats = profile.stats || {};
-  const nextProfile = {
+  return {
+    profile: {
+      ...profile,
+      collection,
+      stats: {
+        wins: stats.wins || 0,
+        losses: stats.losses || 0,
+        packsOpened: (stats.packsOpened || 0) + 1,
+        packsSinceLegendary: gotLegendary ? 0 : sinceLegendary + 1,
+      },
+    },
+    cards,
+  };
+}
+
+function bumpPackQuest(profile) {
+  const daily = profile.daily;
+  return {
     ...profile,
-    coins: profile.coins - PACK_COST,
-    collection,
-    stats: {
-      wins: stats.wins || 0,
-      losses: stats.losses || 0,
-      packsOpened: (stats.packsOpened || 0) + 1,
-      packsSinceLegendary: gotLegendary ? 0 : sinceLegendary + 1,
+    daily: {
+      ...daily,
+      progress: { ...daily.progress, packs: (daily.progress.packs || 0) + 1 },
     },
   };
+}
 
-  return { profile: nextProfile, cards };
+/**
+ * Buy and open one pack: deducts coins, adds cards to the collection and
+ * returns the updated profile plus per-card reveal info.
+ */
+export function openPack(profile, rng = Math.random, date = new Date()) {
+  if (profile.coins < PACK_COST) {
+    throw new Error(`You need ${PACK_COST} coins to open a pack.`);
+  }
+  const withDaily = ensureDaily(profile, date);
+  const ids = generatePack(withDaily, rng);
+  const applied = addPackCards(withDaily, ids);
+  return {
+    profile: {
+      ...bumpPackQuest(applied.profile),
+      coins: withDaily.coins - PACK_COST,
+    },
+    cards: applied.cards,
+  };
+}
+
+/** Claim today's free booster pack (once per local calendar day). */
+export function claimDailyPack(profile, rng = Math.random, date = new Date()) {
+  const key = resolveDateKey(date);
+  const withDaily = ensureDaily(profile, date);
+  if ((withDaily.daily.lastPackDate || '') === key) {
+    throw new Error("You already claimed today's free pack.");
+  }
+  const ids = generatePack(withDaily, rng);
+  const applied = addPackCards(withDaily, ids);
+  const bumped = bumpPackQuest(applied.profile);
+  return {
+    profile: {
+      ...bumped,
+      daily: { ...bumped.daily, lastPackDate: key },
+    },
+    cards: applied.cards,
+  };
 }
 
 // ---------------------------------------------------------------------------
 // Battle rewards
 // ---------------------------------------------------------------------------
 
-export function recordGameResult(profile, winner) {
+export function recordGameResult(profile, winner, date = new Date()) {
   const won = winner === 'player';
   const coinsEarned = won ? WIN_REWARD : LOSS_REWARD;
-  const stats = profile.stats || {};
+  const withDaily = ensureDaily(profile, date);
+  const stats = withDaily.stats || {};
   return {
     profile: {
-      ...profile,
-      coins: profile.coins + coinsEarned,
+      ...withDaily,
+      coins: withDaily.coins + coinsEarned,
       stats: {
         wins: (stats.wins || 0) + (won ? 1 : 0),
         losses: (stats.losses || 0) + (won ? 0 : 1),
         packsOpened: stats.packsOpened || 0,
         packsSinceLegendary: stats.packsSinceLegendary || 0,
+      },
+      daily: {
+        ...withDaily.daily,
+        progress: {
+          ...withDaily.daily.progress,
+          wins: (withDaily.daily.progress.wins || 0) + (won ? 1 : 0),
+        },
       },
     },
     coinsEarned,
@@ -385,9 +621,32 @@ export function recordGameResult(profile, winner) {
 // ---------------------------------------------------------------------------
 
 /** Repair a parsed save so bad/missing fields fall back to safe defaults. */
+function normalizeDaily(rawDaily, fallback) {
+  const d = rawDaily && typeof rawDaily === 'object' ? rawDaily : {};
+  const rawProgress = d.progress && typeof d.progress === 'object' ? d.progress : {};
+  const num = (v) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+  const questIds = new Set(DAILY_QUESTS.map((q) => q.id));
+  const claimed = Array.isArray(d.claimed)
+    ? [...new Set(d.claimed.filter((id) => questIds.has(id)))]
+    : [];
+  return {
+    lastPackDate: typeof d.lastPackDate === 'string' ? d.lastPackDate : fallback.lastPackDate,
+    questDate: typeof d.questDate === 'string' ? d.questDate : fallback.questDate,
+    progress: {
+      wins: num(rawProgress.wins),
+      spells: num(rawProgress.spells),
+      bosses: num(rawProgress.bosses),
+      packs: num(rawProgress.packs),
+    },
+    claimed,
+  };
+}
+
 export function normalizeProfile(raw) {
   const base = createStarterProfile();
-  if (!raw || typeof raw !== 'object' || raw.version !== SAVE_VERSION) return base;
+  if (!raw || typeof raw !== 'object') return base;
+  // Version 2 saves can be migrated; anything older/unknown resets to the starter profile.
+  if (raw.version !== SAVE_VERSION && raw.version !== 2) return base;
 
   const collection = {};
   if (raw.collection && typeof raw.collection === 'object') {
@@ -423,6 +682,7 @@ export function normalizeProfile(raw) {
   return {
     version: SAVE_VERSION,
     coins: Number.isFinite(raw.coins) && raw.coins >= 0 ? Math.floor(raw.coins) : base.coins,
+    dust: Number.isFinite(raw.dust) && raw.dust >= 0 ? Math.floor(raw.dust) : 0,
     stats: {
       wins: statNum(rawStats.wins),
       losses: statNum(rawStats.losses),
@@ -432,6 +692,7 @@ export function normalizeProfile(raw) {
     collection: Object.keys(collection).length > 0 ? collection : base.collection,
     decks,
     activeDeckId,
+    daily: normalizeDaily(raw.daily, base.daily),
   };
 }
 
