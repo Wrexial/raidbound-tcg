@@ -263,7 +263,8 @@ export function BossUnit({
           <div className="unit__attacks">
             {card.attacks.map((atk, i) => {
               const affordable = boss.might >= atk.cost;
-              const ready = attacks.enabled && affordable;
+              const allowed = !attacks.canUse || attacks.canUse(i, atk);
+              const ready = attacks.enabled && allowed && affordable;
               const pv = attacks.showEffective && attacks.preview ? attacks.preview(i) : null;
               return (
                 <button

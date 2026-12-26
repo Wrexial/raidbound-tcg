@@ -177,7 +177,7 @@ loses.
 
 **Notes:**
 
-- The first player cannot attack on turn 1.
+- On turn 1, the first player cannot use 1-Might attacks, but a **2+ Might attack** is allowed if they can afford it (via Channel Might + leader power, spells, or terrain bonuses).
 - Spells ignore type matchups.
 - Decks have exactly **6 bosses + 5 spells + 1 terrain** (12 cards) with at most **2 copies** of any
   card you own. If your deck runs out you simply stop drawing — no penalty.
@@ -705,7 +705,7 @@ The suite (117 tests) covers:
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
 - opening hands always contain a boss (mulligan), setup and first-turn draw
 - Might attachment limits, bench limits, retreat cost, one-spell-per-turn
-- attack damage, weakness doubling, Bloodlust stacking, first-turn restriction
+- attack damage, weakness doubling, Bloodlust stacking, and the turn-1 rule (1-Might attacks locked, 2+ Might attacks allowed if affordable)
 - knockouts, promotion prompts, last-boss win condition
 - every spell effect, including Shadow Bolt KOs, Frost Nova board wipes, Cleave splits
   (with promotions and victory), Drain Life heals, Rallying Cry, Disarm, Sprint and

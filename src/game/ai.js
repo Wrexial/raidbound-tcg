@@ -11,7 +11,7 @@ import {
   otherSide,
   effectiveHp,
   previewAttack,
-  canAttackNow,
+  canUseAttack,
   maxAttackCost,
   hasActiveShield,
   tauntBlocksSwitch,
@@ -395,7 +395,7 @@ export function nextAiAction(state, side = AI, difficulty = 'normal') {
 
     // 4g. Bloodlust before attacking.
     const lust = findSpell('buff');
-    const canAtk = canAttackNow(state, side);
+    const canAtk = affordable.some((a) => canUseAttack(state, side, a.index));
     if (lust && canAtk && !willRetreat && affordable.length > 0) {
       return { type: 'spell', side, uid: lust.uid };
     }
@@ -461,9 +461,10 @@ export function nextAiAction(state, side = AI, difficulty = 'normal') {
     return { type: 'retreat', side, benchUid: healthiestBench.uid };
   }
 
-  // 6. Attack with the strongest affordable attack.
-  if (canAttackNow(state, side) && affordable.length > 0) {
-    const best = [...affordable].sort((a, b) => b.damage - a.damage || a.cost - b.cost)[0];
+  // 6. Attack with the strongest legal affordable attack.
+  const legalAttacks = affordable.filter((a) => canUseAttack(state, side, a.index));
+  if (legalAttacks.length > 0) {
+    const best = [...legalAttacks].sort((a, b) => b.damage - a.damage || a.cost - b.cost)[0];
     return { type: 'attack', side, attackIndex: best.index };
   }
 

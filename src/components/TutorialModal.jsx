@@ -10,6 +10,7 @@ const STEPS = [
       'Each boss has a type, HP, and two attacks that cost Might.',
       'Strong attacks deal double damage on the 8-type wheel.',
       'Battles are quick — most finish in 5–10 turns.',
+      'Turn 1 rule: the first player cannot use 1-Might attacks, but a 2+ Might attack works if you can afford it.',
     ],
   },
   {

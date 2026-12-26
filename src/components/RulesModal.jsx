@@ -114,7 +114,7 @@ export function RulesModal({ onClose }) {
 
           <h3>Good to Know</h3>
           <ul>
-            <li>The first player cannot attack on turn 1.</li>
+            <li>On turn 1, the first player cannot use 1-Might attacks — a <b>2+ Might attack</b> is allowed if they can afford it (e.g. with leader/terrain/spell Might).</li>
             <li>Attacks do not consume Might — only retiring a boss costs 1 Might.</li>
             <li>Each deck contains 6 bosses, 5 spells and 1 terrain card, with at most 2 copies of any card. If your deck runs out, you simply stop drawing.</li>
             <li>Spells ignore type matchups.</li>

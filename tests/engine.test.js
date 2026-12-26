@@ -240,9 +240,20 @@ test('attacks require enough Might and one attack per turn', () => {
   assert.equal(s.players.ai.active.damage, 30);
 });
 
-test('first player cannot attack on turn 1', () => {
+test('first player cannot use a 1-Might attack on turn 1', () => {
   const s = makeState({ turn: 1, playerMight: 2 });
   assert.throws(() => attack(s, PLAYER, 0), /turn 1/i);
+});
+
+test('first player can use a 2+ Might attack on turn 1 if they can afford it', () => {
+  // Ragnaros attack 2 (Wrath of Ragnaros) costs 2 Might and deals 60.
+  const ready = makeState({ turn: 1, playerMight: 2 });
+  const after = attack(ready, PLAYER, 1);
+  assert.equal(after.players.ai.active.damage, 60);
+  assert.equal(after.activePlayer, AI);
+  // Without the 2 Might it is still rejected for lack of Might.
+  const poor = makeState({ turn: 1, playerMight: 1 });
+  assert.throws(() => attack(poor, PLAYER, 1), /enough Might/i);
 });
 
 test('weakness doubles damage', () => {

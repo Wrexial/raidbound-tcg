@@ -7,7 +7,7 @@ import {
   createGame,
   applyAction,
   effectiveHp,
-  canAttackNow,
+  canUseAttack,
   previewAttack,
   tauntBlocksSwitch,
 } from '../game/engine.js';
@@ -433,7 +433,8 @@ export default function Game({
 
   const playerAttacks = player.active
     ? {
-        enabled: canAttackNow(game, PLAYER),
+        enabled: true,
+        canUse: (i) => canUseAttack(game, PLAYER, i),
         showEffective: !!ai.active,
         preview: (i) => previewAttack(game, PLAYER, i),
         onAttack: (i) => {
@@ -493,7 +494,7 @@ export default function Game({
     else if (mode.effect === 'charge') hint = 'Choose one of your bosses to gain Might.';
     else hint = 'Choose one of your bosses to heal.';
   } else if (game.turn === 1 && game.activePlayer === PLAYER) {
-    hint = 'Turn 1: you cannot attack yet. Play cards, then end your turn.';
+    hint = 'Turn 1: 1-Might attacks are locked — a 2+ Might attack works if you can afford it.';
   } else {
     hint = 'Your turn — channel Might, play cards, then attack (ends turn).';
   }

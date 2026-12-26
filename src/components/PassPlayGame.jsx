@@ -8,7 +8,7 @@ import {
   createGame,
   applyAction,
   effectiveHp,
-  canAttackNow,
+  canUseAttack,
   previewAttack,
   tauntBlocksSwitch,
 } from '../game/engine.js';
@@ -246,7 +246,8 @@ export default function PassPlayGame({
       side === viewSide
         ? active
           ? {
-              enabled: canAttackNow(game, viewSide) && passed,
+              enabled: passed,
+              canUse: (i) => canUseAttack(game, viewSide, i),
               showEffective: !!oppPlayer.active,
               preview: (i) => previewAttack(game, viewSide, i),
               onAttack: (i) => {

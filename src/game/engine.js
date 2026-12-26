@@ -97,6 +97,25 @@ export function canAttackNow(state, side = state.activePlayer) {
   return true;
 }
 
+/**
+ * Whether a specific attack may be used right now. Unlike canAttackNow, this
+ * knows the attack's Might cost, so it can apply the turn-1 exception: the
+ * first player cannot use 1-Might attacks on turn 1, but a 2+ Might attack is
+ * allowed if they can afford it.
+ */
+export function canUseAttack(state, side, attackIndex) {
+  if (state.phase !== 'battle' || state.winner || state.pending) return false;
+  if (state.activePlayer !== side) return false;
+  const p = state.players[side];
+  if (!p.active || !state.players[otherSide(side)].active) return false;
+  if (p.attacked) return false;
+  const attacker = getCard(p.active.cardId);
+  const atk = attacker.attacks[attackIndex];
+  if (!atk) return false;
+  if (state.turn === 1 && side === state.firstPlayer && atk.cost < 2) return false;
+  return true;
+}
+
 /** The active terrain cards in a battle (one per player's deck, if any). */
 export function activeTerrains(state) {
   if (!state?.terrain) return [];
@@ -913,14 +932,14 @@ export function attack(state, side, attackIndex) {
   const foe = s.players[foeSide];
 
   if (p.attacked) throw new Error('You already attacked this turn.');
-  if (state.turn === 1 && side === state.firstPlayer) {
-    throw new Error('The first player cannot attack on turn 1.');
-  }
   if (!p.active) throw new Error('You have no active boss.');
   if (!foe.active) throw new Error('The opponent has no active boss.');
   const attacker = getCard(p.active.cardId);
   const atk = attacker.attacks[attackIndex];
   if (!atk) throw new Error('Unknown attack.');
+  if (state.turn === 1 && side === state.firstPlayer && atk.cost < 2) {
+    throw new Error('The first player can only use a 2+ Might attack on turn 1.');
+  }
   if (p.active.might < atk.cost) throw new Error('Not enough Might for that attack.');
 
   const preview = previewAttack(s, side, attackIndex);
