@@ -6,7 +6,7 @@
 
 const ENV = (typeof import.meta !== 'undefined' && import.meta.env) || {};
 export const SUPABASE_URL = ENV.VITE_SUPABASE_URL || '';
-export const SUPABASE_ANON_KEY = ENV.VITE_SUPABASE_ANON_KEY || '';
+export const SUPABASE_ANON_KEY = ENV.VITE_SUPABASE_ANON_KEY || ENV.VITE_SUPABASE_PUBLISHABLE_KEY || '';
 export const SYNC_TABLE = 'user_saves';
 export const SYNC_META_KEY = 'raidbound-sync-meta-v1';
 
