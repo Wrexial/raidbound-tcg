@@ -27,6 +27,7 @@ import {
 } from './game/rush.js';
 import { recordDailyChallengeResult, isDailyCleared } from './game/daily.js';
 import { recordBrawlResult, isBrawlCleared } from './game/brawl.js';
+import { recordRaidBossResult, isRaidBossCleared } from './game/raidBosses.js';
 import { recordPuzzleSolve, getSolvedCount } from './game/puzzles.js';
 import { CRAWL_FIGHTS, advanceCrawlRun, settleCrawlRun } from './game/crawl.js';
 import { PUZZLES } from './data/puzzles.js';
@@ -54,6 +55,7 @@ const TutorialBattle = lazy(() => import('./components/TutorialBattle.jsx'));
 const PuzzleBattle = lazy(() => import('./components/PuzzleBattle.jsx'));
 const CrawlScreen = lazy(() => import('./components/CrawlScreen.jsx'));
 const SandboxScreen = lazy(() => import('./components/SandboxScreen.jsx'));
+const RaidBossScreen = lazy(() => import('./components/RaidBossScreen.jsx'));
 
 const ARENA_KEY = 'raidbound-arena-run-v1';
 const RUSH_KEY = 'raidbound-rush-run-v1';
@@ -134,6 +136,7 @@ const MODE_TABS = [
   { id: 'arena', label: 'Arena Draft' },
   { id: 'daily', label: 'Daily Challenge' },
   { id: 'brawl', label: 'Tavern Brawl' },
+  { id: 'raidboss', label: 'Raid Boss' },
   { id: 'crawl', label: 'Raid Crawl' },
   { id: 'puzzles', label: 'Puzzles' },
   { id: 'sandbox', label: 'Sandbox' },
@@ -358,6 +361,34 @@ export default function App() {
         rewardNote: firstClear
           ? `First clear rewards: +${challenge.rewardCoins} coins · +${challenge.rewardDust} dust · +${challenge.rewardXp} XP`
           : 'Already cleared today — replay for practice (no repeat reward).',
+        nextLabel: null,
+      },
+    });
+  }
+
+  function startRaidBossBattle(payload) {
+    const raid = payload.raidBoss;
+    const firstClear = !isRaidBossCleared(profile, raid.id);
+    const playerLeaderId = payload.playerDeck?.leaderId || profile.leaderId || 'ragnaros';
+    setMatch({
+      playerDeck: payload.playerDeck,
+      aiDeck: payload.aiDeck,
+      rules: null,
+      mode: 'raidBoss',
+      raidBoss: raid,
+      serial: Date.now(),
+      playerLeaderId,
+      aiLeaderId: pickAiLeader(playerLeaderId, payload.aiDeck),
+      aiDifficulty: profile.settings?.aiDifficulty || 'normal',
+      modeInfo: {
+        label: `Raid Boss · ${raid.name}`,
+        winSubtitle: firstClear
+          ? `${raid.name} has fallen! The raid boss is defeated.`
+          : `${raid.name} defeated again — practice makes perfect.`,
+        loseSubtitle: `${raid.name} still stands. Adjust your deck and challenge them again.`,
+        rewardNote: firstClear
+          ? `First clear rewards: +${raid.rewardCoins} coins · +${raid.rewardDust} dust · +${raid.rewardXp} XP`
+          : 'Already defeated — replay for practice XP only.',
         nextLabel: null,
       },
     });
@@ -610,6 +641,28 @@ export default function App() {
     });
   }
 
+  function handleRaidBossResult(winner, meta = {}) {
+    const raidId = match?.raidBoss?.id;
+    if (!raidId) return;
+    setProfile((prev) => {
+      const res = recordRaidBossResult(prev, raidId, winner, new Date());
+      const recorded = recordMatch(res.profile, {
+        mode: 'raidBoss',
+        won: winner === 'player',
+        turns: meta.turns || 0,
+        deckName: match?.playerDeck?.name || '',
+        opponentName: match?.raidBoss?.name || match?.aiDeck?.name || '',
+        maxHit: meta.maxHit || 0,
+        deckId: match?.playerDeck?.id || '',
+        playerType: leadTypeOf(match?.playerDeck),
+        opponentType: leadTypeOf(match?.aiDeck),
+        log: meta.log || [],
+      });
+      return finishBattleProfile(recorded, meta, winner === 'player');
+    });
+    if (winner === 'player') setTimeout(() => playSound('coin'), 500);
+  }
+
   function handleGameResult(winner, amount, meta = {}) {
     if (match?.mode === 'sandbox') return;
     if (match?.mode === 'crawl') {
@@ -634,6 +687,10 @@ export default function App() {
     }
     if (match?.mode === 'brawl') {
       handleBrawlResult(winner, meta);
+      return;
+    }
+    if (match?.mode === 'raidBoss') {
+      handleRaidBossResult(winner, meta);
       return;
     }
     setProfile((prev) => {
@@ -857,6 +914,14 @@ export default function App() {
               <BrawlScreen
                 profile={profile}
                 onStartBattle={startBrawlBattle}
+                onGoDecks={() => goToDecks(null)}
+              />
+            )}
+
+            {modeTab === 'raidboss' && (
+              <RaidBossScreen
+                profile={profile}
+                onStartBattle={startRaidBossBattle}
                 onGoDecks={() => goToDecks(null)}
               />
             )}

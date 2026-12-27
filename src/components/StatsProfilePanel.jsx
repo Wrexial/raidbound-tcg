@@ -28,6 +28,9 @@ const MODE_LABELS = {
   campaign: 'Campaign',
   rush: 'Boss Rush',
   daily: 'Daily',
+  brawl: 'Tavern Brawl',
+  crawl: 'Raid Crawl',
+  raidBoss: 'Raid Boss',
 };
 
 function exportSave(profile) {

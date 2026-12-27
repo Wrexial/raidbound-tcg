@@ -977,15 +977,15 @@ export default function Game({
                       ? modeInfo?.winSubtitle || 'Wave cleared!'
                       : modeInfo?.loseSubtitle || 'The gauntlet ends here.'
                     : game.winner === PLAYER
-                      ? 'The enemy raid has been crushed. Your legend grows.'
-                      : 'Your raid has been wiped. Regroup and challenge them again.'}
+                      ? modeInfo?.winSubtitle || 'The enemy raid has been crushed. Your legend grows.'
+                      : modeInfo?.loseSubtitle || 'Your raid has been wiped. Regroup and challenge them again.'}
             </p>
             {reward != null && (
               <div className="outcome-reward">
                 <CoinIcon size={17} /> +{reward} coins
               </div>
             )}
-            {gameMode === 'campaign' && game.winner === PLAYER && modeInfo?.rewardNote && (
+            {gameMode !== 'rush' && game.winner === PLAYER && modeInfo?.rewardNote && (
               <p className="pack-note outcome-note">{modeInfo.rewardNote}</p>
             )}
             {gameMode === 'rush' && (

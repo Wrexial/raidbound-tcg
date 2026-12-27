@@ -1,0 +1,83 @@
+// ---------------------------------------------------------------------------
+// Raidbound TCG — Raid Boss mode (single overpowered boss vs a full deck)
+// Raid bosses are synthetic cards (see data/raidBosses.js). First clear of each
+// boss pays coins + dust + XP once; replays pay reduced XP for practice.
+// ---------------------------------------------------------------------------
+
+import { RAID_BOSSES, RAID_BOSS_BY_ID } from '../data/raidBosses.js';
+import { recordQuestProgress } from './collection.js';
+
+export const RAID_BOSS_COUNT = RAID_BOSSES.length;
+
+export function getRaidBoss(id) {
+  return RAID_BOSS_BY_ID[id] || null;
+}
+
+export function getAllRaidBosses() {
+  return RAID_BOSSES;
+}
+
+/** Single-card battle deck for the AI side. */
+export function getRaidBossDeck(raidBoss) {
+  const raid = typeof raidBoss === 'string' ? RAID_BOSS_BY_ID[raidBoss] : raidBoss;
+  if (!raid) throw new Error('Unknown raid boss.');
+  return {
+    id: `raid-${raid.id}`,
+    name: `Raid Boss · ${raid.name}`,
+    bosses: [raid.cardId],
+    spells: [],
+    terrain: raid.terrain || null,
+  };
+}
+
+export function isRaidBossCleared(profile, raidId) {
+  return !!profile?.raidBosses?.cleared?.[raidId];
+}
+
+export function getRaidBossClearedCount(profile) {
+  const cleared = profile?.raidBosses?.cleared || {};
+  return RAID_BOSSES.filter((r) => cleared[r.id]).length;
+}
+
+export function recordRaidBossResult(profile, raidId, winner, date = new Date()) {
+  const raid = RAID_BOSS_BY_ID[raidId];
+  if (!raid) throw new Error('Unknown raid boss.');
+  const won = winner === 'player';
+  const alreadyCleared = isRaidBossCleared(profile, raidId);
+  const firstClear = won && !alreadyCleared;
+  const stats = profile.stats || {};
+  let updated = {
+    ...profile,
+    stats: {
+      ...stats,
+      wins: (stats.wins || 0) + (won ? 1 : 0),
+      losses: (stats.losses || 0) + (won ? 0 : 1),
+    },
+  };
+  if (won) updated = recordQuestProgress(updated, 'wins', 1, date);
+
+  const rewards = {
+    coins: firstClear ? raid.rewardCoins : 0,
+    dust: firstClear ? raid.rewardDust : 0,
+    xp: firstClear ? raid.rewardXp : won ? Math.round(raid.rewardXp * 0.25) : 20,
+    firstClear,
+  };
+
+  if (firstClear) {
+    updated = {
+      ...updated,
+      coins: (updated.coins || 0) + rewards.coins,
+      dust: (updated.dust || 0) + rewards.dust,
+      raidBosses: {
+        ...(profile.raidBosses || {}),
+        cleared: { ...((profile.raidBosses && profile.raidBosses.cleared) || {}), [raidId]: true },
+      },
+      stats: {
+        ...updated.stats,
+        raidBossClears: (updated.stats.raidBossClears || 0) + 1,
+      },
+    };
+  }
+  updated = { ...updated, xp: (updated.xp || 0) + rewards.xp };
+  return { profile: updated, rewards, firstClear };
+}

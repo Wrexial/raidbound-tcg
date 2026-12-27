@@ -9820,3 +9820,152 @@ html.large-text .deck-item__meta {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Raid Boss mode
+   ========================================================================== */
+
+.raidboss-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.raidboss-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.raidboss-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.raidboss-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(160deg, rgba(35, 25, 55, 0.92), rgba(16, 12, 26, 0.94));
+  color: var(--text, #f2ecff);
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.raidboss-card:hover {
+  border-color: var(--tc, var(--gold-bright));
+  transform: translateY(-1px);
+}
+
+.raidboss-card.is-selected {
+  border-color: var(--tc, var(--gold-bright));
+  box-shadow: 0 0 0 1px var(--tc, var(--gold-bright)) inset;
+}
+
+.raidboss-card.is-cleared {
+  background: linear-gradient(160deg, rgba(24, 55, 40, 0.72), rgba(14, 20, 18, 0.94));
+}
+
+.raidboss-card__portrait {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: radial-gradient(circle at 35% 30%, var(--tc, #555), var(--tc2, #111));
+  color: #fff;
+}
+
+.raidboss-card__portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.raidboss-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.raidboss-card__body b {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.raidboss-card__body span {
+  font-size: 10px;
+  color: var(--muted, #b9b0cc);
+}
+
+.raidboss-card__status {
+  color: var(--gold-bright, #e9c877) !important;
+  font-weight: 700;
+}
+
+.raidboss-card.is-cleared .raidboss-card__status {
+  color: var(--ok, #6ee7a0) !important;
+}
+
+.raidboss-detail {
+  min-width: 0;
+}
+
+.raidboss-attacks {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.raidboss-attacks li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 11px;
+}
+
+.raidboss-attacks li b {
+  color: var(--gold-bright, #e9c877);
+}
+
+.raidboss-attacks li span {
+  color: var(--muted, #b9b0cc);
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .raidboss-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .raidboss-grid {
+    grid-template-columns: 1fr;
+  }
+}

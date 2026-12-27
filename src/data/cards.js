@@ -6,6 +6,7 @@ import { ARENAS } from './arenas.js';
 import { KEYWORD_IDS } from './keywords.js';
 import { WORLD_BOSSES } from './worldBosses.js';
 import { TOKEN_CARDS } from './tokens.js';
+import { RAID_BOSS_CARDS } from './raidBosses.js';
 
 /**
  * Elemental cycle (each type is strong against the next, weak to the previous):
@@ -4116,7 +4117,7 @@ export function getEliteBossId(baseId) {
 }
 
 export function getCard(id) {
-  const card = CARDS[id] || TOKEN_CARDS[id] || buildEliteCard(id);
+  const card = CARDS[id] || TOKEN_CARDS[id] || RAID_BOSS_CARDS[id] || buildEliteCard(id);
   if (!card) throw new Error(`Unknown card: ${id}`);
   return card;
 }

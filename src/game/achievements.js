@@ -33,6 +33,8 @@ export function metricValue(profile, metric) {
       return stats.brawlClears || 0;
     case 'crawlWins':
       return stats.crawlWins || 0;
+    case 'raidBossClears':
+      return stats.raidBossClears || 0;
     case 'loginBest':
       return profile?.login?.best || 0;
     case 'puzzlesSolved':

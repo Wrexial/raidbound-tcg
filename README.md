@@ -82,7 +82,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   (pick 1 of 3 each round), then fight preset raid decks until 3 wins or 2 losses for up to
   400 coins.
 - **Modes hub** — Campaign, Boss Rush, Arena Draft, Daily Challenge, Tavern Brawl,
-  Raid Crawl, Puzzles, Sandbox and Pass & Play live under one **Modes** tab.
+  Raid Boss, Raid Crawl, Puzzles, Sandbox and Pass & Play live under one **Modes** tab.
 - **Campaign — 12 chapters, 48 missions** — one chapter per expansion through Midnight with
   four fixed encounters each. Each chapter has **Normal / Hard** difficulty (Hard adds +10
   enemy HP and +5 attack per mission and pays +50% coins/dust), enemy boss keywords and spells
@@ -93,6 +93,10 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   decks (+enemy HP and attack each wave, rarity ramp), preview the next wave, or toggle
   **Endless Mode** to keep going past wave 8. Cleared waves build a coin/dust payout you can
   bank by retiring or win by surviving; clear all eight for the **Gauntlet Champion** bonus.
+- **Raid Boss** — one colossal boss vs your full 6-boss deck. Eight hand-tuned raid bosses
+  (one per type) with 280–370 HP, heavy attacks, signature keywords/passives and themed
+  terrain — no enemy bench or spells. Defeat the boss to end the raid; first clear of each
+  boss pays 300–340 coins, 35–45 dust and 120–150 XP, with two new achievements/titles.
 - **Daily Challenge** — one seeded encounter per day (same enemy deck, terrain and modifier
   for everyone) with shareable daily seed. First clear pays 150 coins + 20 dust + 60 XP.
 - **Weekly Tavern Brawl** — a rotating rules modifier every week (Reinforced Ranks, Might
@@ -148,7 +152,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   backups in Awards → Stats, Cosmetics & Save.
 - **PWA / offline support** — installable web app manifest with icons, a service worker caching
   the app shell/assets, and an in-app **new version available** reload prompt.
-- **147 unit tests** covering the battle engine, boss keywords (including Summon tokens,
+- **150 unit tests** covering the battle engine, boss keywords (including Summon tokens,
   Lifesteal and Momentum), boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
   difficulties, expansion packs, Campaign, Boss Rush, Daily Challenge, Tavern Brawl,
   Raid Crawl, Sandbox, guided tutorial, deck analysis, RB2 share codes, Achievements,
@@ -549,13 +553,37 @@ The **Rush** tab is a no-entry-fee, eight-wave survival gauntlet:
 - Victory overlays offer a direct **Next Wave** button, and an active run is saved across page
   refreshes.
 
+### Raid Boss
+
+**Modes → Raid Boss** is a single-boss showdown: you bring a normal battle-ready deck
+(6 bosses + 5 spells + 1 terrain) against one oversized raid boss card.
+
+| Raid Boss | Type | HP | Attacks | Mechanics | Terrain |
+| --- | --- | ---: | --- | --- | --- |
+| Ragnaros | Fire | 280 | 50 / 95 | Enrage, Ferocious | Molten Core |
+| The Lich King | Frost | 370 | 60 / 115 | Taunt, Undying | Icecrown Citadel |
+| G'huun | Nature | 300 | 50 / 90 | Regenerate, Lifesteal | Emerald Nightmare |
+| C'Thun | Shadow | 360 | 55 / 110 | Taunt, Thorns | Ny'alotha |
+| Argus the Unmaker | Arcane | 340 | 55 / 115 | Regenerate, Spell Shield | Ulduar |
+| Kil'jaeden | Fel | 280 | 50 / 90 | Enrage, Lifesteal | Black Temple |
+| High Priest Thekal | Holy | 300 | 50 / 90 | Regenerate, Momentum | Halls of Valor |
+| Garr | Physical | 310 | 50 / 95 | Enrage, Lifesteal | Blackrock Foundry |
+
+- Raid bosses are synthetic battle-only cards: they never drop from packs, are not
+  collectible and do not count toward the 1,179-card collection.
+- The AI has a one-card deck (the boss) and an empty bench, so defeating the boss wins the
+  battle immediately. First clear of each boss pays coins + dust + XP once; replays pay
+  practice XP only. Progress is sanitized in the save and tracked per boss.
+- Defeating your first Raid Boss and clearing all eight unlock the **Raid Boss Slayer**
+  and **Raid Boss Legend** achievements/titles.
+
 ### Achievements & titles
 
-The **Awards** tab tracks 26 achievements, including First Blood, Raid Veteran, Pack Rat,
+The **Awards** tab tracks 28 achievements, including First Blood, Raid Veteran, Pack Rat,
 Collector, Legend Hunter, Spellbook, World Tour, Arena Champion, Arena Veteran, Campaign
 Trail, Chapter Master, Raidbound Champion, Gauntlet Champion, Endless Conqueror, Master
 Crafter, Dust Buster, Daily Devotee, Rising Raid Leader, Veteran Commander, Dedicated Raider,
-Brawl Champion, Puzzle Master and Crawl Conqueror. Progress is
+Brawl Champion, Puzzle Master, Crawl Conqueror, Raid Boss Slayer and Raid Boss Legend. Progress is
 derived from your save automatically; completed achievements can be claimed once for
 coins/dust and, for some, a cosmetic title. Claimed titles can be equipped from the Awards
 tab and appear as a chip on the Battle screen.
@@ -730,14 +758,15 @@ battles.
 │  ├─ styles.css              # Full visual design (fantasy TCG theme, responsive)
 │  ├─ data/
 │  │  ├─ cards.js             # 8-type wheel, 1,136 bosses, 21 spells, 22 terrains, elite variants, lookup
-│  │  ├─ keywords.js          # Boss keyword definitions (incl. Summon), glyphs, Battlecry text
-│  │  ├─ passives.js          # Boss passive definitions (Ferocious/Thorns/Undying/Spell Power)
+│  │  ├─ keywords.js          # Boss keyword definitions (incl. Summon/Momentum), glyphs, Battlecry text
+│  │  ├─ passives.js          # Boss passive definitions (Ferocious/Thorns/Undying/Spell Power/Giant Slayer)
 │  │  ├─ tokens.js            # Summoned token minion cards (not collectible)
 │  │  ├─ puzzles.js           # 10 canned "Win this turn" board states
+│  │  ├─ raidBosses.js        # 8 synthetic Raid Boss cards + definitions (not collectible)
 │  │  ├─ leaders.js           # 8 Raid Leaders + once-per-game commander powers (per deck)
 │  │  ├─ worldBosses.js       # 69 generated open-world bosses (from the catalog)
 │  │  ├─ cosmetics.js         # Card backs + menu themes unlocked by level
-│  │  ├─ achievements.js      # 22 achievement definitions, rewards and titles
+│  │  ├─ achievements.js      # 28 achievement definitions, rewards and titles
 │  │  ├─ campaign.js          # 12 expansion chapters, 48 deterministic preset missions
 │  │  ├─ decks.js             # 5 preset decks
 │  │  ├─ arenas.js            # 22 terrain / Battle Arena location cards
@@ -752,6 +781,7 @@ battles.
 │  │  ├─ achievements.js      # Achievement evaluation, claim rewards and title equipping
 │  │  ├─ analyzer.js          # Deck analysis: curve, type coverage, warnings
 │  │  ├─ brawl.js             # Weekly Tavern Brawl generation, modifiers, rewards
+│  │  ├─ raidBosses.js        # Raid Boss deck helper, first-clear rewards, progress
 │  │  ├─ crawl.js             # Raid Crawl roguelike run, rewards, boons, payouts
 │  │  ├─ aiDecks.js           # Easy/normal/hard AI opponent deck builder
 │  │  ├─ online.js            # Optional cloud leaderboard client
@@ -770,6 +800,7 @@ battles.
 │     ├─ RushScreen.jsx       # Boss Rush: gauntlet intro, endless toggle, wave preview
 │     ├─ DailyScreen.jsx      # Daily Challenge: seeded encounter + shareable seed
 │     ├─ BrawlScreen.jsx      # Weekly Tavern Brawl overview + deck picker
+│     ├─ RaidBossScreen.jsx   # Raid Boss roster, boss detail, deck picker and rewards
 │     ├─ PuzzlesScreen.jsx    # Puzzle list, hints and solve status
 │     ├─ GuidedBattle.jsx     # Shared guided board for Tutorial + Puzzles
 │     ├─ TutorialBattle.jsx   # Scripted tutorial battle wrapper
@@ -806,6 +837,7 @@ battles.
 │  ├─ extra.test.js           # Leaders, new spells, world bosses, XP/history/cosmetics, daily, endless
 │  ├─ extra2.test.js          # Summon tokens, passives, deck analyzer, RB2 codes, brawl, puzzles, tutorial, login/rerolls
 │  ├─ extra3.test.js          # Lifesteal, Silence, mulligan, elites, AI decks, new puzzles, shop, mastery, crawl
+│  ├─ raidboss.test.js        # Raid Boss roster, single-boss battle, first-clear rewards and save sanitation
 │  └─ expansions.test.js      # Expansion mapping, pack pools and roster balance
 ```
 
@@ -866,7 +898,7 @@ battles.
 npm test
 ```
 
-The suite (147 tests) covers:
+The suite (150 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 21 spells, 22 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -917,6 +949,8 @@ The suite (147 tests) covers:
   first-clear rewards, chapter completion card + bonus, replay no-reward and loss handling
 - Boss Rush: payout schedule, wave scaling, opponent deck shape, wave advancement, loss and
   champion settlement, best-streak tracking and retire/finish helpers
+- Raid Boss: 8 synthetic card roster/type coverage, single-boss deck shape, engine KO victory,
+  AI turn handling, one-time first-clear rewards, achievements and save sanitation
 - Achievements: completion metrics, one-time claims, title unlocks/equipping and rewards
 - save version 5 migration from v4 with campaign/achievement/title sanitization
 - Raid Leaders: 8 leaders / 8 types, per-deck leader resolution, every power effect,
@@ -992,5 +1026,6 @@ instructions (Netlify offers free `*.netlify.app` HTTPS out of the box).
 - Future raids/dungeons from patches beyond Midnight 12.2.0 (and the Forever expansion)
 - Online asynchronous or real-time multiplayer (Netlify Functions + database/WebSockets)
 - Holographic legendary cards, alternative card arts and animated battle boards
+- Raid Boss phases (HP thresholds / multi-action turns) and more raid bosses
 - More keyword/passive combos and additional puzzle sets
 - GitHub repository link for automatic Netlify deploys on push

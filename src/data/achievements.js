@@ -241,6 +241,26 @@ export const ACHIEVEMENTS = [
     dust: 75,
     title: 'Crawl Conqueror',
   },
+  {
+    id: 'raid-boss-slayer',
+    name: 'Raid Boss Slayer',
+    desc: 'Defeat a Raid Boss.',
+    metric: 'raidBossClears',
+    goal: 1,
+    coins: 350,
+    dust: 50,
+    title: 'Raid Boss Slayer',
+  },
+  {
+    id: 'raid-boss-legend',
+    name: 'Raid Boss Legend',
+    desc: 'Defeat all 8 Raid Bosses.',
+    metric: 'raidBossClears',
+    goal: 8,
+    coins: 800,
+    dust: 150,
+    title: 'Raid Boss Legend',
+  },
 ];
 
 export const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));

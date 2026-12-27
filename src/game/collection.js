@@ -25,6 +25,7 @@ import {
 } from '../data/cosmetics.js';
 import { normalizeAiDifficulty } from './ai.js';
 import { PUZZLES } from '../data/puzzles.js';
+import { RAID_BOSS_BY_ID } from '../data/raidBosses.js';
 import { levelInfo } from './level.js';
 
 export const DECK_BOSSES = 6;
@@ -169,6 +170,7 @@ export function createStarterProfile() {
       crawlRuns: 0,
       crawlBest: 0,
       crawlWins: 0,
+      raidBossClears: 0,
     },
     collection: starterCollection(),
     decks: [deck],
@@ -191,6 +193,7 @@ export function createStarterProfile() {
     history: [],
     dailyChallenge: { clearedDate: '' },
     weeklyBrawl: { clearedWeek: '', history: {} },
+    raidBosses: { cleared: {} },
     puzzles: { solved: {} },
     login: { lastDate: '', streak: 0, best: 0 },
     mastery: {},
@@ -1214,6 +1217,7 @@ export function normalizeProfile(raw) {
     crawlRuns: statNum(rawStats.crawlRuns),
     crawlBest: statNum(rawStats.crawlBest),
     crawlWins: statNum(rawStats.crawlWins),
+    raidBossClears: statNum(rawStats.raidBossClears),
   };
   const xp = statNum(raw.xp);
   const level = levelInfo(xp).level;
@@ -1291,6 +1295,15 @@ export function normalizeProfile(raw) {
     clearedWeek: typeof rawBrawl.clearedWeek === 'string' ? rawBrawl.clearedWeek : '',
     history: brawlHistory,
   };
+  const rawRaidBosses =
+    raw.raidBosses && typeof raw.raidBosses === 'object' ? raw.raidBosses : {};
+  const raidBossCleared = {};
+  if (rawRaidBosses.cleared && typeof rawRaidBosses.cleared === 'object') {
+    for (const [id, done] of Object.entries(rawRaidBosses.cleared)) {
+      if (RAID_BOSS_BY_ID[id] && done) raidBossCleared[id] = true;
+    }
+  }
+  const raidBosses = { cleared: raidBossCleared };
   const puzzleIds = new Set(PUZZLES.map((p) => p.id));
   const rawPuzzleSolved =
     raw.puzzles && raw.puzzles.solved && typeof raw.puzzles.solved === 'object'
@@ -1402,6 +1415,7 @@ export function normalizeProfile(raw) {
     activeTitle: safeTitle,
     dailyChallenge,
     weeklyBrawl,
+    raidBosses,
     puzzles: { solved: solvedPuzzles, weeklyClearedWeek },
     login,
     mastery,

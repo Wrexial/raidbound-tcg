@@ -1,0 +1,191 @@
+import { useState } from 'react';
+import { getCard, TYPES } from '../data/cards.js';
+import {
+  RAID_BOSSES,
+  RAID_BOSS_BY_ID,
+} from '../data/raidBosses.js';
+import {
+  getRaidBossDeck,
+  isRaidBossCleared,
+  getRaidBossClearedCount,
+  RAID_BOSS_COUNT,
+} from '../game/raidBosses.js';
+import { keywordTextList } from '../data/keywords.js';
+import { passiveOf } from '../data/passives.js';
+import { deckToBattleDeck, getValidDecks } from '../game/collection.js';
+import { CoinIcon, DustIcon, Emblem } from './icons.jsx';
+import { Portrait } from './Portrait.jsx';
+import ModeDeckPicker from './ModeDeckPicker.jsx';
+import { playSound } from '../audio.js';
+
+export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
+  const [bossId, setBossId] = useState(
+    () => RAID_BOSSES.find((r) => !isRaidBossCleared(profile, r.id))?.id || RAID_BOSSES[0].id,
+  );
+  const [deckId, setDeckId] = useState(profile.activeDeckId || null);
+  const [error, setError] = useState(null);
+
+  const selected = RAID_BOSS_BY_ID[bossId] || RAID_BOSSES[0];
+  const card = getCard(selected.cardId);
+  const type = TYPES[card.type];
+  const terrain = selected.terrain ? getCard(selected.terrain) : null;
+  const cleared = isRaidBossCleared(profile, selected.id);
+  const clearedCount = getRaidBossClearedCount(profile);
+  const keywordLines = keywordTextList(card);
+  const passive = passiveOf(card);
+
+  const validDecks = getValidDecks(profile);
+  const selectedDeck =
+    validDecks.find((d) => d.id === deckId) ||
+    validDecks.find((d) => d.id === profile.activeDeckId) ||
+    validDecks[0] ||
+    null;
+
+  function start() {
+    if (!selectedDeck) {
+      setError('Choose a battle-ready deck first.');
+      return;
+    }
+    setError(null);
+    playSound('click');
+    onStartBattle({
+      playerDeck: deckToBattleDeck(selectedDeck),
+      aiDeck: getRaidBossDeck(selected),
+      raidBoss: selected,
+    });
+  }
+
+  return (
+    <div className="menu raidboss-screen">
+      <header className="page-head">
+        <div className="section-label">Raid Boss · One Boss vs Your Full Deck</div>
+        <h1 className="page-title">Raid Boss</h1>
+        <p className="page-sub">
+          Bring a full 6-boss deck against a single raid boss with colossal HP and heavy attacks.
+          The boss has no bench and no spells — defeat it and the raid ends. First clear of each
+          boss pays <b><CoinIcon size={12} /> coins</b>,{' '}
+          <b><DustIcon size={12} /> dust</b> and XP.
+        </p>
+        <div className="reward-strip">
+          <span className="reward-chip">
+            {clearedCount} / {RAID_BOSS_COUNT} raid bosses defeated
+          </span>
+          <span className="reward-chip">Single boss · No bench</span>
+        </div>
+      </header>
+
+      <div className="raidboss-layout">
+        <section className="raidboss-list">
+          <div className="section-label">Choose Your Raid Boss</div>
+          <div className="raidboss-grid" role="listbox" aria-label="Raid bosses">
+            {RAID_BOSSES.map((raid) => {
+              const raidCard = getCard(raid.cardId);
+              const raidType = TYPES[raidCard.type];
+              const done = isRaidBossCleared(profile, raid.id);
+              const active = raid.id === selected.id;
+              return (
+                <button
+                  key={raid.id}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  className={`raidboss-card ${active ? 'is-selected' : ''} ${done ? 'is-cleared' : ''}`}
+                  onClick={() => {
+                    setBossId(raid.id);
+                    setError(null);
+                    playSound('click');
+                  }}
+                  style={{ '--tc': raidType.color, '--tc2': raidType.color2 }}
+                >
+                  <span className="raidboss-card__portrait">
+                    <Emblem name={raidCard.emblem} />
+                    <Portrait id={raid.cardId} />
+                  </span>
+                  <span className="raidboss-card__body">
+                    <b>{raid.name}</b>
+                    <span>
+                      {raidType.name} · {raidCard.hp} HP
+                    </span>
+                    <span className="raidboss-card__status">
+                      {done ? 'Defeated ✓' : `${raid.rewardCoins} coins first clear`}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="rush-panel raidboss-detail">
+          <div className="rush-panel__label">{cleared ? 'Defeated Raid Boss' : 'Raid Boss'}</div>
+          <h2 className="rush-panel__title">{selected.name}</h2>
+          <p className="rush-panel__note">{selected.blurb}</p>
+          <div className="mission-card__mods">
+            <span
+              className="rule-chip"
+              style={{ borderColor: type.color, color: type.color }}
+            >
+              {type.name} · {card.hp} HP
+            </span>
+            {keywordLines.map((line) => (
+              <span className="rule-chip rule-chip--danger" key={line}>
+                {line}
+              </span>
+            ))}
+            {passive && (
+              <span className="rule-chip rule-chip--title" title={passive.description}>
+                {passive.glyph} {passive.name} — {passive.description}
+              </span>
+            )}
+          </div>
+          <p className="rush-panel__note">
+            Terrain · {terrain ? terrain.name : 'None'} · No bench · No spells
+          </p>
+          <ul className="raidboss-attacks">
+            {card.attacks.map((atk) => (
+              <li key={atk.name}>
+                <b>{atk.name}</b>
+                <span>
+                  {atk.cost} Might · {atk.damage} dmg
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="pack-note">
+            First clear reward:{' '}
+            <b><CoinIcon size={11} /> {selected.rewardCoins} coins</b> ·{' '}
+            <b><DustIcon size={11} /> {selected.rewardDust} dust</b> ·{' '}
+            <b>+{selected.rewardXp} XP</b>. Replays pay practice XP only.
+          </p>
+          <ModeDeckPicker
+            profile={profile}
+            deckId={selectedDeck?.id}
+            onChange={setDeckId}
+            onGoDecks={onGoDecks}
+            label="Choose Your Raid Deck"
+          />
+          <div className="rush-actions">
+            <button
+              type="button"
+              className="btn btn--primary btn--big"
+              onClick={start}
+              disabled={!selectedDeck}
+            >
+              {cleared ? 'Challenge Again' : `Challenge ${selected.name}`}
+            </button>
+          </div>
+          {error && (
+            <p className="arena-error" role="alert">
+              {error}
+            </p>
+          )}
+          <p className="pack-note">
+            Raid bosses hit hard and some have Taunt, Spell Shield, Thorns, Regenerate, Lifesteal,
+            Enrage or Momentum. Build a deck that counters their type and mechanics — and bring
+            Silence if you see Undying or a Spell Shield.
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+}
