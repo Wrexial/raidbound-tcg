@@ -27,9 +27,18 @@ const STATUS_LABEL = {
   expired: 'Expired',
 };
 
+function cardVisual(card) {
+  const type = TYPES[card.type];
+  if (type) return type;
+  if (card.kind === 'spell') {
+    return { name: 'Spell', color: '#c18eff', color2: '#3d2268' };
+  }
+  return { name: 'Terrain', color: '#e9c877', color2: '#5a3b2a' };
+}
+
 function TradeCardChip({ cardId, count = 0, selected = false, onClick, disabled = false, subtitle }) {
   const card = getCard(cardId);
-  const type = TYPES[card.type];
+  const type = cardVisual(card);
   return (
     <button
       type="button"
@@ -52,7 +61,7 @@ function TradeCardChip({ cardId, count = 0, selected = false, onClick, disabled 
 
 function CardLine({ cardId, label }) {
   const card = getCard(cardId);
-  const type = TYPES[card.type];
+  const type = cardVisual(card);
   return (
     <span className="trade-card-line" style={{ '--tc': type.color }}>
       <span className="trade-card-line__art">
