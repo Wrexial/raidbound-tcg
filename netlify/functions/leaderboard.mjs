@@ -1,4 +1,4 @@
-import { getStore } from '@netlify/blobs';
+import { connectLambda, getStore } from '@netlify/blobs';
 
 const MODES = new Set(['rush', 'crawl', 'daily', 'brawl']);
 const CORS = {
@@ -22,6 +22,7 @@ export async function handler(event) {
   let entries = [];
   let store;
   try {
+    connectLambda(event);
     store = getStore('raidbound');
     const raw = await store.get(`leaderboard-${mode}`, { type: 'json' });
     entries = Array.isArray(raw) ? raw : [];
