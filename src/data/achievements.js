@@ -224,9 +224,9 @@ export const ACHIEVEMENTS = [
   {
     id: 'puzzle-master',
     name: 'Puzzle Master',
-    desc: 'Solve all 6 puzzle boards.',
+    desc: 'Solve all 13 puzzle boards.',
     metric: 'puzzlesSolved',
-    goal: 6,
+    goal: 13,
     coins: 300,
     dust: 50,
     title: 'Puzzle Master',
@@ -254,9 +254,9 @@ export const ACHIEVEMENTS = [
   {
     id: 'raid-boss-legend',
     name: 'Raid Boss Legend',
-    desc: 'Defeat all 8 Raid Bosses.',
+    desc: 'Defeat all 10 Raid Bosses.',
     metric: 'raidBossClears',
-    goal: 8,
+    goal: 10,
     coins: 800,
     dust: 150,
     title: 'Raid Boss Legend',

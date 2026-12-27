@@ -9,6 +9,7 @@ import {
   getRaidBossDeck,
   isRaidBossCleared,
   getRaidBossClearedCount,
+  getRaidBossBestTurns,
   RAID_BOSS_COUNT,
   RAID_BOSS_ALL_CLEAR_COINS,
   RAID_BOSS_ALL_CLEAR_DUST,
@@ -33,6 +34,7 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
   const type = TYPES[card.type];
   const terrain = selected.terrain ? getCard(selected.terrain) : null;
   const cleared = isRaidBossCleared(profile, selected.id);
+  const bestTurns = getRaidBossBestTurns(profile, selected.id);
   const clearedCount = getRaidBossClearedCount(profile);
   const keywordLines = keywordTextList(card);
   const passive = passiveOf(card);
@@ -76,6 +78,9 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
             {clearedCount} / {RAID_BOSS_COUNT} raid bosses defeated
           </span>
           <span className="reward-chip">Single boss · Phase 2 at 50% HP · Enrage timer</span>
+          {bestTurns > 0 && (
+            <span className="reward-chip">Fastest {selected.name} clear: {bestTurns} turns</span>
+          )}
         </div>
       </header>
 
@@ -128,7 +133,9 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
                       {raidType.name} · {raidCard.hp} HP
                     </span>
                     <span className="raidboss-card__status">
-                      {done ? 'Defeated ✓' : `${raid.rewardCoins} coins first clear`}
+                      {done
+                        ? `Defeated ✓${getRaidBossBestTurns(profile, raid.id) ? ` · Best ${getRaidBossBestTurns(profile, raid.id)} turns` : ''}`
+                        : `${raid.rewardCoins} coins first clear`}
                     </span>
                   </span>
                 </button>

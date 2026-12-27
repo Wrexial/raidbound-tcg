@@ -262,7 +262,7 @@ test('AI opponent decks scale by difficulty', () => {
 // ---------------------------------------------------------------------------
 
 test('new puzzles: Silence the Undying & Overload Finish are solvable', () => {
-  assert.equal(PUZZLES.length, 10);
+  assert.equal(PUZZLES.length, 13);
 
   // Silence the Undying: silence -> leader damage -> Wrath
   let a = createPuzzleState('silence-the-undying');
@@ -277,6 +277,26 @@ test('new puzzles: Silence the Undying & Overload Finish are solvable', () => {
   b = applyAction(b, { type: 'attach', side: PLAYER, bossUid: 1 });
   b = applyAction(b, { type: 'attack', side: PLAYER, attackIndex: 0 });
   assert.equal(b.winner, PLAYER);
+
+  // Blizzard Warning: Blizzard sweeps guards through Spell Shield -> Wrath finishes Onyxia
+  let c = createPuzzleState('blizzard-warning');
+  c = applyAction(c, { type: 'spell', side: PLAYER, uid: 30 });
+  assert.equal(c.players.ai.bench.length, 0);
+  c = applyAction(c, { type: 'attack', side: PLAYER, attackIndex: 1 });
+  assert.equal(c.winner, PLAYER);
+
+  // Meteor Deadline: Meteor 40 + Sulfuras Smash 35 = 75 exact
+  let d = createPuzzleState('meteor-deadline');
+  d = applyAction(d, { type: 'spell', side: PLAYER, uid: 30, targetUid: 2 });
+  d = applyAction(d, { type: 'attack', side: PLAYER, attackIndex: 0 });
+  assert.equal(d.winner, PLAYER);
+
+  // Soul Rend Gambit: Soul Rend 25 heals and sets up a 35-damage Sulfuras Smash
+  let e = createPuzzleState('soulrend-gambit');
+  e = applyAction(e, { type: 'spell', side: PLAYER, uid: 30, targetUid: 2 });
+  assert.ok(e.players.player.active.damage < 80);
+  e = applyAction(e, { type: 'attack', side: PLAYER, attackIndex: 0 });
+  assert.equal(e.winner, PLAYER);
 });
 
 test('weekly Puzzle Rush gives a bonus once per week for the featured puzzle', () => {

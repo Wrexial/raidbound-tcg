@@ -44,7 +44,28 @@ export const CARD_BACKS = [
     id: 'raid-breaker',
     name: 'Raid Breaker',
     minLevel: 999,
-    description: 'Reward for defeating all 8 Raid Bosses.',
+    description: 'Reward for defeating all 10 Raid Bosses.',
+  },
+  {
+    id: 'crimson',
+    name: 'Crimson Crusade',
+    minLevel: 999,
+    cost: 1200,
+    description: 'A blood-red card back bought with coins at the cosmetic shop.',
+  },
+  {
+    id: 'astral',
+    name: 'Astral Conqueror',
+    minLevel: 999,
+    cost: 1800,
+    description: 'A starwoven violet card back bought with coins at the cosmetic shop.',
+  },
+  {
+    id: 'obsidian',
+    name: 'Obsidian Flight',
+    minLevel: 999,
+    cost: 2400,
+    description: 'A dark scaled card back bought with coins at the cosmetic shop.',
   },
 ];
 
@@ -53,6 +74,25 @@ export const THEMES = [
   { id: 'emerald', name: 'Emerald Dream', minLevel: 4 },
   { id: 'fel', name: 'Felstorm', minLevel: 8 },
   { id: 'frost', name: 'Frozen Wastes', minLevel: 12 },
+  {
+    id: 'royal',
+    name: 'Royal Violet',
+    minLevel: 999,
+    cost: 1600,
+    description: 'A regal violet-and-gold menu theme bought with coins.',
+  },
+  {
+    id: 'sunwell',
+    name: 'Sunwell Radiance',
+    minLevel: 999,
+    cost: 2200,
+    description: 'A radiant gold menu theme bought with coins.',
+  },
+];
+
+export const COSMETIC_SHOP = [
+  ...CARD_BACKS.filter((c) => c.cost).map((c) => ({ ...c, kind: 'cardBack' })),
+  ...THEMES.filter((t) => t.cost).map((t) => ({ ...t, kind: 'theme' })),
 ];
 
 export const DEFAULT_CARD_BACK = 'default';

@@ -394,7 +394,7 @@ test('brawl rotation schedule and cleared history track modifiers', () => {
 // ---------------------------------------------------------------------------
 
 test('all puzzle boards are solvable with the real engine', () => {
-  assert.equal(PUZZLES.length, 10);
+  assert.equal(PUZZLES.length, 13);
   for (const puzzle of PUZZLES) {
     assert.ok(PUZZLE_BY_ID[puzzle.id]);
     assert.ok(puzzle.rewardCoins > 0 && puzzle.rewardDust > 0);

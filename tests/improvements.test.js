@@ -1,7 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createStarterProfile, duplicateDeck, normalizeProfile, MAX_DECKS } from '../src/game/collection.js';
+import {
+  createStarterProfile,
+  duplicateDeck,
+  normalizeProfile,
+  MAX_DECKS,
+  buyCosmetic,
+  setCardBack,
+  setTheme,
+} from '../src/game/collection.js';
+import { COSMETIC_SHOP, CARD_BACKS, THEMES } from '../src/data/cosmetics.js';
+import {
+  recordRaidBossResult,
+  getRaidBossBestTurns,
+  RAID_BOSS_COUNT,
+} from '../src/game/raidBosses.js';
+import { RAID_BOSSES, RAID_BOSS_BY_ID } from '../src/data/raidBosses.js';
+import { PLAYER } from '../src/game/engine.js';
 import { simulateOpeningHands } from '../src/game/analyzer.js';
 import { buildBattleSummary } from '../src/game/share.js';
 import {
@@ -124,4 +140,60 @@ test('normalizeProfile preserves the reducedMotion setting', () => {
   };
   assert.equal(normalizeProfile(raw).settings.reducedMotion, true);
   assert.equal(createStarterProfile().settings.reducedMotion, false);
+});
+
+
+test('coin cosmetic shop sells card backs and themes and equips them', () => {
+  const base = { ...createStarterProfile(), coins: 5000 };
+  assert.ok(COSMETIC_SHOP.length >= 5);
+  assert.ok(CARD_BACKS.some((c) => c.id === 'crimson' && c.cost > 0));
+  assert.ok(THEMES.some((t) => t.id === 'royal' && t.cost > 0));
+
+  const boughtBack = buyCosmetic(base, 'crimson');
+  assert.equal(boughtBack.profile.coins, 5000 - 1200);
+  assert.ok(boughtBack.profile.bonusCardBacks.includes('crimson'));
+  assert.equal(setCardBack(boughtBack.profile, 'crimson').cardBack, 'crimson');
+  assert.throws(() => buyCosmetic(boughtBack.profile, 'crimson'), /already own/i);
+
+  const boughtTheme = buyCosmetic(base, 'royal');
+  assert.ok(boughtTheme.profile.bonusThemes.includes('royal'));
+  assert.equal(setTheme(boughtTheme.profile, 'royal').theme, 'royal');
+  assert.throws(() => buyCosmetic({ ...base, coins: 10 }, 'astral'), /need 1800 coins/i);
+  assert.throws(() => buyCosmetic(base, 'bogus'), /unknown cosmetic/i);
+
+  const normalized = normalizeProfile(boughtBack.profile);
+  assert.ok(normalized.bonusCardBacks.includes('crimson'));
+  assert.equal(setCardBack(normalized, 'crimson').cardBack, 'crimson');
+  const normalizedTheme = normalizeProfile(boughtTheme.profile);
+  assert.ok(normalizedTheme.bonusThemes.includes('royal'));
+  assert.equal(setTheme(normalizedTheme, 'royal').theme, 'royal');
+});
+
+test('raid boss roster has 10 bosses and records fastest clear turns and saves', () => {
+  assert.equal(RAID_BOSS_COUNT, 10);
+  assert.ok(RAID_BOSS_BY_ID.nefarian);
+  assert.ok(RAID_BOSS_BY_ID.azshara);
+  assert.equal(new Set(RAID_BOSSES.map((r) => r.id)).size, RAID_BOSS_COUNT);
+
+  const start = createStarterProfile();
+  const win1 = recordRaidBossResult(start, 'nefarian', PLAYER, new Date('2026-10-02T12:00:00'), 9);
+  assert.equal(win1.firstClear, true);
+  assert.equal(win1.rewards.newBestTurns, true);
+  assert.equal(win1.rewards.bestTurns, 9);
+  assert.equal(getRaidBossBestTurns(win1.profile, 'nefarian'), 9);
+
+  const slower = recordRaidBossResult(win1.profile, 'nefarian', PLAYER, new Date('2026-10-02T12:00:00'), 12);
+  assert.equal(slower.rewards.newBestTurns, false);
+  assert.equal(getRaidBossBestTurns(slower.profile, 'nefarian'), 9);
+  const faster = recordRaidBossResult(slower.profile, 'nefarian', PLAYER, new Date('2026-10-02T12:00:00'), 7);
+  assert.equal(faster.rewards.newBestTurns, true);
+  assert.equal(getRaidBossBestTurns(faster.profile, 'nefarian'), 7);
+
+  const loss = recordRaidBossResult(start, 'nefarian', 'ai', new Date('2026-10-02T12:00:00'), 4);
+  assert.equal(getRaidBossBestTurns(loss.profile, 'nefarian'), 0);
+  const normalized = normalizeProfile({
+    ...faster.profile,
+    raidBosses: { ...faster.profile.raidBosses, bestTurns: { nefarian: 7, bogus: 2, bad: -1 } },
+  });
+  assert.deepEqual(normalized.raidBosses.bestTurns, { nefarian: 7 });
 });

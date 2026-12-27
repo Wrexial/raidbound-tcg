@@ -3,6 +3,8 @@
 // Fails gracefully in static/offline previews.
 // ---------------------------------------------------------------------------
 
+import { RAID_BOSSES } from '../data/raidBosses.js';
+
 export const LEADERBOARD_MODES = [
   {
     id: 'rush',
@@ -45,7 +47,7 @@ export const LEADERBOARD_MODES = [
     scoreLabel: 'Bosses defeated',
     getScore: (profile) => profile?.stats?.raidBossClears || 0,
     getDetail: (profile) =>
-      `${profile?.stats?.raidBossClears || 0} / 8${profile?.raidBosses?.allClearClaimed ? ' · All-clear' : ''}`,
+      `${profile?.stats?.raidBossClears || 0} / ${RAID_BOSSES.length}${profile?.raidBosses?.allClearClaimed ? ' · All-clear' : ''}`,
   },
 ];
 

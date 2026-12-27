@@ -461,7 +461,10 @@ test('XP, levels, match history, leaders, settings and cosmetics persist', () =>
     unlockedCardBacks(levelInfo(high.xp).level).length ===
       CARD_BACKS.filter((cb) => cb.minLevel < 999).length,
   );
-  assert.ok(unlockedThemes(levelInfo(high.xp).level).length === THEMES.length);
+  assert.ok(
+    unlockedThemes(levelInfo(high.xp).level).length ===
+      THEMES.filter((th) => th.minLevel < 999).length,
+  );
   assert.equal(setCardBack(high, 'gold').cardBack, 'gold');
   assert.equal(setTheme(high, 'emerald').theme, 'emerald');
 

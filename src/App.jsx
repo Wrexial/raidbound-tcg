@@ -706,7 +706,7 @@ export default function App() {
     const raidId = match?.raidBoss?.id;
     if (!raidId) return;
     setProfile((prev) => {
-      const res = recordRaidBossResult(prev, raidId, winner, new Date());
+      const res = recordRaidBossResult(prev, raidId, winner, new Date(), meta.turns || 0);
       const recorded = recordMatch(res.profile, {
         mode: 'raidBoss',
         won: winner === 'player',

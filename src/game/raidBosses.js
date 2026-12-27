@@ -42,13 +42,26 @@ export function getRaidBossClearedCount(profile) {
   return RAID_BOSSES.filter((r) => cleared[r.id]).length;
 }
 
-export function recordRaidBossResult(profile, raidId, winner, date = new Date()) {
+export function getRaidBossBestTurns(profile, raidId) {
+  const turns = profile?.raidBosses?.bestTurns?.[raidId];
+  return Number.isFinite(turns) && turns > 0 ? Math.floor(turns) : 0;
+}
+
+export function recordRaidBossResult(profile, raidId, winner, date = new Date(), turns = 0) {
   const raid = RAID_BOSS_BY_ID[raidId];
   if (!raid) throw new Error('Unknown raid boss.');
   const won = winner === 'player';
+  const turnCount = Number.isFinite(turns) && turns > 0 ? Math.floor(turns) : 0;
   const alreadyCleared = isRaidBossCleared(profile, raidId);
   const firstClear = won && !alreadyCleared;
   const stats = profile.stats || {};
+  const bestTurnsMap = {
+    ...((profile.raidBosses && profile.raidBosses.bestTurns) || {}),
+  };
+  const prevBestTurns = getRaidBossBestTurns(profile, raidId);
+  const newBestTurns =
+    won && turnCount > 0 && (!prevBestTurns || turnCount < prevBestTurns);
+  if (newBestTurns) bestTurnsMap[raidId] = turnCount;
   let updated = {
     ...profile,
     stats: {
@@ -68,6 +81,9 @@ export function recordRaidBossResult(profile, raidId, winner, date = new Date())
     allClearCoins: 0,
     allClearDust: 0,
     cardBack: null,
+    turns: turnCount,
+    bestTurns: newBestTurns ? turnCount : prevBestTurns,
+    newBestTurns,
   };
 
   if (firstClear) {
@@ -107,6 +123,18 @@ export function recordRaidBossResult(profile, raidId, winner, date = new Date())
         ],
       };
     }
+  }
+  if (newBestTurns) {
+    updated = {
+      ...updated,
+      raidBosses: {
+        ...((updated.raidBosses) || (profile.raidBosses) || {}),
+        cleared: {
+          ...(((updated.raidBosses) || (profile.raidBosses) || {}).cleared || {}),
+        },
+        bestTurns: bestTurnsMap,
+      },
+    };
   }
   updated = { ...updated, xp: (updated.xp || 0) + rewards.xp };
   return { profile: updated, rewards, firstClear };

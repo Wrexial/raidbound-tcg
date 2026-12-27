@@ -2748,3 +2748,57 @@
   gap: 10px;
   justify-items: center;
 }
+
+/* ---------------------------------------------------------------------------
+   Coin-shop cosmetics: extra card backs and menu themes
+   --------------------------------------------------------------------------- */
+.cosmetic-swatch--crimson {
+  background: linear-gradient(135deg, #3a0a12, #ff5a6e 55%, #ffc2a8);
+}
+.cosmetic-swatch--astral {
+  background: linear-gradient(135deg, #120a30, #8f7dff 55%, #f5d7ff);
+}
+.cosmetic-swatch--obsidian {
+  background: linear-gradient(135deg, #09090d, #404457 55%, #b9c2dd);
+}
+.cosmetic-swatch--theme-royal {
+  background: linear-gradient(135deg, #1b0d34, #b06cff 55%, #ffd98a);
+}
+.cosmetic-swatch--theme-sunwell {
+  background: linear-gradient(135deg, #2b1a05, #ffd36e 55%, #fff3c4);
+}
+
+.theme-royal {
+  background-image:
+    radial-gradient(1100px 700px at 10% -10%, rgba(170, 100, 255, 0.18), transparent 62%),
+    radial-gradient(950px 720px at 100% 108%, rgba(255, 200, 110, 0.14), transparent 62%),
+    linear-gradient(180deg, #10091e 0%, #0a0614 100%);
+}
+.theme-sunwell {
+  background-image:
+    radial-gradient(1100px 700px at 10% -10%, rgba(255, 220, 140, 0.18), transparent 62%),
+    radial-gradient(950px 720px at 100% 108%, rgba(255, 150, 70, 0.16), transparent 62%),
+    linear-gradient(180deg, #1f1607 0%, #120d05 100%);
+}
+
+.pack-card__back--crimson {
+  background: radial-gradient(120% 120% at 50% 0%, #7a1424, #3a0a12 58%, #150306 100%) !important;
+  border-color: rgba(255, 140, 150, 0.65) !important;
+}
+.pack-card__back--astral {
+  background: radial-gradient(120% 120% at 50% 0%, #2a1a70, #150c3a 58%, #070414 100%) !important;
+  border-color: rgba(180, 160, 255, 0.65) !important;
+}
+.pack-card__back--obsidian {
+  background: radial-gradient(120% 120% at 50% 0%, #2a2d3c, #14151d 58%, #060609 100%) !important;
+  border-color: rgba(190, 200, 230, 0.55) !important;
+}
+.game[data-card-back='crimson'] .mini-back {
+  filter: hue-rotate(-45deg) saturate(1.7);
+}
+.game[data-card-back='astral'] .mini-back {
+  filter: hue-rotate(50deg) saturate(1.5) brightness(1.1);
+}
+.game[data-card-back='obsidian'] .mini-back {
+  filter: saturate(0.35) brightness(0.85);
+}

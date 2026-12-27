@@ -20,6 +20,7 @@ import {
   normalizeTheme,
   unlockedCardBacks,
   unlockedThemes,
+  COSMETIC_SHOP,
   DEFAULT_CARD_BACK,
   DEFAULT_THEME,
 } from '../data/cosmetics.js';
@@ -241,10 +242,11 @@ export function createStarterProfile() {
     cardBack: DEFAULT_CARD_BACK,
     theme: DEFAULT_THEME,
     bonusCardBacks: [],
+    bonusThemes: [],
     history: [],
     dailyChallenge: { clearedDate: '' },
     weeklyBrawl: { clearedWeek: '', history: {} },
-    raidBosses: { cleared: {} },
+    raidBosses: { cleared: {}, bestTurns: {} },
     trades: { created: [], history: [], caravan: null },
     pvp: { recorded: [] },
     puzzles: { solved: {} },
@@ -482,9 +484,34 @@ export function setCardBack(profile, cardBack) {
 
 export function setTheme(profile, theme) {
   const level = levelInfo(profile.xp || 0).level;
-  const allowed = unlockedThemes(level).map((t) => t.id);
-  if (!allowed.includes(theme)) return profile;
+  const allowed = new Set(unlockedThemes(level).map((t) => t.id));
+  for (const id of profile.bonusThemes || []) allowed.add(id);
+  if (!allowed.has(theme)) return profile;
   return { ...profile, theme };
+}
+
+/** Buy a coin-only cosmetic (card back or theme) from the shop. */
+export function buyCosmetic(profile, itemId) {
+  const item = COSMETIC_SHOP.find((i) => i.id === itemId);
+  if (!item) throw new Error('Unknown cosmetic.');
+  const level = levelInfo(profile.xp || 0).level;
+  const owned =
+    item.kind === 'cardBack'
+      ? unlockedCardBacks(level).some((c) => c.id === item.id) ||
+        (profile.bonusCardBacks || []).includes(item.id)
+      : unlockedThemes(level).some((t) => t.id === item.id) ||
+        (profile.bonusThemes || []).includes(item.id);
+  if (owned) throw new Error('You already own that cosmetic.');
+  if ((profile.coins || 0) < item.cost) {
+    throw new Error(`You need ${item.cost} coins for ${item.name}.`);
+  }
+  const next = { ...profile, coins: (profile.coins || 0) - item.cost };
+  if (item.kind === 'cardBack') {
+    next.bonusCardBacks = [...new Set([...(profile.bonusCardBacks || []), item.id])];
+  } else {
+    next.bonusThemes = [...new Set([...(profile.bonusThemes || []), item.id])];
+  }
+  return { profile: next, item, spent: item.cost };
 }
 
 // ---------------------------------------------------------------------------
@@ -1305,6 +1332,12 @@ export function normalizeProfile(raw) {
     reducedMotion: !!rawSettings.reducedMotion,
   };
   const rawBonusBacks = Array.isArray(raw.bonusCardBacks) ? raw.bonusCardBacks : [];
+  const shopBackIds = new Set(
+    COSMETIC_SHOP.filter((i) => i.kind === 'cardBack').map((i) => i.id),
+  );
+  const shopThemeIds = new Set(
+    COSMETIC_SHOP.filter((i) => i.kind === 'theme').map((i) => i.id),
+  );
   const rewardExpansions = {};
   if (raw.expansionRewards && typeof raw.expansionRewards === 'object') {
     for (const [id, done] of Object.entries(raw.expansionRewards)) {
@@ -1321,15 +1354,19 @@ export function normalizeProfile(raw) {
     ...new Set([
       ...(hasRewardExpansion ? rawBonusBacks.filter((id) => id === 'collector') : []),
       ...(hasAllRaidClears ? rawBonusBacks.filter((id) => id === 'raid-breaker') : []),
+      ...rawBonusBacks.filter((id) => shopBackIds.has(id)),
     ]),
   ];
+  const rawBonusThemes = Array.isArray(raw.bonusThemes) ? raw.bonusThemes : [];
+  const bonusThemes = [...new Set(rawBonusThemes.filter((id) => shopThemeIds.has(id)))];
+  const allowedThemeIds = new Set([...unlockedThemeIds, ...bonusThemes]);
   const leaderId = normalizeLeaderId(raw.leaderId);
   const requestedBack = normalizeCardBack(raw.cardBack);
   const cardBack =
     unlockedBacks.includes(requestedBack) || bonusCardBacks.includes(requestedBack)
       ? requestedBack
       : DEFAULT_CARD_BACK;
-  const theme = unlockedThemeIds.includes(normalizeTheme(raw.theme))
+  const theme = allowedThemeIds.has(normalizeTheme(raw.theme))
     ? normalizeTheme(raw.theme)
     : DEFAULT_THEME;
   const rawHistory = Array.isArray(raw.history) ? raw.history : [];
@@ -1385,8 +1422,17 @@ export function normalizeProfile(raw) {
       if (RAID_BOSS_BY_ID[id] && done) raidBossCleared[id] = true;
     }
   }
+  const raidBossBestTurns = {};
+  if (rawRaidBosses.bestTurns && typeof rawRaidBosses.bestTurns === 'object') {
+    for (const [id, turns] of Object.entries(rawRaidBosses.bestTurns)) {
+      if (RAID_BOSS_BY_ID[id] && Number.isFinite(turns) && turns > 0) {
+        raidBossBestTurns[id] = Math.floor(turns);
+      }
+    }
+  }
   const raidBosses = {
     cleared: raidBossCleared,
+    bestTurns: raidBossBestTurns,
     allClearClaimed: !!rawRaidBosses.allClearClaimed || hasAllRaidClears,
   };
   const rawPvp = raw.pvp && typeof raw.pvp === 'object' ? raw.pvp : {};
@@ -1499,6 +1545,7 @@ export function normalizeProfile(raw) {
     cardBack,
     theme,
     bonusCardBacks,
+    bonusThemes,
     history,
     collection: Object.keys(collection).length > 0 ? collection : base.collection,
     decks,

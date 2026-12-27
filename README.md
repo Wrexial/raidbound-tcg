@@ -94,21 +94,21 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   decks (+enemy HP and attack each wave, rarity ramp), preview the next wave, or toggle
   **Endless Mode** to keep going past wave 8. Cleared waves build a coin/dust payout you can
   bank by retiring or win by surviving; clear all eight for the **Gauntlet Champion** bonus.
-- **Raid Boss** — one colossal boss vs your full 6-boss deck. Eight hand-tuned raid bosses
-  (one per type) with 260–370 HP, heavy attacks, signature keywords/passives, themed terrain,
-  a unique **Phase 2** at 50% HP (Might surges, heals, Spell Shield restoration, AoE strikes
-  or summoned adds), and an **Enrage** timer at 20% HP or turn 12 (+20 attack damage and +1
-  Might). Defeat the boss (and any adds) to end the raid; first clear of each boss pays
-  300–340 coins, 35–45 dust and 120–150 XP, and clearing all 8 pays a one-time all-clear
-  bonus (+500 coins, +75 dust) plus the **Raid Breaker** card back. Two new achievements/
-  titles are included.
+- **Raid Boss** — one colossal boss vs your full 6-boss deck. Ten hand-tuned raid bosses
+  covering every type (including Nefarian and Queen Azshara) with 260–370 HP, heavy attacks,
+  signature keywords/passives, themed terrain, a unique **Phase 2** at 50% HP (Might surges,
+  heals, Spell Shield restoration, AoE strikes or summoned adds), and an **Enrage** timer at
+  20% HP or turn 12 (+20 attack damage and +1 Might). Defeat the boss (and any adds) to end
+  the raid; first clear of each boss pays 300–340 coins, 35–45 dust and 120–150 XP, and
+  clearing all 10 pays a one-time all-clear bonus (+500 coins, +75 dust) plus the
+  **Raid Breaker** card back. Fastest clear turns are tracked per boss.
 - **Daily Challenge** — one seeded encounter per day (same enemy deck, terrain and modifier
   for everyone) with shareable daily seed. First clear pays 150 coins + 20 dust + 60 XP.
 - **Weekly Tavern Brawl** — a rotating rules modifier every week (Reinforced Ranks, Might
   Surge, Glass Cannon, …) applied to both players against a seeded expansion deck. First
   clear pays 200 coins + 25 dust + 80 XP. The screen shows the current rotation schedule
   (this week + next two) and your cleared-brawl history per week.
-- **Puzzle Boards** — ten hand-crafted "Win this turn" puzzles using the real engine, with
+- **Puzzle Boards** — thirteen hand-crafted "Win this turn" puzzles using the real engine, with
   red-herring cards, losing lines, hints, first-solve rewards and a weekly **Puzzle Rush**
   featured puzzle with bonus coins/dust.
 - **Guided Tutorial Battle** — a scripted interactive first fight (channel Might, play a
@@ -140,7 +140,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Achievements, levels & cosmetics** — 32 long-term goals across battles, packs, collection,
   crafting, Arena, Campaign, Boss Rush, Daily Challenges, Tavern Brawl, Puzzles and login
   streaks. Claim coin/dust rewards and equip cosmetic titles, card backs and menu themes.
-  Earn XP from every activity to level up (level 1–30) and unlock cosmetics.
+  Earn XP from every activity to level up (level 1–30) for level unlocks, or spend coins on
+  shop-only card backs (Crimson Crusade, Astral Conqueror, Obsidian Flight) and menu themes
+  (Royal Violet, Sunwell Radiance).
 - **Daily login streak & quest rerolls** — login gifts grow with consecutive days; each day
   you can reroll one daily quest from a wider quest pool.
 - **Expanded stats** — win rate by deck, average battle length, 8×8 type matchup heatmap, and
@@ -168,8 +170,8 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Daily rewards & quests** — claim a free booster pack every day and complete four daily
   quests (win a battle, cast spells, play bosses, open packs) for bonus coins.
 - **Cloud leaderboard (optional)** — a Netlify Function + Netlify Blobs powers online Boss Rush,
-  Raid Crawl, Daily and Brawl leaderboards from Awards → Stats, Cosmetics & Save. Offline/static
-  previews fail gracefully and local stats are unaffected.
+  Raid Crawl, Daily, Brawl, PvP Duel and Raid Boss leaderboards from Awards → Stats,
+  Cosmetics & Save. Offline/static previews fail gracefully and local stats are unaffected.
 - **Audio controls** — synthesized Web Audio SFX for packs, battles, crafting and rewards
   (no audio files needed), plus an **optional ambient music loop**. Mute toggle on the nav and
   battle topbar; the audio panel has separate SFX and music volume sliders saved per device.
@@ -188,7 +190,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   to sync your save across devices (Awards → Stats, Cosmetics & Save → Cloud Sync).
   Local-first: disconnected/offline play is unchanged; conflicts are resolved with clear
   “Use Cloud Save” / “Upload This Device” choices.
-- **176 unit tests** covering the battle engine, boss keywords (including Summon tokens,
+- **178 unit tests + browser smoke suite** covering the battle engine, boss keywords (including Summon tokens,
   Lifesteal and Momentum), boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
   difficulties, expansion packs, Campaign, Boss Rush, Daily Challenge, Tavern Brawl,
   Raid Crawl, Sandbox, guided tutorial, deck analysis, RB2 share codes, Achievements,
@@ -654,11 +656,11 @@ The **Rush** tab is a no-entry-fee, eight-wave survival gauntlet:
 - **Battle telegraphing**: boss HP bars show threshold notches at 50% (Phase 2) and 20%
   (Enrage), an Enrage countdown pill sits in the battle topbar, and Phase 2 / Enrage triggers
   pop a banner with sound instead of only adding a log line.
-- **All-clear reward**: clearing all 8 raid bosses once pays **+500 coins, +75 dust** and
+- **All-clear reward**: clearing all 10 raid bosses once pays **+500 coins, +75 dust** and
   unlocks the **Raid Breaker** card back; the Raid Boss screen shows a progress bar and
   all-clear reward status. First clear of each boss pays coins + dust + XP once; replays pay
   practice XP only. Progress is sanitized in the save and tracked per boss.
-- Defeating your first Raid Boss and clearing all eight unlock the **Raid Boss Slayer**
+- Defeating your first Raid Boss and clearing all ten unlock the **Raid Boss Slayer**
   and **Raid Boss Legend** achievements/titles.
 
 ### Achievements & titles
@@ -678,7 +680,8 @@ tab and appear as a chip on the Battle screen.
 - Stats: battles, win rate, wins/losses, best single hit, packs opened, Arena
   championships, Rush best streak and Daily clears.
 - Campaign progress bars for all 12 chapters and a recent match history table.
-- Cosmetic card backs and menu themes unlocked by level (5 card backs, 4 themes).
+- Cosmetic card backs and menu themes unlocked by level, rewards, or the coin shop
+  (10 card backs, 6 themes; fastest Raid Boss clear turns are tracked per boss).
 - Save Data: **Export Save** downloads a JSON backup; **Import Save** restores and migrates
   one from a file.
 
@@ -712,7 +715,7 @@ rotation schedule and a history of every brawl week you've cleared.
 
 ### Puzzle Boards
 
-**Modes → Puzzles** has ten fixed "Win this turn" boards that use the real engine and all
+**Modes → Puzzles** has thirteen fixed "Win this turn" boards that use the real engine and all
 its rules (leader powers, keywords, passives, spells, type matchups, turn-1 rule):
 
 | Puzzle | Difficulty | First-solve reward | Solution theme |
@@ -727,6 +730,9 @@ its rules (leader powers, keywords, passives, spells, type matchups, turn-1 rule
 | Switchblade | Medium | 105 coins, 21 dust | Shadowstep brings in 2-Might Ragnaros; Execute falls 5 short and channel is spent |
 | Draw the Dragon | Hard | 125 coins, 26 dust | Medivh draws Deathwing; Battlecry + Bloodlusted Thorns = 55; Shield Break falls 5 short |
 | Betrayer's Barrage | Hard | 135 coins, 28 dust | Execute + Fel Barrage clears the guard first, channeled Sulfuras finishes 75 HP |
+| Blizzard Warning | Hard | 140 coins, 30 dust | Blizzard sweeps through Spell Shield to clear both guards; Wrath of Ragnaros finishes Onyxia |
+| Meteor Deadline | Medium | 115 coins, 23 dust | Meteor 40 + Sulfuras Smash 35 = 75 exact; weaker spells leave Cenarius alive |
+| Soul Rend Gambit | Medium | 115 coins, 23 dust | Soul Rend heals and sets up 35-damage Sulfuras Smash; older damage spells fall short |
 
 Each puzzle shows a description, optional hint, and tracks solved status in your save. Boards
 are packed with bait cards and bad-move traps: wrong spells eat your one-spell-per-turn slot
@@ -1066,9 +1072,10 @@ battles.
 
 ```bash
 npm test
+npm run smoke   # builds, then drives headless Chrome/Edge via CDP
 ```
 
-The suite (176 tests) covers:
+The unit suite (178 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 24 spells, 24 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -1087,6 +1094,8 @@ The suite (176 tests) covers:
   participant/opponent naming, invite links and once-per-match PvP record/streak tracking
 - improvements batch: opening-hand simulator determinism, deck duplication/cap, trade invite
   links + wishlist matching, battle result summaries, new achievements and Raid Boss leaderboard
+- content/shop batch: 10 Raid Bosses incl. Nefarian & Azshara, fastest-clear turn tracking,
+  coin cosmetic shop/card backs/themes, 13 puzzle boards and new puzzle solutions
 - `canAddCard` limit explanations and all deck CRUD helpers (create/rename/delete/active)
 - expansion packs: 6 bosses (5 from the selected expansion + 1 Rare+ wildcard), no spells or terrain,
   deterministic seeds, duplicate-softening, unknown-expansion rejection and the 20-pack
@@ -1125,10 +1134,10 @@ The suite (176 tests) covers:
   first-clear rewards, chapter completion card + bonus, replay no-reward and loss handling
 - Boss Rush: payout schedule, wave scaling, opponent deck shape, wave advancement, loss and
   champion settlement, best-streak tracking and retire/finish helpers
-- Raid Boss: 8 synthetic card roster/type coverage, single-boss deck shape, engine KO victory,
+- Raid Boss: 10 synthetic card roster/type coverage, single-boss deck shape, engine KO victory,
   AI turn handling, Phase 2 triggers (Might/heal/Spell Shield/attack bonus/damage/adds),
   Enrage triggers (20% HP, turn timer, no double-stack), one-time first-clear rewards,
-  all-clear bonus and Raid Breaker card back, achievements and save sanitation
+  all-clear bonus and Raid Breaker card back, achievements, best-turn tracking and save sanitation
 - Achievements: completion metrics, one-time claims, title unlocks/equipping and rewards
 - save version 5 migration from v4 with campaign/achievement/title sanitization
 - Raid Leaders: 8 leaders / 8 types, per-deck leader resolution, every power effect,
@@ -1147,7 +1156,7 @@ The suite (176 tests) covers:
   Undying, Spell Power, Giant Slayer), and deck analyzer metrics/warnings
 - RB2 deck share codes with Raid Leader + legacy RB1 compatibility
 - Weekly Tavern Brawl determinism/first-clear rewards, rotation schedule and cleared-brawl
-  history; all 10 puzzle boards solved through the real engine and their red-herring/bad-order
+  history; all 13 puzzle boards solved through the real engine and their red-herring/bad-order
   lines verified as losing; weekly Puzzle Rush bonus; guided tutorial steps
 - Daily login streak/gap behavior, daily quest pool rerolls, new achievement metrics, and
   history metadata sanitization
@@ -1155,6 +1164,12 @@ The suite (176 tests) covers:
   daily Trade Caravan generation/claims, and trade save normalization
 - Cloud sync: disabled-without-config, push/pull/none/conflict decisions and sync metadata
   persistence
+
+The browser smoke suite (`scripts/browser-smoke.mjs`) starts Vite preview + headless Chrome/Edge
+over the Chrome DevTools Protocol and checks: Battle hub load, cloud sync chip, Deck Builder
+opening-hand simulator + Duplicate, Collection Owned/Missing filters + owned sort, Trade Post,
+PvP Duel route, Awards, mobile bottom-nav/no horizontal overflow, no uncaught exceptions and
+no error-boundary trigger.
 
 
 

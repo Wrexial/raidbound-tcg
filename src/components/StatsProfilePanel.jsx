@@ -13,6 +13,7 @@ import {
   normalizeProfile,
   setCardBack,
   setTheme,
+  buyCosmetic,
 } from '../game/collection.js';
 import { playSound } from '../audio.js';
 import ReplayViewer from './ReplayViewer.jsx';
@@ -67,7 +68,10 @@ export default function StatsProfilePanel({ profile, setProfile, setToast, cloud
     ...unlockedCardBacks(level.level),
     ...CARD_BACKS.filter((cb) => (profile.bonusCardBacks || []).includes(cb.id)),
   ];
-  const unlockedThemeList = unlockedThemes(level.level);
+  const unlockedThemeList = [
+    ...unlockedThemes(level.level),
+    ...THEMES.filter((t) => (profile.bonusThemes || []).includes(t.id)),
+  ];
   const stats = profile.stats || {};
   const history = [...(profile.history || [])].reverse();
   const totalGames = (stats.wins || 0) + (stats.losses || 0);
@@ -114,6 +118,18 @@ export default function StatsProfilePanel({ profile, setProfile, setToast, cloud
   const hasMatchupData = matchupMap.size > 0;
 
   const activeLbMode = LEADERBOARD_MODES.find((m) => m.id === lbMode) || LEADERBOARD_MODES[0];
+
+  function handleCosmeticBuy(item) {
+    try {
+      const res = buyCosmetic(profile, item.id);
+      setProfile(res.profile);
+      setToast?.(`Unlocked ${res.item.name}!`);
+      playSound('coin');
+    } catch (err) {
+      setToast?.(err.message || 'Could not buy that cosmetic.');
+      playSound('click');
+    }
+  }
 
   async function loadLeaderboard(mode = lbMode) {
     setLbStatus('loading');
@@ -450,7 +466,7 @@ export default function StatsProfilePanel({ profile, setProfile, setToast, cloud
         <div className="awards-titles__head">
           <h2>Cosmetics · Level Unlocks</h2>
           <span className="builder-section-note">
-            Purely visual — unlocked automatically as you level up.
+            Purely visual — level unlocks plus coin-only shop cosmetics.
           </span>
         </div>
         <div className="cosmetic-groups">
@@ -460,29 +476,45 @@ export default function StatsProfilePanel({ profile, setProfile, setToast, cloud
               {CARD_BACKS.map((cb) => {
                 const unlocked = unlockedBacks.some((x) => x.id === cb.id);
                 const active = profile.cardBack === cb.id;
+                const shop = !!cb.cost;
+                const canBuy = shop && !unlocked && (profile.coins || 0) >= cb.cost;
                 return (
                   <button
                     key={cb.id}
                     type="button"
                     className={`cosmetic-chip ${active ? 'is-active' : ''} ${
-                      !unlocked ? 'is-locked' : ''
+                      !unlocked && !shop ? 'is-locked' : ''
                     }`}
-                    disabled={!unlocked}
+                    disabled={!unlocked && !canBuy}
                     onClick={() => {
+                      if (!unlocked) {
+                        handleCosmeticBuy(cb);
+                        return;
+                      }
                       setProfile((prev) => setCardBack(prev, cb.id));
                       playSound('click');
                     }}
                     title={
                       unlocked
                         ? cb.description
-                        : cb.minLevel >= 999
-                          ? cb.description
-                          : `Unlocks at Level ${cb.minLevel}`
+                        : shop
+                          ? `${cb.description} Buy for ${cb.cost} coins.`
+                          : cb.minLevel >= 999
+                            ? cb.description
+                            : `Unlocks at Level ${cb.minLevel}`
                     }
                   >
                     <span className={`cosmetic-swatch cosmetic-swatch--${cb.id}`} />
                     {cb.name}
-                    {!unlocked ? (cb.minLevel >= 999 ? ' · Locked' : ` · Lv ${cb.minLevel}`) : active ? ' ✓' : ''}
+                    {!unlocked
+                      ? shop
+                        ? ` · ${cb.cost} coins${canBuy ? '' : ' (need more)'}`
+                        : cb.minLevel >= 999
+                          ? ' · Locked'
+                          : ` · Lv ${cb.minLevel}`
+                      : active
+                        ? ' ✓'
+                        : ''}
                   </button>
                 );
               })}
@@ -494,23 +526,41 @@ export default function StatsProfilePanel({ profile, setProfile, setToast, cloud
               {THEMES.map((th) => {
                 const unlocked = unlockedThemeList.some((x) => x.id === th.id);
                 const active = (profile.theme || 'default') === th.id;
+                const shop = !!th.cost;
+                const canBuy = shop && !unlocked && (profile.coins || 0) >= th.cost;
                 return (
                   <button
                     key={th.id}
                     type="button"
                     className={`cosmetic-chip ${active ? 'is-active' : ''} ${
-                      !unlocked ? 'is-locked' : ''
+                      !unlocked && !shop ? 'is-locked' : ''
                     }`}
-                    disabled={!unlocked}
+                    disabled={!unlocked && !canBuy}
                     onClick={() => {
+                      if (!unlocked) {
+                        handleCosmeticBuy(th);
+                        return;
+                      }
                       setProfile((prev) => setTheme(prev, th.id));
                       playSound('click');
                     }}
-                    title={unlocked ? th.name : `Unlocks at Level ${th.minLevel}`}
+                    title={
+                      unlocked
+                        ? th.name
+                        : shop
+                          ? `${th.description} Buy for ${th.cost} coins.`
+                          : `Unlocks at Level ${th.minLevel}`
+                    }
                   >
                     <span className={`cosmetic-swatch cosmetic-swatch--theme-${th.id}`} />
                     {th.name}
-                    {!unlocked ? ` · Lv ${th.minLevel}` : active ? ' ✓' : ''}
+                    {!unlocked
+                      ? shop
+                        ? ` · ${th.cost} coins${canBuy ? '' : ' (need more)'}`
+                        : ` · Lv ${th.minLevel}`
+                      : active
+                        ? ' ✓'
+                        : ''}
                   </button>
                 );
               })}

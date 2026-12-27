@@ -1,0 +1,309 @@
+// ---------------------------------------------------------------------------
+// Browser smoke test — starts Vite preview + headless Chrome/Edge via CDP.
+// Requires a prior `npm run build`; run with `npm run smoke`.
+// ---------------------------------------------------------------------------
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const PORT = Number(process.env.SMOKE_PORT || 4173);
+const DEBUG_PORT = Number(process.env.SMOKE_DEBUG_PORT || 9333);
+const BASE = `http://127.0.0.1:${PORT}`;
+
+const BROWSER_CANDIDATES = [
+  process.env.CHROME_PATH,
+  process.env.BROWSER_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+].filter(Boolean);
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function waitFor(fn, timeoutMs, label) {
+  const deadline = Date.now() + timeoutMs;
+  let lastError = null;
+  while (Date.now() < deadline) {
+    try {
+      const value = await fn();
+      if (value) return value;
+    } catch (err) {
+      lastError = err;
+    }
+    await sleep(120);
+  }
+  throw new Error(`Timed out waiting for ${label}${lastError ? `: ${lastError.message}` : ''}`);
+}
+
+function createCdp(wsUrl) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(wsUrl);
+    const pending = new Map();
+    const events = [];
+    let nextId = 0;
+    ws.addEventListener('open', () => {
+      const send = (method, params = {}) =>
+        new Promise((res, rej) => {
+          const id = ++nextId;
+          pending.set(id, { resolve: res, reject: rej });
+          ws.send(JSON.stringify({ id, method, params }));
+        });
+      const evaluate = async (expression) => {
+        const out = await send('Runtime.evaluate', {
+          expression,
+          returnByValue: true,
+          awaitPromise: true,
+        });
+        if (out.exceptionDetails) {
+          throw new Error(out.exceptionDetails.exception?.description || out.exceptionDetails.text);
+        }
+        return out.result?.value;
+      };
+      resolve({
+        send,
+        evaluate,
+        events,
+        close: () => ws.close(),
+      });
+    });
+    ws.addEventListener('message', (event) => {
+      let msg;
+      try {
+        msg = JSON.parse(typeof event.data === 'string' ? event.data : String(event.data));
+      } catch {
+        return;
+      }
+      if (msg.id && pending.has(msg.id)) {
+        const { resolve: res, reject: rej } = pending.get(msg.id);
+        pending.delete(msg.id);
+        if (msg.error) rej(new Error(msg.error.message || 'CDP command failed'));
+        else res(msg.result);
+      } else if (msg.method) {
+        events.push(msg);
+      }
+    });
+    ws.addEventListener('error', () => reject(new Error('Could not connect to browser CDP.')));
+  });
+}
+
+async function main() {
+  if (!existsSync(path.join(ROOT, 'dist', 'index.html'))) {
+    throw new Error('dist/index.html is missing — run `npm run build` first.');
+  }
+  const browserPath = BROWSER_CANDIDATES.find((p) => existsSync(p));
+  if (!browserPath) {
+    throw new Error('No Chrome/Edge browser found. Set CHROME_PATH to run browser smoke tests.');
+  }
+
+  const userDataDir = mkdtempSync(path.join(os.tmpdir(), 'raidbound-smoke-'));
+  const preview = spawn(
+    process.execPath,
+    [path.join(ROOT, 'node_modules/vite/bin/vite.js'), 'preview', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'],
+    { cwd: ROOT, stdio: 'ignore' },
+  );
+  let browser = null;
+  let cdp = null;
+  try {
+    await waitFor(async () => (await fetch(BASE)).ok, 15000, 'Vite preview server');
+    browser = spawn(
+      browserPath,
+      [
+        '--headless=new',
+        '--disable-gpu',
+        '--no-sandbox',
+        '--no-first-run',
+        '--no-default-browser-check',
+        '--disable-extensions',
+        '--disable-background-networking',
+        '--mute-audio',
+        `--remote-debugging-port=${DEBUG_PORT}`,
+        `--user-data-dir=${userDataDir}`,
+        'about:blank',
+      ],
+      { stdio: 'ignore' },
+    );
+    await waitFor(
+      async () => {
+        const res = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/version`);
+        return res.ok;
+      },
+      15000,
+      'browser debug endpoint',
+    );
+    const targetRes = await fetch(
+      `http://127.0.0.1:${DEBUG_PORT}/json/new?${encodeURIComponent(`${BASE}/`)}`,
+      { method: 'PUT' },
+    );
+    const target = await targetRes.json();
+    cdp = await createCdp(target.webSocketDebuggerUrl);
+    await cdp.send('Runtime.enable');
+    await cdp.send('Page.enable');
+    await cdp.send('Log.enable');
+
+    const waitForApp = async () => {
+      await waitFor(
+        async () =>
+          cdp.evaluate(
+            `document.readyState === 'complete' && !!document.querySelector('.nav__brand') && !!document.querySelector('.menu__title')`,
+          ),
+        15000,
+        'Raidbound app shell',
+      );
+    };
+    await waitForApp();
+    // Skip the first-run tutorial and reload cleanly.
+    await cdp.evaluate(`localStorage.setItem('raidbound-tutorial-v1', '1'); location.reload(); true`);
+    await sleep(300);
+    await waitForApp();
+
+    const checks = [];
+    const check = (name, ok, detail = '') => {
+      checks.push({ name, ok: !!ok, detail });
+      if (!ok) console.error(`✖ ${name}${detail ? ` — ${detail}` : ''}`);
+      else console.log(`✓ ${name}`);
+    };
+    const clickNav = async (label) => {
+      const ok = await cdp.evaluate(`(() => {
+        const btn = [...document.querySelectorAll('.nav__tab')].find((b) => b.textContent.trim() === ${JSON.stringify(label)});
+        if (!btn) return false;
+        btn.click();
+        return true;
+      })()`);
+      if (!ok) throw new Error(`Nav tab not found: ${label}`);
+    };
+
+    check(
+      'Battle hub renders',
+      await cdp.evaluate(`document.querySelector('.menu__title')?.textContent.includes('Raidbound')`),
+    );
+    check(
+      'Cloud sync chip visible',
+      await cdp.evaluate(`!!document.querySelector('.nav .sync-chip')`),
+    );
+
+    await clickNav('Decks');
+    await waitFor(() => cdp.evaluate(`!!document.querySelector('.analysis-hands')`), 8000, 'Deck Builder opening-hand simulator');
+    check(
+      'Deck Builder opening-hand simulator renders stats + samples',
+      await cdp.evaluate(
+        `!!document.querySelector('.analysis-hands__stats') && document.querySelectorAll('.analysis-hands__sample').length >= 1`,
+      ),
+    );
+    const dupClicked = await cdp.evaluate(`(() => {
+      const btn = [...document.querySelectorAll('.builder-actions button')].find((b) => b.textContent.trim() === 'Duplicate');
+      if (!btn) return false;
+      btn.click();
+      return true;
+    })()`);
+    await sleep(250);
+    check(
+      'Deck Duplicate button creates a copy',
+      dupClicked && (await cdp.evaluate(`document.querySelector('.builder-actions') && !!document.querySelector('.toast')`)),
+    );
+
+    await clickNav('Collection');
+    await waitFor(() => cdp.evaluate(`!!document.querySelector('.collection-screen')`), 8000, 'Collection screen');
+    check(
+      'Collection has Owned/Missing filters and owned sort',
+      await cdp.evaluate(`(() => {
+        const text = document.querySelector('.collection-screen')?.textContent || '';
+        const sort = [...document.querySelectorAll('.collection-select')].some((s) => [...s.options].some((o) => o.value === 'ownedDesc'));
+        return text.includes('✓ Owned') && text.includes('Missing') && sort;
+      })()`),
+    );
+
+    await clickNav('Trade');
+    await waitFor(() => cdp.evaluate(`!!document.querySelector('.trade-screen')`), 8000, 'Trade Post');
+    check(
+      'Trade Post renders create / redeem / caravan panels',
+      await cdp.evaluate(`!!document.querySelector('.trade-panel') && document.body.textContent.includes('Trade Caravan')`),
+    );
+
+    await clickNav('Modes');
+    await waitFor(() => cdp.evaluate(`!!document.querySelector('.modes-hub')`), 8000, 'Modes hub');
+    const pvpClicked = await cdp.evaluate(`(() => {
+      const btn = [...document.querySelectorAll('.modes-tab')].find((b) => b.textContent.includes('PvP Duel'));
+      if (!btn) return false;
+      btn.click();
+      return true;
+    })()`);
+    await sleep(500);
+    check(
+      'PvP Duel screen renders from Modes hub',
+      pvpClicked && (await cdp.evaluate(`document.body.textContent.includes('PvP Duel') && !!document.querySelector('.pvp-screen')`)),
+    );
+
+    await clickNav('Awards');
+    await waitFor(() => cdp.evaluate(`!!document.querySelector('.awards-stats, .awards-titles')`), 8000, 'Awards screen');
+    check(
+      'Awards screen renders',
+      await cdp.evaluate(`document.body.textContent.includes('Awards') || !!document.querySelector('.awards-tabs')`),
+    );
+
+    // Mobile viewport layout smoke check.
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 1,
+      mobile: true,
+    });
+    await clickNav('Battle');
+    await sleep(300);
+    check(
+      'Mobile bottom nav visible with no horizontal overflow',
+      await cdp.evaluate(`(() => {
+        const nav = document.querySelector('.bottom-nav');
+        const vis = nav && getComputedStyle(nav).display !== 'none';
+        const overflow = document.documentElement.scrollWidth <= window.innerWidth + 2;
+        return vis && overflow;
+      })()`),
+    );
+
+    const exceptions = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');
+    check('No uncaught page exceptions', exceptions.length === 0, exceptions.map((e) => e.params?.exceptionDetails?.text).join('; '));
+    check(
+      'Error boundary not triggered',
+      await cdp.evaluate(`!document.querySelector('.error-boundary')`),
+    );
+
+    const failed = checks.filter((c) => !c.ok);
+    console.log(`\nBrowser smoke: ${checks.length - failed.length}/${checks.length} checks passed.`);
+    if (failed.length > 0) process.exitCode = 1;
+  } finally {
+    try {
+      cdp?.close();
+    } catch {}
+    try {
+      browser?.kill();
+    } catch {}
+    try {
+      preview.kill();
+    } catch {}
+    await sleep(300);
+    if (process.platform === 'win32') {
+      try {
+        if (browser?.pid) {
+          spawn('taskkill', ['/pid', String(browser.pid), '/T', '/F'], { stdio: 'ignore' });
+        }
+        if (preview?.pid) {
+          spawn('taskkill', ['/pid', String(preview.pid), '/T', '/F'], { stdio: 'ignore' });
+        }
+      } catch {}
+    }
+    try {
+      rmSync(userDataDir, { recursive: true, force: true });
+    } catch {}
+  }
+}
+
+main().catch((err) => {
+  console.error(`Browser smoke failed: ${err.message}`);
+  process.exit(1);
+});

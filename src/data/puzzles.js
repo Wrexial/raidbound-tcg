@@ -277,6 +277,66 @@ export const PUZZLES = [
       aiBench: [{ cardId: 'onyxia', damage: 106 }], // 110 HP -> 4 left
     }),
   },
+  {
+    id: 'blizzard-warning',
+    name: 'Blizzard Warning',
+    difficulty: 'Hard',
+    description:
+      'Onyxia hides behind Spell Shield with two wounded guards beside her. Targeted nukes get eaten by the shield — find the untargeted sweep that clears the bench before your finishing blow.',
+    hint: "Blizzard's 15-point sweep hits through Spell Shield and kills both 15-HP guards while dropping Onyxia to 65. Wrath of Ragnaros then deals 60 + 5 Ferocious = 65. Meteor, Pyroblast and Shadow Bolt are absorbed by the shield; Frost Nova leaves the guards alive.",
+    rewardCoins: 140,
+    rewardDust: 30,
+    state: makeState({
+      playerActive: { cardId: 'ragnaros' },
+      playerMight: 2,
+      playerLeader: 'malfurion',
+      playerHand: ['blizzard', 'meteor', 'pyroblast', 'shadowbolt', 'silence', 'shieldbreak', 'frostnova'],
+      aiActive: { cardId: 'onyxia' },
+      aiDamage: 30, // 110 HP -> 80 left, Spell Shield intact
+      aiBench: [
+        { cardId: 'fyrakk', damage: 95 }, // 110 HP -> 15 left
+        { cardId: 'mannoroth', damage: 95 }, // 110 HP -> 15 left
+      ],
+    }),
+  },
+  {
+    id: 'meteor-deadline',
+    name: 'Meteor Deadline',
+    difficulty: 'Medium',
+    description:
+      'Cenarius stands at 75 HP. You have one Might locked in and one spell slot — only the heaviest spell in your hand finishes the job alongside Sulfuras Smash.',
+    hint: "Meteor deals 40 damage, then Sulfuras Smash deals 30 + 5 Ferocious = 35. 40 + 35 = 75 exact. Pyroblast, Shadow Bolt, Soul Rend and Blizzard all leave Cenarius alive.",
+    rewardCoins: 115,
+    rewardDust: 23,
+    state: makeState({
+      playerActive: { cardId: 'ragnaros' },
+      playerMight: 1,
+      playerMightAttached: true,
+      playerLeader: 'malfurion',
+      playerHand: ['meteor', 'pyroblast', 'shadowbolt', 'soulrend', 'blizzard', 'silence'],
+      aiActive: { cardId: 'cenarius' },
+      aiDamage: 25, // 100 HP -> 75 left
+    }),
+  },
+  {
+    id: 'soulrend-gambit',
+    name: 'Soul Rend Gambit',
+    difficulty: 'Medium',
+    description:
+      'Mannoroth has 60 HP left while Ragnaros is wounded and out of Might to channel. Your old damage spells fall just short — the new blood magic spell closes the gap.',
+    hint: "Soul Rend deals 25 and heals Ragnaros, leaving Mannoroth at 35. Sulfuras Smash deals 30 + 5 Ferocious = 35. Drain Life and Shadow Bolt only deal 20, and Blizzard/Frost Nova fall further short.",
+    rewardCoins: 115,
+    rewardDust: 23,
+    state: makeState({
+      playerActive: { cardId: 'ragnaros', damage: 80 },
+      playerMight: 1,
+      playerMightAttached: true,
+      playerLeader: 'malfurion',
+      playerHand: ['soulrend', 'shadowbolt', 'drain', 'blizzard', 'frostnova', 'silence'],
+      aiActive: { cardId: 'mannoroth' },
+      aiDamage: 50, // 110 HP -> 60 left
+    }),
+  },
 ];
 
 export const PUZZLE_BY_ID = Object.fromEntries(PUZZLES.map((p) => [p.id, p]));
