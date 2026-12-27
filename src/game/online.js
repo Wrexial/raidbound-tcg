@@ -56,7 +56,7 @@ export async function submitLeaderboard(mode, { name, score, detail }, options =
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch('/api/leaderboard', {
+    const res = await fetch(`/api/leaderboard?mode=${encodeURIComponent(mode)}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ mode, name, score, detail }),
