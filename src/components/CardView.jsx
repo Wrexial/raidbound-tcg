@@ -2,6 +2,7 @@ import { TYPES } from '../data/cards.js';
 import { KEYWORDS, bossKeywords, battlecryText, keywordTextList } from '../data/keywords.js';
 import { typeMatchup } from '../game/engine.js';
 import { passiveOf } from '../data/passives.js';
+import { raidEnrageText } from '../data/raidBosses.js';
 import { Emblem, MightIcon, TypeIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { SpellIcon } from './SpellIcon.jsx';
@@ -178,12 +179,14 @@ export function HandCard({
         .map((a) => `${a.name} costs ${a.cost} Might for ${a.damage} damage`)
         .join('; ')}.${keywordInfo.length ? ` ${keywordInfo.join(' ')}` : ''}${
         passive ? ` Passive: ${passive.name} — ${passive.description}` : ''
-      }${card.phase ? ` Phase 2: ${card.phase.name} — ${card.phase.text}` : ''}${matchupLabel}`}
+      }${card.phase ? ` Phase 2: ${card.phase.name} — ${card.phase.text}` : ''}${
+        card.enrage ? ` ${raidEnrageText(card.enrage)}` : ''
+      }${matchupLabel}`}
       title={`${card.name}, ${card.title} — ${location}. Weak to ${weak.name}.${
         keywordInfo.length ? ` ${keywordInfo.join(' ')}` : ''
       }${passive ? ` ${passive.name}: ${passive.description}` : ''}${
         card.phase ? ` Phase 2: ${card.phase.name} — ${card.phase.text}` : ''
-      }${matchupLabel} "${card.flavor}"`}
+      }${card.enrage ? ` ${raidEnrageText(card.enrage)}` : ''}${matchupLabel} "${card.flavor}"`}
     >
       <div className="card__head">
         <div className="card__names">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { TYPES, getCard } from '../data/cards.js';
 import { KEYWORDS, bossKeywords, battlecryText, keywordTextList } from '../data/keywords.js';
 import { passiveOf } from '../data/passives.js';
+import { raidEnrageText } from '../data/raidBosses.js';
 import { effectiveHp, maxHp, typeMatchup } from '../game/engine.js';
 import { Emblem, MightIcon, TypeIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
@@ -104,7 +105,7 @@ export function BossUnit({
     keywordInfo.length ? ` ${keywordInfo.join(' ')}` : ''
   }${passive ? ` ${passive.name}: ${passive.description}` : ''}${
     card.phase ? ` Phase 2 (${Math.round((card.phase.threshold || 0.5) * 100)}% HP) — ${card.phase.name}: ${card.phase.text}` : ''
-  }`;
+  }${card.enrage ? ` ${raidEnrageText(card.enrage)}` : ''}`;
   const matchup = zone === 'bench' ? typeMatchup(card, matchupCard) : null;
   const matchupLabel =
     matchup === 'strong'
@@ -152,7 +153,7 @@ export function BossUnit({
           <Emblem name={card.emblem} className="unit__emblem unit__emblem--fallback" />
           <Portrait id={card.id} className="unit__portrait" />
           <div className="unit__art-shade" aria-hidden="true" />
-          {(keywords.length > 0 || passive || isSilenced || boss.phase2) && (
+          {(keywords.length > 0 || passive || isSilenced || boss.phase2 || boss.enraged) && (
             <div className="unit__kws unit__kws--bench">
               {isSilenced && <span className="kw-glyph kw-glyph--silenced" title="Silenced">✕</span>}
               {keywords.map((kw) => {
@@ -181,6 +182,14 @@ export function BossUnit({
                   title={`Phase 2 — ${card.phase.name}: ${card.phase.text}`}
                 >
                   ◆
+                </span>
+              )}
+              {boss.enraged && (
+                <span
+                  className="kw-glyph kw-glyph--enraged"
+                  title={raidEnrageText(card.enrage)}
+                >
+                  ☠
                 </span>
               )}
             </div>
@@ -265,7 +274,7 @@ export function BossUnit({
 
         <HpBar hp={hp} max={max} />
 
-        {(keywords.length > 0 || passive || isSilenced || boss.phase2) && (
+        {(keywords.length > 0 || passive || isSilenced || boss.phase2 || boss.enraged) && (
           <div className="unit__keywords">
             {isSilenced && <span className="keyword-chip keyword-chip--silenced">Silenced</span>}
             {keywords.map((kw) => {
@@ -295,6 +304,14 @@ export function BossUnit({
                 title={`Phase 2 — ${card.phase.name}: ${card.phase.text}`}
               >
                 ◆ Phase 2
+              </span>
+            )}
+            {boss.enraged && (
+              <span
+                className="keyword-chip keyword-chip--enraged"
+                title={raidEnrageText(card.enrage)}
+              >
+                ☠ Enraged
               </span>
             )}
           </div>

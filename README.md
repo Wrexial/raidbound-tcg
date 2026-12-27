@@ -94,10 +94,11 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   **Endless Mode** to keep going past wave 8. Cleared waves build a coin/dust payout you can
   bank by retiring or win by surviving; clear all eight for the **Gauntlet Champion** bonus.
 - **Raid Boss** — one colossal boss vs your full 6-boss deck. Eight hand-tuned raid bosses
-  (one per type) with 260–370 HP, heavy attacks, signature keywords/passives, themed terrain
-  and a unique **Phase 2** at 50% HP (Might surges, heals, Spell Shield restoration, AoE
-  strikes or summoned adds). Defeat the boss (and any adds) to end the raid; first clear of
-  each boss pays 300–340 coins, 35–45 dust and 120–150 XP, with two new achievements/titles.
+  (one per type) with 260–370 HP, heavy attacks, signature keywords/passives, themed terrain,
+  a unique **Phase 2** at 50% HP (Might surges, heals, Spell Shield restoration, AoE strikes
+  or summoned adds), and an **Enrage** timer at 20% HP or turn 12 (+20 attack damage and +1
+  Might). Defeat the boss (and any adds) to end the raid; first clear of each boss pays
+  300–340 coins, 35–45 dust and 120–150 XP, with two new achievements/titles.
 - **Daily Challenge** — one seeded encounter per day (same enemy deck, terrain and modifier
   for everyone) with shareable daily seed. First clear pays 150 coins + 20 dust + 60 XP.
 - **Weekly Tavern Brawl** — a rotating rules modifier every week (Reinforced Ranks, Might
@@ -153,7 +154,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   backups in Awards → Stats, Cosmetics & Save.
 - **PWA / offline support** — installable web app manifest with icons, a service worker caching
   the app shell/assets, and an in-app **new version available** reload prompt.
-- **151 unit tests** covering the battle engine, boss keywords (including Summon tokens,
+- **152 unit tests** covering the battle engine, boss keywords (including Summon tokens,
   Lifesteal and Momentum), boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
   difficulties, expansion packs, Campaign, Boss Rush, Daily Challenge, Tavern Brawl,
   Raid Crawl, Sandbox, guided tutorial, deck analysis, RB2 share codes, Achievements,
@@ -576,8 +577,12 @@ The **Rush** tab is a no-entry-fee, eight-wave survival gauntlet:
   the boss to 50% HP or below and it survives, it enters **Phase 2** once: the effect on the
   table triggers (Might gain, healing, Spell Shield restore, attack damage bonus, direct
   damage or summoning 50-HP token adds onto its bench). If adds are summoned, clear them too
-  to win. First clear of each boss pays coins + dust + XP once; replays pay practice XP only.
-  Progress is sanitized in the save and tracked per boss.
+  to win.
+- **Raid Enrage** is a separate berserk timer: the first time a raid boss is at **20% HP or
+  lower** or reaches **turn 12** (whichever comes first; G'huun has a turn-14 timer), it is
+  ENRAGED once for **+20 attack damage and +1 Might** (shown as a ☠ Enraged chip and included
+  in damage previews). First clear of each boss pays coins + dust + XP once; replays pay
+  practice XP only. Progress is sanitized in the save and tracked per boss.
 - Defeating your first Raid Boss and clearing all eight unlock the **Raid Boss Slayer**
   and **Raid Boss Legend** achievements/titles.
 
@@ -902,7 +907,7 @@ battles.
 npm test
 ```
 
-The suite (151 tests) covers:
+The suite (152 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 21 spells, 22 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -955,7 +960,8 @@ The suite (151 tests) covers:
   champion settlement, best-streak tracking and retire/finish helpers
 - Raid Boss: 8 synthetic card roster/type coverage, single-boss deck shape, engine KO victory,
   AI turn handling, Phase 2 triggers (Might/heal/Spell Shield/attack bonus/damage/adds),
-  one-time first-clear rewards, achievements and save sanitation
+  Enrage triggers (20% HP, turn timer, no double-stack), one-time first-clear rewards,
+  achievements and save sanitation
 - Achievements: completion metrics, one-time claims, title unlocks/equipping and rewards
 - save version 5 migration from v4 with campaign/achievement/title sanitization
 - Raid Leaders: 8 leaders / 8 types, per-deck leader resolution, every power effect,

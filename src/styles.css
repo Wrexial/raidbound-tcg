@@ -10001,3 +10001,35 @@ html.large-text .deck-item__meta {
 .raidboss-phase span {
   line-height: 1.35;
 }
+
+/* Raid Boss Enrage */
+.keyword-chip--enraged {
+  color: #ff9c8f;
+  border-color: rgba(255, 115, 95, 0.7);
+  background: rgba(115, 25, 18, 0.85);
+}
+
+.kw-glyph--enraged {
+  color: #ff9c8f;
+}
+
+.raidboss-enrage {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 115, 95, 0.45);
+  background: linear-gradient(180deg, rgba(95, 20, 15, 0.45), rgba(20, 10, 10, 0.6));
+  font-size: 11px;
+  color: var(--muted, #c7bdd6);
+}
+
+.raidboss-enrage b {
+  color: #ffb2a1;
+}
+
+.raidboss-enrage span {
+  line-height: 1.35;
+}

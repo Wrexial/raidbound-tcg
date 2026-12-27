@@ -29,6 +29,12 @@ export const RAID_BOSSES = [
       adds: 1,
     },
     terrain: 'molten-core',
+    enrage: {
+      hpThreshold: 0.2,
+      turnLimit: 12,
+      attackBonus: 20,
+      might: 1,
+    },
     rewardCoins: 300,
     rewardDust: 35,
     rewardXp: 120,
@@ -57,6 +63,12 @@ export const RAID_BOSSES = [
       adds: 2,
     },
     terrain: 'icecrown-citadel',
+    enrage: {
+      hpThreshold: 0.2,
+      turnLimit: 12,
+      attackBonus: 20,
+      might: 1,
+    },
     rewardCoins: 320,
     rewardDust: 40,
     rewardXp: 140,
@@ -84,6 +96,12 @@ export const RAID_BOSSES = [
       adds: 1,
     },
     terrain: 'emerald-nightmare',
+    enrage: {
+      hpThreshold: 0.2,
+      turnLimit: 14,
+      attackBonus: 20,
+      might: 1,
+    },
     rewardCoins: 300,
     rewardDust: 35,
     rewardXp: 120,
@@ -112,6 +130,12 @@ export const RAID_BOSSES = [
       might: 1,
     },
     terrain: 'nyalotha',
+    enrage: {
+      hpThreshold: 0.2,
+      turnLimit: 12,
+      attackBonus: 20,
+      might: 1,
+    },
     rewardCoins: 320,
     rewardDust: 40,
     rewardXp: 140,
@@ -139,6 +163,12 @@ export const RAID_BOSSES = [
       attackBonus: 10,
     },
     terrain: 'ulduar',
+    enrage: {
+      hpThreshold: 0.2,
+      turnLimit: 12,
+      attackBonus: 20,
+      might: 1,
+    },
     rewardCoins: 340,
     rewardDust: 45,
     rewardXp: 150,
@@ -166,6 +196,12 @@ export const RAID_BOSSES = [
       adds: 1,
     },
     terrain: 'black-temple',
+    enrage: {
+      hpThreshold: 0.2,
+      turnLimit: 12,
+      attackBonus: 20,
+      might: 1,
+    },
     rewardCoins: 310,
     rewardDust: 35,
     rewardXp: 130,
@@ -193,6 +229,12 @@ export const RAID_BOSSES = [
       might: 2,
     },
     terrain: 'halls-of-valor',
+    enrage: {
+      hpThreshold: 0.2,
+      turnLimit: 12,
+      attackBonus: 20,
+      might: 1,
+    },
     rewardCoins: 300,
     rewardDust: 35,
     rewardXp: 120,
@@ -220,6 +262,12 @@ export const RAID_BOSSES = [
       adds: 1,
     },
     terrain: 'blackrock-foundry',
+    enrage: {
+      hpThreshold: 0.2,
+      turnLimit: 12,
+      attackBonus: 20,
+      might: 1,
+    },
     rewardCoins: 310,
     rewardDust: 35,
     rewardXp: 130,
@@ -227,6 +275,18 @@ export const RAID_BOSSES = [
 ];
 
 export const RAID_BOSS_BY_ID = Object.fromEntries(RAID_BOSSES.map((r) => [r.id, r]));
+
+export function raidEnrageText(enrage) {
+  if (!enrage) return '';
+  const effects = [];
+  if (enrage.attackBonus) effects.push(`+${enrage.attackBonus} attack damage`);
+  if (enrage.might) effects.push(`+${enrage.might} Might`);
+  const triggers = [];
+  if (enrage.hpThreshold) triggers.push(`at ${Math.round(enrage.hpThreshold * 100)}% HP`);
+  if (enrage.turnLimit) triggers.push(`from turn ${enrage.turnLimit}`);
+  if (!triggers.length || !effects.length) return '';
+  return `Enrage (${triggers.join(' or ')}): gains ${effects.join(' and ')}.`;
+}
 
 export const RAID_BOSS_CARDS = Object.fromEntries(
   RAID_BOSSES.map((raid) => [
@@ -244,6 +304,7 @@ export const RAID_BOSS_CARDS = Object.fromEntries(
       keywords: [...raid.keywords],
       ...(raid.passive ? { passive: raid.passive } : {}),
       ...(raid.phase ? { phase: { ...raid.phase } } : {}),
+      ...(raid.enrage ? { enrage: { ...raid.enrage } } : {}),
       expansion: raid.expansion,
       flavor: raid.blurb,
       token: false,

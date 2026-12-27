@@ -3,6 +3,7 @@ import { getCard, TYPES } from '../data/cards.js';
 import {
   RAID_BOSSES,
   RAID_BOSS_BY_ID,
+  raidEnrageText,
 } from '../data/raidBosses.js';
 import {
   getRaidBossDeck,
@@ -63,15 +64,16 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
         <p className="page-sub">
           Bring a full 6-boss deck against a single raid boss with colossal HP and heavy attacks.
           The boss starts alone with no spells; at 50% HP it enters <b>Phase 2</b>, unleashing a
-          signature effect (including summoned adds). Defeat the boss and every add to end the
-          raid. First clear of each boss pays <b><CoinIcon size={12} /> coins</b>,{' '}
+          signature effect (including summoned adds). Let the fight drag or drop the boss low and
+          it will <b>Enrage</b> for huge extra attack damage. Defeat the boss and every add to end
+          the raid. First clear of each boss pays <b><CoinIcon size={12} /> coins</b>,{' '}
           <b><DustIcon size={12} /> dust</b> and XP.
         </p>
         <div className="reward-strip">
           <span className="reward-chip">
             {clearedCount} / {RAID_BOSS_COUNT} raid bosses defeated
           </span>
-          <span className="reward-chip">Single boss · Phase 2 at 50% HP</span>
+          <span className="reward-chip">Single boss · Phase 2 at 50% HP · Enrage timer</span>
         </div>
       </header>
 
@@ -148,6 +150,15 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
               <span>{selected.phase.text}</span>
             </div>
           )}
+          {selected.enrage && (
+            <div className="raidboss-enrage">
+              <b>☠ {raidEnrageText(selected.enrage)}</b>
+              <span>
+                Triggers once at {Math.round((selected.enrage.hpThreshold || 0.2) * 100)}% HP or from
+                turn {selected.enrage.turnLimit} — whichever comes first.
+              </span>
+            </div>
+          )}
           <p className="rush-panel__note">
             Terrain · {terrain ? terrain.name : 'None'} · Starts with no bench · No spells
           </p>
@@ -192,7 +203,8 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
           <p className="pack-note">
             Raid bosses hit hard and some have Taunt, Spell Shield, Thorns, Regenerate, Lifesteal,
             Enrage or Momentum. Build a deck that counters their type and mechanics — and bring
-            Silence if you see Undying or a Spell Shield. Watch the 50% Phase 2 trigger!
+            Silence if you see Undying or a Spell Shield. Watch the 50% Phase 2 trigger and the
+            Enrage timer before the fight drags too long!
           </p>
         </section>
       </div>

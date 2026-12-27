@@ -12,7 +12,7 @@ import {
 } from '../src/game/engine.js';
 import { chooseAiStarter, nextAiAction } from '../src/game/ai.js';
 import { getCard, CARDS } from '../src/data/cards.js';
-import { RAID_BOSSES, RAID_BOSS_BY_ID } from '../src/data/raidBosses.js';
+import { RAID_BOSSES, RAID_BOSS_BY_ID, raidEnrageText } from '../src/data/raidBosses.js';
 import { ARENA_BY_ID } from '../src/data/arenas.js';
 import { KEYWORDS } from '../src/data/keywords.js';
 import { PASSIVES } from '../src/data/passives.js';
@@ -82,6 +82,10 @@ test('raid boss roster uses valid synthetic cards and covers all 8 types', () =>
     assert.ok(raid.phase && raid.phase.name && raid.phase.text, `${raid.id} needs a phase`);
     assert.ok(raid.phase.threshold > 0 && raid.phase.threshold < 1);
     assert.equal(card.phase.name, raid.phase.name);
+    assert.ok(raid.enrage && raid.enrage.hpThreshold > 0 && raid.enrage.hpThreshold < 1);
+    assert.ok(raid.enrage.turnLimit > 0 && raid.enrage.attackBonus > 0);
+    assert.equal(card.enrage.turnLimit, raid.enrage.turnLimit);
+    assert.ok(raidEnrageText(raid.enrage).startsWith('Enrage ('));
     assert.ok(ARENA_BY_ID[raid.terrain], `${raid.id} unknown terrain ${raid.terrain}`);
     assert.ok(raid.rewardCoins > 0 && raid.rewardDust > 0 && raid.rewardXp > 0);
     types.add(card.type);
@@ -183,6 +187,38 @@ test('raid bosses enter Phase 2 at half HP with their signature effect', () => {
   assert.equal(pv.phaseBonus, 10);
   assert.equal(pv.damage, 65); // Cosmic Cleave 55 + phase 10
   assert.ok(argus.log.some((l) => /Spell Shield flares back to life/.test(l.text)));
+});
+
+test('raid bosses enrage once at 20% HP or on the turn timer and boost attacks', () => {
+  // HP threshold: 280 HP -> 45 left (<=56) triggers Enrage once.
+  let hp = raidBattle('ragnaros', 'ragnaros', 21);
+  hp.players.ai.active.phase2 = true; // isolate Enrage from Phase 2
+  hp.players.ai.active.damage = 200; // 280 -> 80 HP before the attack
+  hp = applyAction(hp, { type: 'attack', side: PLAYER, attackIndex: 0 });
+  assert.equal(hp.players.ai.active.enraged, true);
+  assert.equal(hp.players.ai.active.enrageAttackBonus, 20);
+  assert.equal(hp.players.ai.active.might, 1);
+  assert.ok(hp.log.some((l) => /ENRAGED \(20% HP\)/.test(l.text)));
+  const pv = previewAttack(hp, AI, 0);
+  assert.equal(pv.raidEnrageBonus, 20);
+  // Sulfuras Smash 50 + Ferocious 5 + Enrage keyword 10 + raid Enrage 20 = 85.
+  assert.equal(pv.damage, 85);
+
+  // Turn timer: starting turn 12 triggers Enrage even at full HP.
+  let timer = raidBattle('ragnaros', 'ragnaros', 22);
+  timer.turn = 11;
+  timer = applyAction(timer, { type: 'endTurn', side: PLAYER });
+  assert.equal(timer.turn, 12);
+  assert.equal(timer.players.ai.active.enraged, true);
+  assert.equal(timer.players.ai.active.enrageAttackBonus, 20);
+  assert.equal(timer.players.ai.active.might, 1);
+  assert.equal(timer.players.ai.active.phase2, undefined);
+  assert.ok(timer.log.some((l) => /ENRAGED \(turn 12\)/.test(l.text)));
+
+  // Enrage never stacks on later turns.
+  timer = applyAction(timer, { type: 'endTurn', side: AI });
+  assert.equal(timer.players.ai.active.enrageAttackBonus, 20);
+  assert.equal(timer.players.ai.active.might, 1);
 });
 
 test('raid boss first clear pays once, records progress and sanitizes saves', () => {

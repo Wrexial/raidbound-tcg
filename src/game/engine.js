@@ -156,6 +156,7 @@ export function previewAttack(state, side = state.activePlayer, attackIndex = 0)
       ? PASSIVES.giantSlayer.amount
       : 0;
   const phaseBonus = p.active.phaseAttackBonus || 0;
+  const raidEnrageBonus = p.active.enrageAttackBonus || 0;
   const bonus =
     (p.bloodlust ? 20 : 0) +
     arenaBonus +
@@ -163,7 +164,8 @@ export function previewAttack(state, side = state.activePlayer, attackIndex = 0)
     ruleBonus +
     passiveBonus +
     giantSlayerBonus +
-    phaseBonus;
+    phaseBonus +
+    raidEnrageBonus;
   const base = atk.damage + bonus;
   const defender = foe.active ? getCard(foe.active.cardId) : null;
   const strong = !!defender && TYPES[attacker.type].strong === defender.type;
@@ -177,6 +179,7 @@ export function previewAttack(state, side = state.activePlayer, attackIndex = 0)
     passiveBonus,
     giantSlayerBonus,
     phaseBonus,
+    raidEnrageBonus,
   };
 }
 
@@ -283,6 +286,7 @@ function beginTurn(s, side, { first = false } = {}) {
   applyArenaStartOfTurn(s, side);
   applyRegeneration(s, side);
   applyMomentum(s, side);
+  checkRaidEnrages(s);
 }
 
 function applyRegeneration(s, side) {
@@ -504,6 +508,7 @@ function dealDamage(s, targetSide, targetUid, amount, strong = false) {
   const remaining = max - boss.damage;
   if (remaining > 0) {
     triggerRaidPhase(s, targetSide, boss, card);
+    triggerRaidEnrage(s, targetSide, boss, card);
     return { ko: false, activeKo: false, winner: null };
   }
   if (!boss.silenced && hasPassive(card, 'undying') && !boss.passiveUsed) {
@@ -535,6 +540,40 @@ function dealDamage(s, targetSide, targetUid, amount, strong = false) {
     return { ko: true, activeKo: true, winner: null };
   }
   return { ko: true, activeKo: false, winner: null };
+}
+
+function checkRaidEnrages(s) {
+  for (const side of [PLAYER, AI]) {
+    const p = s.players[side];
+    if (!p) continue;
+    for (const boss of [p.active, ...p.bench].filter(Boolean)) {
+      const card = getCard(boss.cardId);
+      if (card.enrage) triggerRaidEnrage(s, side, boss, card);
+    }
+  }
+}
+
+function triggerRaidEnrage(s, side, boss, card) {
+  const cfg = card.enrage;
+  if (!cfg || boss.enraged || s.winner) return false;
+  const max = maxHp(boss);
+  const remaining = max - boss.damage;
+  const hpThreshold = Number.isFinite(cfg.hpThreshold) ? cfg.hpThreshold : 0.2;
+  const turnLimit = Number.isFinite(cfg.turnLimit) ? cfg.turnLimit : 12;
+  let reason = null;
+  if (remaining > 0 && remaining / max <= hpThreshold) {
+    reason = `${Math.round(hpThreshold * 100)}% HP`;
+  } else if (s.turn >= turnLimit) {
+    reason = `turn ${turnLimit}`;
+  }
+  if (!reason) return false;
+  boss.enraged = true;
+  if (cfg.attackBonus) {
+    boss.enrageAttackBonus = (boss.enrageAttackBonus || 0) + cfg.attackBonus;
+  }
+  if (cfg.might) boss.might += cfg.might;
+  addLog(s, `${card.name} is ENRAGED (${reason})!`, 'leader');
+  return true;
 }
 
 function triggerRaidPhase(s, side, boss, card) {
