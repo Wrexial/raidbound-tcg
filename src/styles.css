@@ -9969,3 +9969,35 @@ html.large-text .deck-item__meta {
     grid-template-columns: 1fr;
   }
 }
+
+/* Raid Boss Phase 2 */
+.keyword-chip--phase {
+  color: #ffb86b;
+  border-color: rgba(255, 170, 90, 0.65);
+  background: rgba(115, 45, 15, 0.82);
+}
+
+.kw-glyph--phase {
+  color: #ffb86b;
+}
+
+.raidboss-phase {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 170, 90, 0.4);
+  background: linear-gradient(180deg, rgba(95, 35, 12, 0.45), rgba(20, 12, 10, 0.6));
+  font-size: 11px;
+  color: var(--muted, #c7bdd6);
+}
+
+.raidboss-phase b {
+  color: #ffcf8a;
+}
+
+.raidboss-phase span {
+  line-height: 1.35;
+}

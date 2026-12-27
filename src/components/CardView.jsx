@@ -178,10 +178,12 @@ export function HandCard({
         .map((a) => `${a.name} costs ${a.cost} Might for ${a.damage} damage`)
         .join('; ')}.${keywordInfo.length ? ` ${keywordInfo.join(' ')}` : ''}${
         passive ? ` Passive: ${passive.name} — ${passive.description}` : ''
-      }${matchupLabel}`}
+      }${card.phase ? ` Phase 2: ${card.phase.name} — ${card.phase.text}` : ''}${matchupLabel}`}
       title={`${card.name}, ${card.title} — ${location}. Weak to ${weak.name}.${
         keywordInfo.length ? ` ${keywordInfo.join(' ')}` : ''
-      }${passive ? ` ${passive.name}: ${passive.description}` : ''}${matchupLabel} "${card.flavor}"`}
+      }${passive ? ` ${passive.name}: ${passive.description}` : ''}${
+        card.phase ? ` Phase 2: ${card.phase.name} — ${card.phase.text}` : ''
+      }${matchupLabel} "${card.flavor}"`}
     >
       <div className="card__head">
         <div className="card__names">

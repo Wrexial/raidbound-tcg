@@ -62,15 +62,16 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
         <h1 className="page-title">Raid Boss</h1>
         <p className="page-sub">
           Bring a full 6-boss deck against a single raid boss with colossal HP and heavy attacks.
-          The boss has no bench and no spells — defeat it and the raid ends. First clear of each
-          boss pays <b><CoinIcon size={12} /> coins</b>,{' '}
+          The boss starts alone with no spells; at 50% HP it enters <b>Phase 2</b>, unleashing a
+          signature effect (including summoned adds). Defeat the boss and every add to end the
+          raid. First clear of each boss pays <b><CoinIcon size={12} /> coins</b>,{' '}
           <b><DustIcon size={12} /> dust</b> and XP.
         </p>
         <div className="reward-strip">
           <span className="reward-chip">
             {clearedCount} / {RAID_BOSS_COUNT} raid bosses defeated
           </span>
-          <span className="reward-chip">Single boss · No bench</span>
+          <span className="reward-chip">Single boss · Phase 2 at 50% HP</span>
         </div>
       </header>
 
@@ -138,8 +139,17 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
               </span>
             )}
           </div>
+          {selected.phase && (
+            <div className="raidboss-phase">
+              <b>
+                ◆ Phase 2 ({Math.round((selected.phase.threshold || 0.5) * 100)}% HP) ·{' '}
+                {selected.phase.name}
+              </b>
+              <span>{selected.phase.text}</span>
+            </div>
+          )}
           <p className="rush-panel__note">
-            Terrain · {terrain ? terrain.name : 'None'} · No bench · No spells
+            Terrain · {terrain ? terrain.name : 'None'} · Starts with no bench · No spells
           </p>
           <ul className="raidboss-attacks">
             {card.attacks.map((atk) => (
@@ -182,7 +192,7 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
           <p className="pack-note">
             Raid bosses hit hard and some have Taunt, Spell Shield, Thorns, Regenerate, Lifesteal,
             Enrage or Momentum. Build a deck that counters their type and mechanics — and bring
-            Silence if you see Undying or a Spell Shield.
+            Silence if you see Undying or a Spell Shield. Watch the 50% Phase 2 trigger!
           </p>
         </section>
       </div>

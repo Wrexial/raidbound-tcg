@@ -8,6 +8,7 @@ import {
   chooseStarter,
   applyAction,
   maxHp,
+  previewAttack,
 } from '../src/game/engine.js';
 import { chooseAiStarter, nextAiAction } from '../src/game/ai.js';
 import { getCard, CARDS } from '../src/data/cards.js';
@@ -36,6 +37,22 @@ function seededRng(seed = 1) {
   };
 }
 
+function raidBattle(raidId, playerBoss = 'ragnaros', seed = 1) {
+  const raid = RAID_BOSS_BY_ID[raidId];
+  let s = createGame({
+    playerDeck: [playerBoss],
+    aiDeck: [raid.cardId],
+    rng: seededRng(seed),
+    leaders: { player: 'malfurion', ai: 'jaina' },
+  });
+  s = chooseStarter(s, PLAYER, s.players.player.hand[0].uid);
+  s = chooseStarter(s, AI, chooseAiStarter(s, AI));
+  s.turn = 2;
+  s.activePlayer = PLAYER;
+  s.players.player.active.might = 2;
+  return s;
+}
+
 test('raid boss roster uses valid synthetic cards and covers all 8 types', () => {
   assert.equal(RAID_BOSS_COUNT, RAID_BOSSES.length);
   assert.ok(RAID_BOSSES.length >= 6);
@@ -62,6 +79,9 @@ test('raid boss roster uses valid synthetic cards and covers all 8 types', () =>
       assert.ok(KEYWORDS[kw], `${raid.id} unknown keyword ${kw}`);
     }
     if (raid.passive) assert.ok(PASSIVES[raid.passive], `${raid.id} unknown passive`);
+    assert.ok(raid.phase && raid.phase.name && raid.phase.text, `${raid.id} needs a phase`);
+    assert.ok(raid.phase.threshold > 0 && raid.phase.threshold < 1);
+    assert.equal(card.phase.name, raid.phase.name);
     assert.ok(ARENA_BY_ID[raid.terrain], `${raid.id} unknown terrain ${raid.terrain}`);
     assert.ok(raid.rewardCoins > 0 && raid.rewardDust > 0 && raid.rewardXp > 0);
     types.add(card.type);
@@ -120,6 +140,49 @@ test('a lone raid boss can be defeated in the real engine for a player win', () 
   const action = nextAiAction(s2, AI, 'normal');
   assert.ok(action);
   assert.doesNotThrow(() => applyAction(s2, action));
+});
+
+test('raid bosses enter Phase 2 at half HP with their signature effect', () => {
+  // Ragnaros: +1 Might and summons a Cinder Elemental add.
+  let rag = raidBattle('ragnaros', 'ragnaros', 1);
+  rag.players.ai.active.damage = 134; // 280 HP -> 146 (>140); 35 dmg crosses 50%
+  rag = applyAction(rag, { type: 'attack', side: PLAYER, attackIndex: 0 });
+  assert.equal(rag.players.ai.active.phase2, true);
+  assert.equal(rag.players.ai.bench.length, 1);
+  assert.equal(rag.players.ai.bench[0].cardId, 'token-fire');
+  assert.equal(rag.players.ai.active.might, 1);
+  assert.ok(rag.log.some((l) => /enters Phase 2 — Molten Fury/.test(l.text)));
+
+  // C'Thun: Dark Glare deals 25 to the player's active boss and gains +1 Might.
+  let cthun = raidBattle('cthun', 'ragnaros', 2);
+  cthun.players.ai.active.damage = 150; // 360 HP -> 210 (>180); 35 dmg crosses 50%
+  cthun = applyAction(cthun, { type: 'attack', side: PLAYER, attackIndex: 0 });
+  assert.equal(cthun.players.ai.active.phase2, true);
+  assert.equal(cthun.players.ai.active.might, 1);
+  assert.equal(cthun.players.player.active.damage, 35); // 25 Dark Glare + 10 Thorns
+  assert.ok(cthun.log.some((l) => /Dark Glare deals 25 damage/.test(l.text)));
+
+  // G'huun: heals 25 HP and summons a Treant Sapling.
+  let ghuun = raidBattle('ghuun', 'ragnaros', 3);
+  ghuun.players.ai.active.damage = 134; // 270 HP -> 136 (>135); 35 dmg crosses 50%
+  ghuun = applyAction(ghuun, { type: 'attack', side: PLAYER, attackIndex: 0 });
+  assert.equal(ghuun.players.ai.active.phase2, true);
+  assert.equal(ghuun.players.ai.bench.length, 1);
+  assert.equal(ghuun.players.ai.bench[0].cardId, 'token-nature');
+  assert.ok(ghuun.log.some((l) => /heals 25 HP/.test(l.text)));
+
+  // Argus: restores Spell Shield and gains +10 phase attack damage.
+  let argus = raidBattle('argus', 'ragnaros', 4);
+  argus.players.ai.active.shieldBroken = true;
+  argus.players.ai.active.damage = 160; // 340 HP -> 180 (>170); 35 dmg crosses 50%
+  argus = applyAction(argus, { type: 'attack', side: PLAYER, attackIndex: 0 });
+  assert.equal(argus.players.ai.active.phase2, true);
+  assert.equal(argus.players.ai.active.shieldBroken, false);
+  assert.equal(argus.players.ai.active.phaseAttackBonus, 10);
+  const pv = previewAttack(argus, AI, 0);
+  assert.equal(pv.phaseBonus, 10);
+  assert.equal(pv.damage, 65); // Cosmic Cleave 55 + phase 10
+  assert.ok(argus.log.some((l) => /Spell Shield flares back to life/.test(l.text)));
 });
 
 test('raid boss first clear pays once, records progress and sanitizes saves', () => {

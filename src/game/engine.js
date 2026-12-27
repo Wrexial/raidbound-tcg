@@ -155,13 +155,15 @@ export function previewAttack(state, side = state.activePlayer, attackIndex = 0)
     maxHp(foe.active) > maxHp(p.active)
       ? PASSIVES.giantSlayer.amount
       : 0;
+  const phaseBonus = p.active.phaseAttackBonus || 0;
   const bonus =
     (p.bloodlust ? 20 : 0) +
     arenaBonus +
     enrageBonus +
     ruleBonus +
     passiveBonus +
-    giantSlayerBonus;
+    giantSlayerBonus +
+    phaseBonus;
   const base = atk.damage + bonus;
   const defender = foe.active ? getCard(foe.active.cardId) : null;
   const strong = !!defender && TYPES[attacker.type].strong === defender.type;
@@ -174,6 +176,7 @@ export function previewAttack(state, side = state.activePlayer, attackIndex = 0)
     ruleBonus,
     passiveBonus,
     giantSlayerBonus,
+    phaseBonus,
   };
 }
 
@@ -500,6 +503,7 @@ function dealDamage(s, targetSide, targetUid, amount, strong = false) {
 
   const remaining = max - boss.damage;
   if (remaining > 0) {
+    triggerRaidPhase(s, targetSide, boss, card);
     return { ko: false, activeKo: false, winner: null };
   }
   if (!boss.silenced && hasPassive(card, 'undying') && !boss.passiveUsed) {
@@ -531,6 +535,64 @@ function dealDamage(s, targetSide, targetUid, amount, strong = false) {
     return { ko: true, activeKo: true, winner: null };
   }
   return { ko: true, activeKo: false, winner: null };
+}
+
+function triggerRaidPhase(s, side, boss, card) {
+  const phase = card.phase;
+  if (!phase || boss.phase2 || s.winner) return;
+  const max = maxHp(boss);
+  const remaining = max - boss.damage;
+  if (remaining <= 0) return;
+  const threshold = Number.isFinite(phase.threshold) ? phase.threshold : 0.5;
+  if (remaining / max > threshold) return;
+
+  boss.phase2 = true;
+  addLog(
+    s,
+    `${card.name} enters Phase 2 — ${phase.name}!${phase.text ? ` ${phase.text}` : ''}`,
+    'leader',
+  );
+
+  if (phase.might) boss.might += phase.might;
+  if (phase.attackBonus) {
+    boss.phaseAttackBonus = (boss.phaseAttackBonus || 0) + phase.attackBonus;
+  }
+  if (phase.heal && boss.damage > 0) {
+    const healed = Math.min(phase.heal, boss.damage);
+    boss.damage -= healed;
+    addLog(s, `${card.name} heals ${healed} HP.`, 'heal');
+  }
+  if (phase.shield && hasKeyword(card, 'spellshield')) {
+    boss.shieldBroken = false;
+    addLog(s, `${card.name}'s Spell Shield flares back to life!`, 'leader');
+  }
+  if (phase.adds) {
+    const owner = s.players[side];
+    const tokenId = getTokenIdForType(card.type);
+    const tokenCard = getCard(tokenId);
+    for (let i = 0; i < phase.adds; i += 1) {
+      if (owner.bench.length >= BENCH_MAX) {
+        addLog(s, `${card.name} has no room to summon reinforcements.`, 'play');
+        break;
+      }
+      const token = makeBossInstance({ uid: nextUid(s), cardId: tokenId }, side, s);
+      owner.bench.push(token);
+      applyArenaEnter(s, token);
+      addLog(s, `${card.name} summons ${tokenCard.name}!`, 'play');
+    }
+  }
+  if (phase.damage) {
+    const foeSide = otherSide(side);
+    const foe = s.players[foeSide];
+    if (foe.active) {
+      addLog(
+        s,
+        `${card.name}'s ${phase.name} deals ${phase.damage} damage to ${getCard(foe.active.cardId).name}.`,
+        'leader',
+      );
+      dealDamage(s, foeSide, foe.active.uid, phase.damage);
+    }
+  }
 }
 
 function endTurnInternal(s) {
@@ -1078,6 +1140,10 @@ export function attack(state, side, attackIndex) {
   );
 
   const result = dealDamage(s, foeSide, defenderUid, preview.damage, preview.strong);
+  if (!result.ko && !result.winner && (s.winner || s.pending)) {
+    if (s.pending) s.pending.thenEndTurn = true;
+    return s;
+  }
   if (s.lastHit && s.lastHit.uid === defenderUid) {
     s.lastHit.attackerSide = side;
     s.lastHit.attackerUid = attackerUid;

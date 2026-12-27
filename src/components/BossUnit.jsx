@@ -102,7 +102,9 @@ export function BossUnit({
   const location = card.raid || card.dungeon || '';
   const title = `${card.name}, ${card.title} — ${location}. Weak to ${TYPES[type.weak].name}. Attacks: ${attacksSummary}.${
     keywordInfo.length ? ` ${keywordInfo.join(' ')}` : ''
-  }${passive ? ` ${passive.name}: ${passive.description}` : ''}`;
+  }${passive ? ` ${passive.name}: ${passive.description}` : ''}${
+    card.phase ? ` Phase 2 (${Math.round((card.phase.threshold || 0.5) * 100)}% HP) — ${card.phase.name}: ${card.phase.text}` : ''
+  }`;
   const matchup = zone === 'bench' ? typeMatchup(card, matchupCard) : null;
   const matchupLabel =
     matchup === 'strong'
@@ -150,7 +152,7 @@ export function BossUnit({
           <Emblem name={card.emblem} className="unit__emblem unit__emblem--fallback" />
           <Portrait id={card.id} className="unit__portrait" />
           <div className="unit__art-shade" aria-hidden="true" />
-          {(keywords.length > 0 || passive || isSilenced) && (
+          {(keywords.length > 0 || passive || isSilenced || boss.phase2) && (
             <div className="unit__kws unit__kws--bench">
               {isSilenced && <span className="kw-glyph kw-glyph--silenced" title="Silenced">✕</span>}
               {keywords.map((kw) => {
@@ -171,6 +173,14 @@ export function BossUnit({
                   title={`${passive.name}: ${passive.description}`}
                 >
                   {passive.glyph}
+                </span>
+              )}
+              {boss.phase2 && card.phase && (
+                <span
+                  className="kw-glyph kw-glyph--phase"
+                  title={`Phase 2 — ${card.phase.name}: ${card.phase.text}`}
+                >
+                  ◆
                 </span>
               )}
             </div>
@@ -255,7 +265,7 @@ export function BossUnit({
 
         <HpBar hp={hp} max={max} />
 
-        {(keywords.length > 0 || passive || isSilenced) && (
+        {(keywords.length > 0 || passive || isSilenced || boss.phase2) && (
           <div className="unit__keywords">
             {isSilenced && <span className="keyword-chip keyword-chip--silenced">Silenced</span>}
             {keywords.map((kw) => {
@@ -277,6 +287,14 @@ export function BossUnit({
                 title={`${passive.name}: ${passive.description}`}
               >
                 {passive.glyph} {passive.name}
+              </span>
+            )}
+            {boss.phase2 && card.phase && (
+              <span
+                className="keyword-chip keyword-chip--phase"
+                title={`Phase 2 — ${card.phase.name}: ${card.phase.text}`}
+              >
+                ◆ Phase 2
               </span>
             )}
           </div>
