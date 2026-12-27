@@ -10,6 +10,7 @@ import {
   PACK_COST,
   CRAFT_COST,
   masteredBossIds,
+  masteryProgress,
 } from '../game/collection.js';
 import { HandCard } from './CardView.jsx';
 import { Emblem, TypeIcon, CoinIcon } from './icons.jsx';
@@ -396,12 +397,13 @@ export default function PlayScreen({
                     {bossIds.map((id, idx) => {
                       const card = getCard(id);
                       const t = TYPES[card.type];
+                      const m = masteryProgress(profile, id);
                       return (
                         <span
                           key={`${id}-${idx}`}
-                          className={`deck-emblem ${mastered.has(id) ? 'is-mastered' : ''}`}
+                          className={`deck-emblem ${m.tier > 0 ? `is-mastered mastery-${m.key}` : ''}`}
                           style={{ '--tc': t.color, '--tc2': t.color2 }}
-                          title={`${card.name} (${t.name})`}
+                          title={`${card.name} (${t.name})${m.tier > 0 ? ` · ${m.label} mastery (${m.wins} wins)` : ''}`}
                         >
                           <Emblem name={card.emblem} />
                           <Portrait id={id} className="deck-emblem__img" />

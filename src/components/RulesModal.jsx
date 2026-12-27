@@ -200,6 +200,7 @@ export function RulesModal({ onClose }) {
           <h3>Keyboard Shortcuts</h3>
           <ul>
             <li><b>?</b> — open or close this How to Play guide.</li>
+            <li><b>Alt + 1–7</b> — jump between Battle, Modes, Decks, Collection, Trade, Packs and Awards.</li>
             <li><b>Esc</b> — close dialogs or cancel targeting in battle.</li>
             <li><b>M</b> — toggle Channel Might during your turn.</li>
             <li><b>E</b> — End Turn during your turn.</li>

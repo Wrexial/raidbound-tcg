@@ -214,6 +214,12 @@ export default function PvpScreen({ profile, setProfile, cloudSync, initialCode 
       const theirDeck = m.host_id === userId ? m.guest_deck : m.host_deck;
       const myType = myDeck?.bosses?.[0] ? getCard(myDeck.bosses[0]).type : '';
       const theirType = theirDeck?.bosses?.[0] ? getCard(theirDeck.bosses[0]).type : '';
+      const pvpLog = Array.isArray(m.state?.log)
+        ? m.state.log
+            .slice(-20)
+            .map((entry) => (typeof entry === 'string' ? entry : entry?.text))
+            .filter(Boolean)
+        : [];
       updated = recordMatch(updated, {
         mode: 'pvp',
         won,
@@ -224,7 +230,7 @@ export default function PvpScreen({ profile, setProfile, cloudSync, initialCode 
         deckId: myDeck?.id || '',
         playerType: myType,
         opponentType: theirType,
-        log: [],
+        log: pvpLog,
       });
       return updated;
     });

@@ -1185,7 +1185,20 @@ export default function Game({
               ) : ['daily', 'brawl', 'raidBoss'].includes(gameMode) ? (
                 isWin ? (
                   <>
-                    <button type="button" className="btn btn--primary" onClick={onExit}>
+                    {gameMode === 'raidBoss' && onNext && modeInfo?.nextLabel && (
+                      <button type="button" className="btn btn--primary" onClick={onNext}>
+                        {modeInfo.nextLabel}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={`btn ${
+                        gameMode === 'raidBoss' && onNext && modeInfo?.nextLabel
+                          ? 'btn--ghost'
+                          : 'btn--primary'
+                      }`}
+                      onClick={onExit}
+                    >
                       {backLabel}
                     </button>
                     <button type="button" className="btn" onClick={restart}>

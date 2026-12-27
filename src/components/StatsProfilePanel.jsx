@@ -130,6 +130,16 @@ export default function StatsProfilePanel({ profile, setProfile, setToast, cloud
   });
 
   const activeLbMode = LEADERBOARD_MODES.find((m) => m.id === lbMode) || LEADERBOARD_MODES[0];
+  const leaderboardName = (profile.onlineName || '').trim() || 'Raidbound Fan';
+  const myLbIndex = lbEntries.findIndex(
+    (entry) => String(entry.name || '').trim().toLowerCase() === leaderboardName.toLowerCase(),
+  );
+  const recentForm = history.slice(0, 10);
+  let currentWinStreak = 0;
+  for (const entry of history) {
+    if (!entry.won) break;
+    currentWinStreak += 1;
+  }
 
   function handleCosmeticBuy(item) {
     try {
@@ -335,6 +345,25 @@ export default function StatsProfilePanel({ profile, setProfile, setToast, cloud
             <h2>Match History</h2>
             <span className="builder-section-note">
               {filteredHistory.length} of {history.length} games
+            </span>
+          </div>
+          <div className="recent-form">
+            <span className="builder-section-note">Recent form</span>
+            {recentForm.length === 0 ? (
+              <span className="pack-note">No games yet</span>
+            ) : (
+              recentForm.map((entry, i) => (
+                <span
+                  key={`${entry.timestamp}-${i}`}
+                  className={`form-dot ${entry.won ? 'is-win' : 'is-loss'}`}
+                  title={`${MODE_LABELS[entry.mode] || entry.mode} · ${entry.won ? 'Win' : 'Loss'}${entry.turns ? ` · ${entry.turns} turns` : ''}`}
+                >
+                  {entry.won ? 'W' : 'L'}
+                </span>
+              ))
+            )}
+            <span className="form-streak">
+              {currentWinStreak > 0 ? `🔥 ${currentWinStreak} win streak` : 'No active win streak'}
             </span>
           </div>
           {history.length > 0 && (
@@ -666,6 +695,7 @@ export default function StatsProfilePanel({ profile, setProfile, setToast, cloud
           <h2>Cloud Leaderboard</h2>
           <span className="builder-section-note">
             Optional online rankings via Netlify Blobs — local stats always work offline.
+            {myLbIndex >= 0 ? ` · Your rank: #${myLbIndex + 1}` : ''}
           </span>
         </div>
         <div className="cloud-lb-controls">
@@ -718,14 +748,25 @@ export default function StatsProfilePanel({ profile, setProfile, setToast, cloud
               <span>{activeLbMode.scoreLabel}</span>
               <span>Detail</span>
             </div>
-            {lbEntries.slice(0, 15).map((entry, i) => (
-              <div className="cloud-lb-row" role="row" key={`${entry.ts}-${i}`}>
-                <span>{i + 1}</span>
-                <span>{entry.name}</span>
-                <b>{entry.score}</b>
-                <span>{entry.detail || '—'}</span>
-              </div>
-            ))}
+            {lbEntries.slice(0, 15).map((entry, i) => {
+              const isYou =
+                String(entry.name || '').trim().toLowerCase() === leaderboardName.toLowerCase();
+              return (
+                <div
+                  className={`cloud-lb-row ${isYou ? 'is-you' : ''}`}
+                  role="row"
+                  key={`${entry.ts}-${i}`}
+                >
+                  <span>{i + 1}</span>
+                  <span>
+                    {entry.name}
+                    {isYou ? ' (you)' : ''}
+                  </span>
+                  <b>{entry.score}</b>
+                  <span>{entry.detail || '—'}</span>
+                </div>
+              );
+            })}
           </div>
         )}
       </section>

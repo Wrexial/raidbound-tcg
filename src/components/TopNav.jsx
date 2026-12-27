@@ -93,7 +93,7 @@ function TabIcon({ id }) {
   }
 }
 
-export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, sync = null }) {
+export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, sync = null, activeTitle = '' }) {
   function go(id) {
     playSound('click');
     onTab(id);
@@ -137,6 +137,11 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, 
             <span className="sync-chip__dot" aria-hidden="true" />
             <span className="sync-chip__label">{sync.label}</span>
           </button>
+        )}
+        {activeTitle && (
+          <span className="nav__title-chip" title="Equipped title">
+            🏆 {activeTitle}
+          </span>
         )}
         <span className="coin-chip" title="Coins — win battles to earn more">
           <CoinIcon size={15} /> {coins}

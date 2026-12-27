@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   getAchievementsState,
   claimAchievement,
+  claimAllReadyAchievements,
   getUnlockedTitles,
   equipTitle,
 } from '../game/achievements.js';
@@ -21,6 +22,8 @@ function rewardParts(achievement) {
 export default function AchievementsScreen({ profile, setProfile, cloudSync }) {
   const [toast, setToast] = useState(null);
   const [section, setSection] = useState('achievements');
+  const [achFilter, setAchFilter] = useState('all');
+  const [achQuery, setAchQuery] = useState('');
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -34,6 +37,15 @@ export default function AchievementsScreen({ profile, setProfile, cloudSync }) {
   const completed = achievements.filter((a) => a.complete).length;
   const claimed = achievements.filter((a) => a.claimed).length;
   const campaignTotals = getCampaignTotals(profile);
+  const aq = achQuery.trim().toLowerCase();
+  const filteredAchievements = achievements.filter((a) => {
+    if (achFilter === 'ready' && !(a.complete && !a.claimed)) return false;
+    if (achFilter === 'progress' && a.complete) return false;
+    if (achFilter === 'claimed' && !a.claimed) return false;
+    if (!aq) return true;
+    return `${a.name} ${a.desc} ${a.title || ''}`.toLowerCase().includes(aq);
+  });
+  const readyAchievements = achievements.filter((a) => a.complete && !a.claimed);
 
   function handleClaim(achievement) {
     try {
@@ -45,6 +57,17 @@ export default function AchievementsScreen({ profile, setProfile, cloudSync }) {
     } catch (err) {
       setToast(err.message);
     }
+  }
+
+  function handleClaimAll() {
+    if (readyAchievements.length === 0) return;
+    const res = claimAllReadyAchievements(profile);
+    if (!res.claimed.length) return;
+    setProfile(res.profile);
+    playSound('coin');
+    setToast(
+      `Claimed ${res.claimed.length} achievement${res.claimed.length === 1 ? '' : 's'}! +${res.reward.coins} coins${res.reward.dust ? ` · +${res.reward.dust} dust` : ''}`,
+    );
   }
 
   function handleEquip(title) {
@@ -169,8 +192,48 @@ export default function AchievementsScreen({ profile, setProfile, cloudSync }) {
         </div>
       </section>
 
+      <div className="ach-toolbar">
+        <div className="filter-chips" role="group" aria-label="Filter achievements">
+          {[
+            ['all', `All (${achievements.length})`],
+            ['ready', `Ready (${readyAchievements.length})`],
+            ['progress', `In progress (${achievements.filter((a) => !a.complete).length})`],
+            ['claimed', `Claimed (${claimed})`],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`filter-chip ${achFilter === id ? 'is-active' : ''}`}
+              onClick={() => setAchFilter(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <input
+          type="search"
+          className="collection-search"
+          placeholder="Search achievements…"
+          value={achQuery}
+          onChange={(e) => setAchQuery(e.target.value)}
+          aria-label="Search achievements"
+        />
+        <button
+          type="button"
+          className="btn btn--primary"
+          onClick={handleClaimAll}
+          disabled={readyAchievements.length === 0}
+          title="Claim every completed achievement reward"
+        >
+          Claim All Ready ({readyAchievements.length})
+        </button>
+      </div>
+
+      {filteredAchievements.length === 0 ? (
+        <p className="collection-empty">No achievements match these filters.</p>
+      ) : (
       <section className="ach-grid">
-        {achievements.map((achievement) => {
+        {filteredAchievements.map((achievement) => {
           const pct = Math.min(100, (achievement.value / achievement.goal) * 100);
           const rewards = rewardParts(achievement);
           return (
@@ -245,6 +308,7 @@ export default function AchievementsScreen({ profile, setProfile, cloudSync }) {
           );
         })}
       </section>
+      )}
       </>
       )}
 

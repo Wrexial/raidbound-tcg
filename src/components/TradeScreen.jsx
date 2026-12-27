@@ -663,6 +663,11 @@ export default function TradeScreen({ profile, setProfile, initialCode = null })
                           →
                         </span>
                         <CardLine cardId={offer.rewardCardId} label="You receive" />
+                        {wishlist.includes(offer.rewardCardId) && (
+                          <span className="wishlist-badge" title="This reward is on your wishlist">
+                            ★ Wishlist
+                          </span>
+                        )}
                       </div>
                       <button
                         type="button"

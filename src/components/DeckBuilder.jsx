@@ -28,6 +28,7 @@ import {
   decodeDeckShare,
   setDeckLeader,
   deckToBattleDeck,
+  presetToBattleDeck,
 } from '../game/collection.js';
 import { HandCard, SPELL_VISUALS } from './CardView.jsx';
 import { Emblem, TypeIcon, MightIcon, RarityGem } from './icons.jsx';
@@ -36,6 +37,8 @@ import { SpellIcon } from './SpellIcon.jsx';
 import { playSound } from '../audio.js';
 import { analyzeDeck, simulateOpeningHands } from '../game/analyzer.js';
 import { autoBuildDeck } from '../game/autoBuild.js';
+import { simulateMatchup } from '../game/matchup.js';
+import { DECKS } from '../data/decks.js';
 import {
   filterAndSortDecks,
   getDeckCategoryCounts,
@@ -89,6 +92,10 @@ export default function DeckBuilder({
   const [deckSort, setDeckSort] = useState('default');
   const [showUnfinished, setShowUnfinished] = useState(true);
   const [handSimSeed, setHandSimSeed] = useState(1);
+  const [cardQuery, setCardQuery] = useState('');
+  const [matchupOpponent, setMatchupOpponent] = useState(DECKS[0].id);
+  const [matchupResult, setMatchupResult] = useState(null);
+  const [matchupRunning, setMatchupRunning] = useState(false);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -155,8 +162,16 @@ export default function DeckBuilder({
 
   const previewCardId = previewId && CARDS[previewId] ? previewId : deck.cards[0] || null;
   const previewCard = previewCardId ? getCard(previewCardId) : null;
+  const cardSearch = cardQuery.trim().toLowerCase();
+  const cardMatches = (card) => {
+    if (!cardSearch) return true;
+    return [card.name, card.title, card.raid, card.dungeon, card.text, card.type]
+      .filter(Boolean)
+      .some((value) => String(value).toLowerCase().includes(cardSearch));
+  };
   const filteredBosses = BOSSES_SORTED.filter((b) => {
     if ((profile.collection[b.id] || 0) <= 0) return false;
+    if (!cardMatches(b)) return false;
     if (filter !== 'all' && b.type !== filter) return false;
     if (expansionFilter !== 'all' && expansionForBoss(b) !== expansionFilter) return false;
     if (rarityFilter !== 'all' && b.rarity !== rarityFilter) return false;
@@ -317,6 +332,30 @@ export default function DeckBuilder({
     setPreviewId(null);
     setToast('Deck cleared.');
     playSound('click');
+  }
+
+  function handleSimulateMatchup() {
+    if (!validation.valid) {
+      setToast('Complete your deck before running simulations.');
+      return;
+    }
+    const opponent = DECKS.find((d) => d.id === matchupOpponent) || DECKS[0];
+    setMatchupRunning(true);
+    setMatchupResult(null);
+    setTimeout(() => {
+      try {
+        const res = simulateMatchup(deckToBattleDeck(deck), presetToBattleDeck(opponent), {
+          games: 20,
+          seed: handSimSeed || 1,
+        });
+        setMatchupResult({ ...res, opponent: opponent.name });
+        playSound('click');
+      } catch (err) {
+        setToast(err.message || 'Could not simulate this matchup.');
+      } finally {
+        setMatchupRunning(false);
+      }
+    }, 30);
   }
 
   function handleToggleFavorite() {
@@ -893,6 +932,14 @@ export default function DeckBuilder({
           </div>
 
           <div className="collection-toolbar collection-toolbar--filters">
+            <input
+              type="search"
+              className="collection-search"
+              placeholder="Search cards by name, raid or text…"
+              value={cardQuery}
+              onChange={(e) => setCardQuery(e.target.value)}
+              aria-label="Search cards"
+            />
             <select
               className="collection-select"
               value={expansionFilter}
@@ -943,7 +990,7 @@ export default function DeckBuilder({
               <option value="attack">Sort: Attack damage</option>
               <option value="cost">Sort: Attack cost</option>
             </select>
-            {(expansionFilter !== 'all' || keywordFilter !== 'all' || rarityFilter !== 'all') && (
+            {(expansionFilter !== 'all' || keywordFilter !== 'all' || rarityFilter !== 'all' || cardQuery.trim()) && (
               <button
                 type="button"
                 className="link-btn"
@@ -951,6 +998,7 @@ export default function DeckBuilder({
                   setExpansionFilter('all');
                   setKeywordFilter('all');
                   setRarityFilter('all');
+                  setCardQuery('');
                 }}
               >
                 Clear filters
@@ -1063,7 +1111,7 @@ export default function DeckBuilder({
             <span className="builder-section-note">Owned only · Cast 1 per turn · ignore type matchups</span>
           </div>
           <div className="spell-grid">
-            {SPELLS_SORTED.filter((card) => (profile.collection[card.id] || 0) > 0).map((card) => {
+            {SPELLS_SORTED.filter((card) => (profile.collection[card.id] || 0) > 0 && cardMatches(card)).map((card) => {
               const rarity = RARITIES[card.rarity];
               const owned = profile.collection[card.id] || 0;
               const copies = copiesOf(card.id);
@@ -1135,7 +1183,7 @@ export default function DeckBuilder({
             <span className="builder-section-note">Owned only · 1 per deck · modifies the whole battle for both players</span>
           </div>
           <div className="spell-grid">
-            {TERRAINS_SORTED.filter((card) => (profile.collection[card.id] || 0) > 0).map((card) => {
+            {TERRAINS_SORTED.filter((card) => (profile.collection[card.id] || 0) > 0 && cardMatches(card)).map((card) => {
               const rarity = RARITIES[card.rarity];
               const owned = profile.collection[card.id] || 0;
               const copies = copiesOf(card.id);
@@ -1392,6 +1440,46 @@ export default function DeckBuilder({
                     </div>
                   ))}
                 </>
+              )}
+            </div>
+            <div className="analysis-matchup">
+              <div className="analysis-subhead">Matchup Lab</div>
+              <div className="analysis-matchup__controls">
+                <select
+                  className="collection-select"
+                  value={matchupOpponent}
+                  onChange={(e) => setMatchupOpponent(e.target.value)}
+                  aria-label="Opponent preset deck"
+                >
+                  {DECKS.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={handleSimulateMatchup}
+                  disabled={!validation.valid || matchupRunning}
+                  title={
+                    validation.valid
+                      ? 'Simulate 20 AI-vs-AI games with the real engine'
+                      : 'Complete your deck first'
+                  }
+                >
+                  {matchupRunning ? 'Simulating…' : '▶ Simulate 20 Games'}
+                </button>
+              </div>
+              {matchupResult && (
+                <div className="analysis-matchup__result">
+                  <b>{matchupResult.winRate}%</b> win rate · {matchupResult.wins}W /{' '}
+                  {matchupResult.losses}L{matchupResult.draws ? ` / ${matchupResult.draws}D` : ''} · avg{' '}
+                  {matchupResult.avgTurns || '—'} turns vs {matchupResult.opponent}
+                </div>
+              )}
+              {!validation.valid && (
+                <p className="pack-note">Complete your deck to run AI simulations.</p>
               )}
             </div>
             <div className="analysis-might">

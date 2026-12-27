@@ -351,6 +351,26 @@ export const ACHIEVEMENTS = [
     dust: 50,
     title: 'Arena Regular',
   },
+  {
+    id: 'boss-master',
+    name: 'Boss Master',
+    desc: 'Reach Gold mastery (10 wins) with 5 bosses.',
+    metric: 'masteryBosses',
+    goal: 5,
+    coins: 500,
+    dust: 75,
+    title: 'Boss Master',
+  },
+  {
+    id: 'boss-legend',
+    name: 'Boss Legend',
+    desc: 'Reach Gold mastery with 15 bosses.',
+    metric: 'masteryBosses',
+    goal: 15,
+    coins: 900,
+    dust: 150,
+    title: 'Boss Legend',
+  },
 ];
 
 export const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));

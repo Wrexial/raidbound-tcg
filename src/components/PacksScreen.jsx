@@ -85,6 +85,10 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
   const weekly = getWeeklyState(profile);
   const loginInfo = getDailyLoginReward(profile);
   const nextLoginGift = 20 + Math.min((profile.login?.streak || 0) + 1, 7) * 5;
+  const loginStreak = profile.login?.streak || 0;
+  const loginDayInCycle = loginStreak > 0 ? ((loginStreak - 1) % 7) + 1 : 0;
+  const dailyReady = daily.quests.filter((q) => q.complete && !q.claimed).length;
+  const weeklyReady = weekly.quests.filter((q) => q.complete && !q.claimed).length;
   const selectedExpansion = EXPANSION_BY_ID[expansionId] || EXPANSION_BY_ID.classic;
   const selectedExpansionCount = EXPANSION_BOSS_COUNTS[expansionId] || 0;
   const expansionBossIds = Object.values(EXPANSION_BOSS_POOLS[expansionId] || {}).flat();
@@ -255,6 +259,26 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
     }
   }
 
+  function handleClaimAllDaily() {
+    const ready = daily.quests.filter((q) => q.complete && !q.claimed);
+    if (!ready.length) return;
+    let next = profile;
+    for (const quest of ready) next = claimQuestReward(next, quest.id);
+    setProfile(next);
+    playSound('coin');
+    setToast(`Claimed ${ready.length} daily quest${ready.length === 1 ? '' : 's'}!`);
+  }
+
+  function handleClaimAllWeekly() {
+    const ready = weekly.quests.filter((q) => q.complete && !q.claimed);
+    if (!ready.length) return;
+    let next = profile;
+    for (const quest of ready) next = claimWeeklyQuestReward(next, quest.id);
+    setProfile(next);
+    playSound('coin');
+    setToast(`Claimed ${ready.length} weekly quest${ready.length === 1 ? '' : 's'}!`);
+  }
+
   function handleClaimWeeklyQuest(questId) {
     try {
       const quest = weekly.quests.find((q) => q.id === questId);
@@ -388,6 +412,22 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
               ? `today's gift claimed · tomorrow +${nextLoginGift} coins`
               : `today's gift +${loginInfo.reward} coins is added automatically`}.
           </p>
+          <div className="login-calendar" aria-label="7-day login streak rewards">
+            {Array.from({ length: 7 }, (_, i) => {
+              const day = i + 1;
+              const done = day <= loginDayInCycle;
+              const next = day === loginDayInCycle + 1;
+              return (
+                <span
+                  key={day}
+                  className={`login-day ${done ? 'is-done' : ''} ${next ? 'is-next' : ''}`}
+                  title={`Day ${day}: +${20 + day * 5} coins`}
+                >
+                  {day}
+                </span>
+              );
+            })}
+          </div>
           <p className="daily-text">
             Claim one free pack every day — it opens your selected <b>{selectedExpansion.name}</b>{' '}
             pack with the same odds and Legendary pity timer as bought packs.
@@ -456,6 +496,14 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
               </div>
             ))}
           </div>
+          <button
+            type="button"
+            className="btn btn--primary quest-claim-all"
+            onClick={handleClaimAllDaily}
+            disabled={dailyReady === 0}
+          >
+            Claim All Daily ({dailyReady})
+          </button>
         </div>
       </section>
 
@@ -502,6 +550,14 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
               </div>
             ))}
           </div>
+          <button
+            type="button"
+            className="btn btn--primary quest-claim-all"
+            onClick={handleClaimAllWeekly}
+            disabled={weeklyReady === 0}
+          >
+            Claim All Weekly ({weeklyReady})
+          </button>
         </div>
       </section>
 
@@ -514,7 +570,12 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
               <Portrait id={shopCard.id} />
             </span>
             <div>
-              <b>{shopCard.name}</b>
+              <b>
+                {shopCard.name}
+                {(profile.wishlist || []).includes(shopOffer.cardId) && (
+                  <span className="wishlist-badge" title="On your wishlist"> ★ Wishlist</span>
+                )}
+              </b>
               <span>
                 {shopCard.rarity} {shopCard.type} boss · {shopOwned}/2 owned
               </span>

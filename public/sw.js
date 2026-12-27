@@ -1,8 +1,16 @@
 // Raidbound TCG service worker — offline shell + versioned runtime asset cache.
 // Bump CACHE_VERSION whenever release caching behaviour changes.
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const CACHE = `raidbound-cache-${CACHE_VERSION}`;
-const CORE = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
+const CORE = [
+  '/',
+  '/index.html',
+  '/offline.html',
+  '/favicon.svg',
+  '/manifest.webmanifest',
+  '/icon-192.png',
+  '/icon-512.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -50,7 +58,12 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE).then((cache) => cache.put('/index.html', copy));
           return res;
         })
-        .catch(() => caches.match('/index.html').then((r) => r || caches.match('/'))),
+        .catch(() =>
+          caches
+            .match('/index.html')
+            .then((r) => r || caches.match('/'))
+            .then((r) => r || caches.match('/offline.html')),
+        ),
     );
     return;
   }

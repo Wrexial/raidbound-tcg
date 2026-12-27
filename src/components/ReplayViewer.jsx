@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { applyAction, effectiveHp } from '../game/engine.js';
 import { getCard } from '../data/cards.js';
+import { playSound } from '../audio.js';
 
 function BossLine({ boss }) {
   if (!boss) return <span className="replay-boss replay-boss--empty">—</span>;
@@ -61,6 +62,7 @@ export default function ReplayViewer({ replay, onClose }) {
 
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(1);
   const maxStep = Math.max(0, states.length - 1);
 
   useEffect(() => {
@@ -69,9 +71,33 @@ export default function ReplayViewer({ replay, onClose }) {
       setPlaying(false);
       return undefined;
     }
-    const timer = setTimeout(() => setStep((s) => Math.min(maxStep, s + 1)), 700);
+    const timer = setTimeout(() => setStep((s) => Math.min(maxStep, s + 1)), Math.round(700 / speed));
     return () => clearTimeout(timer);
-  }, [playing, step, maxStep]);
+  }, [playing, step, maxStep, speed]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        onClose?.();
+      } else if (e.key === 'ArrowLeft') {
+        setPlaying(false);
+        setStep((s) => Math.max(0, s - 1));
+      } else if (e.key === 'ArrowRight') {
+        setPlaying(false);
+        setStep((s) => Math.min(maxStep, s + 1));
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        setPlaying((p) => !p);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [maxStep, onClose]);
+
+  function cycleSpeed() {
+    setSpeed((s) => (s === 1 ? 2 : s === 2 ? 4 : 1));
+    playSound('click');
+  }
 
   const state = states[Math.min(step, maxStep)];
 
@@ -133,7 +159,18 @@ export default function ReplayViewer({ replay, onClose }) {
               >
                 {playing ? '⏸ Pause' : '▶ Play'}
               </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={cycleSpeed}
+                title="Playback speed"
+              >
+                ⏩ {speed}×
+              </button>
             </div>
+            <p className="replay-shortcuts">
+              Space: play/pause · ← / →: step · Esc: close
+            </p>
             <div className="replay-board">
               <SideSummary players={state.players} side="ai" label="Enemy" />
               <div className="replay-vs">

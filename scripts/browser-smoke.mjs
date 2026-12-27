@@ -112,6 +112,8 @@ async function main() {
   let cdp = null;
   try {
     await waitFor(async () => (await fetch(BASE)).ok, 15000, 'Vite preview server');
+    const offlineRes = await fetch(`${BASE}/offline.html`);
+    if (!offlineRes.ok) throw new Error('offline.html was not served');
     browser = spawn(
       browserPath,
       [
@@ -187,6 +189,10 @@ async function main() {
       'Cloud sync chip visible',
       await cdp.evaluate(`!!document.querySelector('.nav .sync-chip')`),
     );
+    check(
+      'Skip link and main landmark present',
+      await cdp.evaluate(`!!document.querySelector('.skip-link') && !!document.querySelector('#main-content')`),
+    );
 
     await clickNav('Decks');
     await waitFor(() => cdp.evaluate(`!!document.querySelector('.analysis-hands')`), 8000, 'Deck Builder opening-hand simulator');
@@ -208,6 +214,19 @@ async function main() {
       dupClicked && (await cdp.evaluate(`document.querySelector('.builder-actions') && !!document.querySelector('.toast')`)),
     );
 
+    const deckLab = await cdp.evaluate(`(() => {
+      const search = [...document.querySelectorAll('.builder input[type="search"]')].some((i) => i.placeholder.includes('Search cards'));
+      const lab = !!document.querySelector('.analysis-matchup');
+      const btn = [...document.querySelectorAll('.analysis-matchup button')].find((b) => b.textContent.includes('Simulate'));
+      if (btn) btn.click();
+      return { search, lab, clicked: !!btn };
+    })()`);
+    await waitFor(() => cdp.evaluate(`!!document.querySelector('.analysis-matchup__result')`), 10000, 'Matchup Lab result');
+    check(
+      'Deck Builder card search + Matchup Lab simulation work',
+      deckLab.search && deckLab.lab && deckLab.clicked,
+    );
+
     await clickNav('Collection');
     await waitFor(() => cdp.evaluate(`!!document.querySelector('.collection-screen')`), 8000, 'Collection screen');
     check(
@@ -224,7 +243,9 @@ async function main() {
       const kindButtons = [...document.querySelectorAll('.kind-filter button')];
       const spellsBtn = kindButtons.find((b) => b.textContent.trim() === 'Spells');
       if (spellsBtn) spellsBtn.click();
-      return { rarityRows, hasKindFilter: kindButtons.length >= 4 };
+      const hasMastered = [...document.querySelectorAll('.collection-toolbar .filter-chip')].some((b) => b.textContent.includes('Mastered'));
+      const hasSort = [...document.querySelectorAll('.collection-select')].some((s) => [...s.options].some((o) => o.value === 'rarity'));
+      return { rarityRows, hasKindFilter: kindButtons.length >= 4, hasMastered, hasSort };
     })()`);
     await sleep(250);
     const spellsOnly = await cdp.evaluate(`(() => {
@@ -236,7 +257,7 @@ async function main() {
     await sleep(200);
     check(
       'Collection rarity breakdown + card-kind filter work',
-      collectionExtras.rarityRows === 4 && collectionExtras.hasKindFilter && spellsOnly,
+      collectionExtras.rarityRows === 4 && collectionExtras.hasKindFilter && collectionExtras.hasMastered && collectionExtras.hasSort && spellsOnly,
     );
 
     // Legendary foil treatment check in Collection.
@@ -266,8 +287,8 @@ async function main() {
     await clickNav('Packs');
     await waitFor(() => cdp.evaluate(`!!document.querySelector('.packs-screen')`), 8000, 'Packs screen');
     check(
-      'Packs screen shows weekly quests, login streak and pity meter',
-      await cdp.evaluate(`!!document.querySelector('.weekly-panel') && !!document.querySelector('.pity-meter') && document.body.textContent.includes('Login streak')`),
+      'Packs screen shows weekly quests, login calendar, claim-all and pity meter',
+      await cdp.evaluate(`!!document.querySelector('.weekly-panel') && !!document.querySelector('.pity-meter') && document.querySelectorAll('.quest-claim-all').length >= 2 && document.querySelectorAll('.login-day').length === 7 && document.body.textContent.includes('Login streak')`),
     );
 
     await clickNav('Trade');
@@ -292,10 +313,10 @@ async function main() {
     );
 
     await clickNav('Awards');
-    await waitFor(() => cdp.evaluate(`!!document.querySelector('.awards-stats, .awards-titles')`), 8000, 'Awards screen');
+    await waitFor(() => cdp.evaluate(`!!document.querySelector('.awards-screen .ach-toolbar')`), 8000, 'Awards screen');
     check(
-      'Awards screen renders',
-      await cdp.evaluate(`document.body.textContent.includes('Awards') || !!document.querySelector('.awards-tabs')`),
+      'Awards screen renders achievement filters and Claim All',
+      await cdp.evaluate(`!!document.querySelector('.ach-toolbar') && [...document.querySelectorAll('.ach-toolbar button')].some((b) => b.textContent.includes('Claim All Ready'))`),
     );
 
     // Mobile viewport layout smoke check.

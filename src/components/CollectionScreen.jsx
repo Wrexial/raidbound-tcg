@@ -24,6 +24,7 @@ import {
   exchangeCoinsForDust,
   toggleWishlist,
   masteredBossIds,
+  masteryProgress,
   COIN_EXCHANGE_COST,
   COIN_EXCHANGE_DUST,
 } from '../game/collection.js';
@@ -99,6 +100,7 @@ export default function CollectionScreen({ profile, setProfile }) {
   const ownedOk = (card) => {
     if (ownedFilter === 'all') return true;
     const owned = collection[card.id] || 0;
+    if (ownedFilter === 'mastered') return mastered.has(card.id);
     return ownedFilter === 'owned' ? owned > 0 : owned === 0;
   };
   const passesCommon = (card) =>
@@ -117,6 +119,11 @@ export default function CollectionScreen({ profile, setProfile }) {
   const sortedBosses = (() => {
     const list = BOSSES_SORTED.filter(bossMatches);
     if (sortBy === 'name') return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    if (sortBy === 'nameDesc') return [...list].sort((a, b) => b.name.localeCompare(a.name));
+    if (sortBy === 'rarity')
+      return [...list].sort(
+        (a, b) => RARITIES[b.rarity].rank - RARITIES[a.rarity].rank || a.name.localeCompare(b.name),
+      );
     if (sortBy === 'hp') return [...list].sort((a, b) => b.hp - a.hp || a.name.localeCompare(b.name));
     if (sortBy === 'attack')
       return [...list].sort(
@@ -165,6 +172,8 @@ export default function CollectionScreen({ profile, setProfile }) {
       : [];
 
   const previewCard = selectedId && CARDS[selectedId] ? getCard(selectedId) : null;
+  const previewMastery =
+    previewCard?.kind === 'boss' ? masteryProgress(profile, previewCard.id) : null;
   const previewOwned = previewCard ? collection[previewCard.id] || 0 : 0;
   const previewExtras = previewCard ? Math.max(0, previewOwned - MAX_COPIES) : 0;
   const previewExtraValue = previewCard
@@ -422,6 +431,8 @@ export default function CollectionScreen({ profile, setProfile }) {
               <option value="cost">Sort: Attack cost</option>
               <option value="ownedDesc">Sort: Owned (most → least)</option>
               <option value="ownedAsc">Sort: Owned (least → most)</option>
+              <option value="rarity">Sort: Rarity (high → low)</option>
+              <option value="nameDesc">Sort: Name (Z → A)</option>
             </select>
             <button
               type="button"
@@ -438,6 +449,14 @@ export default function CollectionScreen({ profile, setProfile }) {
               aria-pressed={ownedFilter === 'missing'}
             >
               Missing
+            </button>
+            <button
+              type="button"
+              className={`filter-chip ${ownedFilter === 'mastered' ? 'is-active' : ''}`}
+              onClick={() => setOwnedFilter((v) => (v === 'mastered' ? 'all' : 'mastered'))}
+              aria-pressed={ownedFilter === 'mastered'}
+            >
+              ★ Mastered ({mastered.size})
             </button>
             <button
               type="button"
@@ -520,10 +539,11 @@ export default function CollectionScreen({ profile, setProfile }) {
                 const cost = CRAFT_COST[card.rarity] || 0;
                 const canCraft = owned < MAX_COPIES;
                 const canAffordCraft = dust >= cost;
+                const mastery = masteryProgress(profile, card.id);
                 return (
                   <div
                     key={card.id}
-                    className={`col-card ${owned === 0 ? 'is-locked' : ''} ${card.rarity === 'legendary' ? 'is-legendary' : ''} ${selectedId === card.id ? 'is-selected' : ''} ${mastered.has(card.id) ? 'is-mastered' : ''} ${wishlist.has(card.id) ? 'is-wishlisted' : ''}`}
+                    className={`col-card ${owned === 0 ? 'is-locked' : ''} ${card.rarity === 'legendary' ? 'is-legendary' : ''} ${selectedId === card.id ? 'is-selected' : ''} ${mastery.tier > 0 ? `is-mastered mastery-${mastery.key}` : ''} ${wishlist.has(card.id) ? 'is-wishlisted' : ''}`}
                     style={{ '--tc': t.color, '--tc2': t.color2, '--rc': rarity.color }}
                     onClick={() => select(card.id)}
                     role="button"
@@ -542,8 +562,13 @@ export default function CollectionScreen({ profile, setProfile }) {
                       <Portrait id={card.id} className="col-art__portrait" />
                       {owned === 0 && <span className="col-lock">Not owned</span>}
                       <RarityGem rarity={card.rarity} />
-                      {mastered.has(card.id) && (
-                        <span className="col-mastery" title="Mastered: 10+ wins with this boss">★</span>
+                      {mastery.tier > 0 && (
+                        <span
+                          className={`col-mastery col-mastery--${mastery.key}`}
+                          title={`${mastery.label} mastery — ${mastery.wins} wins${mastery.nextAt ? ` · next at ${mastery.nextAt}` : ''}`}
+                        >
+                          {mastery.glyph}
+                        </span>
                       )}
                       {bossKeywords(card).length > 0 && (
                         <div className="col-keywords">
@@ -878,6 +903,13 @@ export default function CollectionScreen({ profile, setProfile }) {
                   </span>
                 )}
                 <span>{RARITIES[previewCard.rarity].name}</span>
+                {previewMastery && (
+                  <span>
+                    Mastery {previewMastery.wins} wins ·{' '}
+                    {previewMastery.tier > 0 ? previewMastery.label : 'Unranked'}
+                    {previewMastery.nextAt ? ` (next at ${previewMastery.nextAt})` : ''}
+                  </span>
+                )}
               </div>
               <div className="collection-detail-actions">
                 {previewExtras > 0 && (

@@ -294,6 +294,8 @@ export function createStarterProfile() {
 // ---------------------------------------------------------------------------
 
 export const MASTERY_GOLD_WINS = 10;
+export const MASTERY_DIAMOND_WINS = 25;
+export const MASTERY_LEGEND_WINS = 50;
 export const COIN_EXCHANGE_COST = 100;
 export const COIN_EXCHANGE_DUST = 20;
 export const EXPANSION_REWARD_COINS = 300;
@@ -314,6 +316,27 @@ export function recordBossMastery(profile, bossIds = []) {
 export function masteredBossIds(profile) {
   const mastery = profile?.mastery || {};
   return Object.keys(mastery).filter((id) => (mastery[id] || 0) >= MASTERY_GOLD_WINS);
+}
+
+export function masteryTier(wins = 0) {
+  if (wins >= MASTERY_LEGEND_WINS) return { tier: 3, key: 'legend', label: 'Legend', glyph: '✦' };
+  if (wins >= MASTERY_DIAMOND_WINS) return { tier: 2, key: 'diamond', label: 'Diamond', glyph: '◆' };
+  if (wins >= MASTERY_GOLD_WINS) return { tier: 1, key: 'gold', label: 'Gold', glyph: '★' };
+  return { tier: 0, key: 'none', label: 'Unranked', glyph: '' };
+}
+
+export function masteryProgress(profile, bossId) {
+  const wins = profile?.mastery?.[bossId] || 0;
+  const tier = masteryTier(wins);
+  const nextAt =
+    wins < MASTERY_GOLD_WINS
+      ? MASTERY_GOLD_WINS
+      : wins < MASTERY_DIAMOND_WINS
+        ? MASTERY_DIAMOND_WINS
+        : wins < MASTERY_LEGEND_WINS
+          ? MASTERY_LEGEND_WINS
+          : null;
+  return { wins, ...tier, nextAt };
 }
 
 export function toggleWishlist(profile, cardId) {

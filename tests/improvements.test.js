@@ -21,7 +21,14 @@ import {
   toggleFavoriteDeck,
   getDailyLoginReward,
   recordDailyLogin,
+  masteryTier,
+  masteryProgress,
+  deckToBattleDeck,
+  presetToBattleDeck,
 } from '../src/game/collection.js';
+import { simulateMatchup } from '../src/game/matchup.js';
+import { DECKS } from '../src/data/decks.js';
+import { claimAllReadyAchievements } from '../src/game/achievements.js';
 import { filterAndSortDecks, getDeckCategoryCounts } from '../src/game/deckFilters.js';
 import { COSMETIC_SHOP, CARD_BACKS, THEMES } from '../src/data/cosmetics.js';
 import {
@@ -311,4 +318,44 @@ test('trade expiry/summary helpers and daily login reward preview work', () => {
   const logged = recordDailyLogin(start, now);
   assert.equal(logged.coins, start.coins + preview.reward);
   assert.equal(getDailyLoginReward(logged, now).alreadyClaimed, true);
+});
+
+
+test('matchup lab simulates full games deterministically', () => {
+  const profile = createStarterProfile();
+  const playerDeck = deckToBattleDeck(profile.decks[0]);
+  const aiDeck = presetToBattleDeck(DECKS[0]);
+  const first = simulateMatchup(playerDeck, aiDeck, { games: 2, seed: 7 });
+  const again = simulateMatchup(playerDeck, aiDeck, { games: 2, seed: 7 });
+  assert.deepEqual(first, again);
+  assert.equal(first.games, 2);
+  assert.equal(first.wins + first.losses + first.draws, 2);
+  assert.ok(first.winRate >= 0 && first.winRate <= 100);
+  assert.ok(first.avgTurns >= 0);
+  assert.throws(() => simulateMatchup({ bosses: [], spells: [] }, aiDeck), /need cards/i);
+});
+
+test('mastery tiers and bulk achievement claiming work', () => {
+  assert.equal(masteryTier(0).key, 'none');
+  assert.equal(masteryTier(10).key, 'gold');
+  assert.equal(masteryTier(25).key, 'diamond');
+  assert.equal(masteryTier(50).key, 'legend');
+  const profile = createStarterProfile();
+  const progressed = { ...profile, mastery: { ...profile.mastery, ragnaros: 25, onyxia: 50 } };
+  assert.equal(masteryProgress(progressed, 'ragnaros').label, 'Diamond');
+  assert.equal(masteryProgress(progressed, 'ragnaros').nextAt, 50);
+  assert.equal(masteryProgress(progressed, 'onyxia').nextAt, null);
+  const normalized = normalizeProfile(progressed);
+  assert.equal(normalized.mastery.ragnaros, 25);
+
+  const ready = {
+    ...profile,
+    stats: { ...profile.stats, wins: 10, pvpWins: 1 },
+  };
+  const res = claimAllReadyAchievements(ready);
+  assert.ok(res.claimed.includes('first-win'));
+  assert.ok(res.claimed.includes('raid-veteran'));
+  assert.ok(res.claimed.includes('pvp-duelist'));
+  assert.ok(res.profile.coins > ready.coins);
+  assert.equal(claimAllReadyAchievements(res.profile).claimed.length, 0);
 });

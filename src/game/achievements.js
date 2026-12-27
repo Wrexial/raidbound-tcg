@@ -144,3 +144,21 @@ export function equipTitle(profile, title) {
   }
   return { ...profile, activeTitle: title };
 }
+
+
+/** Claim every completed, unclaimed achievement in one pass. */
+export function claimAllReadyAchievements(profile) {
+  let current = profile;
+  const claimed = [];
+  let coins = 0;
+  let dust = 0;
+  for (const achievement of getAchievementsState(profile)) {
+    if (!achievement.complete || achievement.claimed) continue;
+    const res = claimAchievement(current, achievement.id);
+    current = res.profile;
+    claimed.push(achievement.id);
+    coins += res.reward.coins || 0;
+    dust += res.reward.dust || 0;
+  }
+  return { profile: current, claimed, reward: { coins, dust } };
+}

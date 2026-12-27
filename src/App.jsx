@@ -38,7 +38,9 @@ import {
   RAID_BOSS_COUNT,
   RAID_BOSS_ALL_CLEAR_COINS,
   RAID_BOSS_ALL_CLEAR_DUST,
+  getRaidBossDeck,
 } from './game/raidBosses.js';
+import { RAID_BOSSES } from './data/raidBosses.js';
 import { recordPuzzleSolve, getSolvedCount } from './game/puzzles.js';
 import { CRAWL_FIGHTS, advanceCrawlRun, settleCrawlRun } from './game/crawl.js';
 import { PUZZLES } from './data/puzzles.js';
@@ -263,6 +265,17 @@ export default function App() {
       const target = e.target;
       const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+      const digits = ['play', 'modes', 'decks', 'collection', 'trade', 'packs', 'achievements'];
+      if (e.altKey && /^[1-7]$/.test(e.key)) {
+        e.preventDefault();
+        const next = digits[Number(e.key) - 1];
+        if (next) {
+          setTab(next);
+          if (next !== 'decks') setBuilderDeckId(null);
+          playSound('click');
+        }
+        return;
+      }
       if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         setShowRules((v) => !v);
@@ -464,6 +477,12 @@ export default function App() {
     const raid = payload.raidBoss;
     const firstClear = !isRaidBossCleared(profile, raid.id);
     const completesAll = firstClear && getRaidBossClearedCount(profile) === RAID_BOSS_COUNT - 1;
+    const currentIdx = RAID_BOSSES.findIndex((r) => r.id === raid.id);
+    const ordered = [
+      ...RAID_BOSSES.slice(currentIdx + 1),
+      ...RAID_BOSSES.slice(0, Math.max(0, currentIdx)),
+    ];
+    const nextRaidBoss = ordered.find((r) => !isRaidBossCleared(profile, r.id)) || null;
     const playerLeaderId = payload.playerDeck?.leaderId || profile.leaderId || 'ragnaros';
     setMatch({
       playerDeck: payload.playerDeck,
@@ -471,6 +490,7 @@ export default function App() {
       rules: null,
       mode: 'raidBoss',
       raidBoss: raid,
+      nextRaidBoss,
       serial: Date.now(),
       playerLeaderId,
       aiLeaderId: pickAiLeader(playerLeaderId, payload.aiDeck),
@@ -488,7 +508,7 @@ export default function App() {
                 : ''
             }`
           : 'Already defeated — replay for practice XP only.',
-        nextLabel: null,
+        nextLabel: nextRaidBoss ? `Next Boss: ${nextRaidBoss.name} →` : null,
       },
     });
   }
@@ -816,6 +836,14 @@ export default function App() {
       startCampaignBattle(match.nextMission, match.playerDeck, match.campaignDifficulty || 'normal');
       return;
     }
+    if (match.mode === 'raidBoss' && match.nextRaidBoss) {
+      startRaidBossBattle({
+        playerDeck: match.playerDeck,
+        aiDeck: getRaidBossDeck(match.nextRaidBoss),
+        raidBoss: match.nextRaidBoss,
+      });
+      return;
+    }
     if (match.mode === 'rush' && rush && !rush.finished && match.rushWave) {
       startRushBattle({
         playerDeck: match.playerDeck,
@@ -951,6 +979,9 @@ export default function App() {
 
   return (
     <div className={appClass} data-card-back={cardBack}>
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <TopNav
         tab={tab}
         onTab={(next) => {
@@ -961,6 +992,7 @@ export default function App() {
         dust={profile.dust}
         badges={badges}
         sync={syncInfo}
+        activeTitle={profile.activeTitle || ''}
         onRules={() => setShowRules(true)}
       />
 
@@ -983,6 +1015,7 @@ export default function App() {
         </div>
       )}
 
+      <main id="main-content" className="app-main" tabIndex={-1}>
       <Suspense fallback={<div className="menu"><p className="page-sub">Loading…</p></div>}>
         {tab === 'play' && (
           <PlayScreen
@@ -1180,6 +1213,7 @@ export default function App() {
           />
         )}
       </Suspense>
+      </main>
 
       <UpdateBanner />
       {showRules && <RulesModal onClose={() => setShowRules(false)} />}
