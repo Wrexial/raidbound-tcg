@@ -141,17 +141,17 @@ function leadTypeOf(deck) {
 }
 
 const MODE_TABS = [
-  { id: 'campaign', label: 'Campaign', blurb: '12 chapters · 48 missions', group: 'raids' },
-  { id: 'rush', label: 'Boss Rush', blurb: '8-wave escalating gauntlet', group: 'raids' },
-  { id: 'raidboss', label: 'Raid Boss', blurb: 'One giant boss vs your deck', group: 'raids' },
-  { id: 'crawl', label: 'Raid Crawl', blurb: '7-fight roguelike run', group: 'raids' },
-  { id: 'daily', label: 'Daily Challenge', blurb: 'One seeded fight per day', group: 'challenges' },
-  { id: 'brawl', label: 'Tavern Brawl', blurb: 'Weekly rotating ruleset', group: 'challenges' },
-  { id: 'puzzles', label: 'Puzzles', blurb: 'Win this turn challenges', group: 'challenges' },
-  { id: 'arena', label: 'Arena Draft', blurb: 'Draft a deck · 3 wins', group: 'more' },
-  { id: 'pvp', label: 'PvP Duel', blurb: 'Online friend-code battles', group: 'more' },
-  { id: 'pass', label: 'Pass & Play', blurb: 'Local 2-player hotseat', group: 'more' },
-  { id: 'sandbox', label: 'Sandbox', blurb: 'Custom game lab', group: 'more' },
+  { id: 'campaign', label: 'Campaign', blurb: '12 chapters · 48 missions', group: 'raids', icon: '⚔️' },
+  { id: 'rush', label: 'Boss Rush', blurb: '8-wave escalating gauntlet', group: 'raids', icon: '🔥' },
+  { id: 'raidboss', label: 'Raid Boss', blurb: 'One giant boss vs your deck', group: 'raids', icon: '👹' },
+  { id: 'crawl', label: 'Raid Crawl', blurb: '7-fight roguelike run', group: 'raids', icon: '🏰' },
+  { id: 'daily', label: 'Daily Challenge', blurb: 'One seeded fight per day', group: 'challenges', icon: '📅' },
+  { id: 'brawl', label: 'Tavern Brawl', blurb: 'Weekly rotating ruleset', group: 'challenges', icon: '🍺' },
+  { id: 'puzzles', label: 'Puzzles', blurb: 'Win this turn challenges', group: 'challenges', icon: '🧩' },
+  { id: 'arena', label: 'Arena Draft', blurb: 'Draft a deck · 3 wins', group: 'more', icon: '🃏' },
+  { id: 'pvp', label: 'PvP Duel', blurb: 'Online friend-code battles', group: 'more', icon: '⚔' },
+  { id: 'pass', label: 'Pass & Play', blurb: 'Local 2-player hotseat', group: 'more', icon: '👥' },
+  { id: 'sandbox', label: 'Sandbox', blurb: 'Custom game lab', group: 'more', icon: '🧪' },
 ];
 
 const MODE_GROUPS = [
@@ -874,21 +874,30 @@ export default function App() {
         {tab === 'modes' && (
           <div className="modes-hub">
             <nav className="modes-tabs" aria-label="Game modes">
-              {MODE_GROUPS.map((group) => (
+              {MODE_GROUPS.map((group) => {
+                const groupModes = MODE_TABS.filter((m) => m.group === group.id);
+                return (
                 <div className="modes-group" key={group.id}>
-                  <div className="modes-group__label">{group.label}</div>
+                  <div className="modes-group__head">
+                    <div className="modes-group__label">{group.label}</div>
+                    <span className="modes-group__count">{groupModes.length}</span>
+                  </div>
                   <div className="modes-group__items">
-                    {MODE_TABS.filter((m) => m.group === group.id).map((m) => (
+                    {groupModes.map((m) => (
                       <button
                         key={m.id}
                         type="button"
                         className={`modes-tab ${modeTab === m.id ? 'is-active' : ''}`}
                         aria-current={modeTab === m.id ? 'page' : undefined}
+                        title={`${m.label} — ${m.blurb}`}
                         onClick={() => {
                           setModeTab(m.id);
                           playSound('click');
                         }}
                       >
+                        <span className="modes-tab__icon" aria-hidden="true">
+                          {m.icon}
+                        </span>
                         <span className="modes-tab__text">
                           <b>{m.label}</b>
                           <small>{m.blurb}</small>
@@ -900,7 +909,8 @@ export default function App() {
                     ))}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </nav>
 
             {modeTab === 'campaign' && (

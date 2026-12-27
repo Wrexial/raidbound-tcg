@@ -404,6 +404,32 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
         </div>
       </header>
 
+      {signedIn && (
+        <div className="pvp-steps" aria-label="How PvP works">
+          <div className="pvp-step">
+            <span className="pvp-step__num">1</span>
+            <div>
+              <b>Pick your deck</b>
+              <small>Choose any battle-ready deck below</small>
+            </div>
+          </div>
+          <div className="pvp-step">
+            <span className="pvp-step__num">2</span>
+            <div>
+              <b>Create or join</b>
+              <small>Share a 6-character code with your opponent</small>
+            </div>
+          </div>
+          <div className="pvp-step">
+            <span className="pvp-step__num">3</span>
+            <div>
+              <b>Duel live</b>
+              <small>Each move syncs automatically — leave and resume anytime</small>
+            </div>
+          </div>
+        </div>
+      )}
+
       {!configured || !signedIn ? (
         <>
           <section className="rush-panel pvp-signin-panel">
@@ -419,6 +445,15 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
       ) : (
         <>
           <section className="rush-panel pvp-lobby-bar">
+            <div className="pvp-account">
+              <span className="pvp-avatar" aria-hidden="true">
+                {(displayName || 'R').slice(0, 1).toUpperCase()}
+              </span>
+              <div>
+                <span className="pvp-account__label">Signed in</span>
+                <b>{cloudSync?.user?.email || 'Raider'}</b>
+              </div>
+            </div>
             <div className="pvp-lobby-bar__name">
               <label htmlFor="pvp-name">Raider name</label>
               <input
@@ -480,8 +515,15 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
               </div>
               {activeMatch?.status === 'waiting' && (
                 <div className="pvp-waiting-box">
-                  <span className="pvp-deck-summary__label">Waiting for opponent</span>
+                  <span className="pvp-waiting-head">
+                    <span className="pvp-pulse" aria-hidden="true" />
+                    Waiting for opponent to join
+                  </span>
                   <b className="pvp-code">{activeMatch.code}</b>
+                  <p className="pack-note pvp-waiting-note">
+                    Send this code to your friend. The battle starts automatically the moment
+                    they join.
+                  </p>
                   <div className="save-actions">
                     <button
                       type="button"
@@ -496,8 +538,9 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
                       Cancel Match
                     </button>
                   </div>
-                  <p className="pack-note">
-                    Live sync: {realtimeNote || 'listening for your opponent to join…'}
+                  <p className="pack-note pvp-connection-line">
+                    <span className={`pvp-live-dot ${realtimeNote ? 'is-warn' : ''}`} aria-hidden="true" />
+                    {realtimeNote || 'Live sync active — waiting for your opponent…'}
                   </p>
                 </div>
               )}
@@ -547,15 +590,20 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
                     Host: <b>{lookupRow.host_name || 'Raider'}</b>
                     {lookupRow.guest_id === userId ? ' (you already joined)' : ''}
                   </p>
-                  <DeckSummary deck={lookupRow.host_deck} label="Host's deck" />
+                  <div className="pvp-vs-decks">
+                    <DeckSummary deck={lookupRow.host_deck} label={`${lookupRow.host_name || 'Host'}'s deck`} />
+                    <DeckSummary
+                      deck={selectedDeck ? deckToBattleDeck(selectedDeck) : null}
+                      label="Your deck"
+                    />
+                  </div>
                   {lookupRow.status === 'waiting' ? (
                     lookupRow.host_id === userId ? (
                       <p className="pack-note">This is your own waiting match.</p>
                     ) : (
                       <>
                         <p className="pack-note">
-                          Your deck: <b>{selectedDeck?.name || 'None selected'}</b>. Joining
-                          starts the match immediately.
+                          Joining starts the duel immediately with the decks shown above.
                         </p>
                         <div className="rush-actions">
                           <button
@@ -595,6 +643,11 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
               <div>
                 <div className="rush-panel__label">Your Matches</div>
                 <h2 className="rush-panel__title">Continue or Review</h2>
+                <div className="pvp-match-counts">
+                  <span>{myMatches.filter((m) => m.status === 'waiting').length} waiting</span>
+                  <span>{myMatches.filter((m) => m.status === 'active').length} active</span>
+                  <span>{myMatches.filter((m) => m.status === 'finished').length} finished</span>
+                </div>
               </div>
               <button
                 type="button"
@@ -624,6 +677,8 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
                     !!(match.state && match.status === 'active') ||
                     !!(match.state && match.status === 'finished');
                   const youWon = match.winner_id === userId;
+                  const yourDeck = match.host_id === userId ? match.host_deck : match.guest_deck;
+                  const theirDeck = match.host_id === userId ? match.guest_deck : match.host_deck;
                   return (
                     <article className="pvp-match-row" key={match.id}>
                       <div className="pvp-match-row__head">
@@ -645,6 +700,14 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
                           {match.host_id === userId ? 'You host' : 'You joined'} ·{' '}
                           {formatWhen(match.updated_at)}
                         </span>
+                        <span>
+                          Your deck: <b>{yourDeck?.name || '—'}</b>
+                        </span>
+                        {theirDeck?.name && (
+                          <span>
+                            {opponent}'s deck: <b>{theirDeck.name}</b>
+                          </span>
+                        )}
                         {match.status === 'finished' && (
                           <span className={youWon ? 'pvp-won' : 'pvp-lost'}>
                             {youWon ? 'You won ✓' : 'You lost'}

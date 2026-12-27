@@ -254,7 +254,7 @@ export default function PvpBattle({
           (enemy.active && enemy.active.might > 0) ||
           enemy.bench.some((b) => b.might > 0);
         if (!hasMight) {
-          setToast('No enemy boss has Might to remove.');
+          setToast('No opposing boss has Might to remove.');
           return;
         }
       }
@@ -446,8 +446,8 @@ export default function PvpBattle({
     if (mode.targeting === 'enemy') {
       hint =
         mode.effect === 'disarm'
-          ? 'Choose an enemy boss with Might to disarm.'
-          : 'Choose an enemy boss.';
+          ? 'Choose an opposing boss with Might to disarm.'
+          : 'Choose an opposing boss.';
     } else if (mode.targeting === 'ownBench') hint = 'Choose a bench boss.';
     else if (mode.effect === 'charge') hint = 'Choose one of your bosses to gain Might.';
     else hint = 'Choose one of your bosses to heal.';
@@ -468,7 +468,7 @@ export default function PvpBattle({
   const ambientB = game.terrain?.ai ? TYPES[game.terrain.ai.type].glow : 'transparent';
   return (
     <div
-      className={`game game--v2 ${highContrast ? 'high-contrast' : ''} ${largeText ? 'large-text' : ''}`.trim()}
+      className={`game game--v2 game--pvp ${highContrast ? 'high-contrast' : ''} ${largeText ? 'large-text' : ''}`.trim()}
       data-card-back={cardBack}
       data-layout="v2"
       style={{ '--amb-a': ambientA, '--amb-b': ambientB }}
@@ -506,7 +506,7 @@ export default function PvpBattle({
           <span className="topbar__logo">Raidbound</span>
           <span className="topbar__tag">TCG</span>
           <span className="turn-pill turn-pill--mode topbar__mode">
-            PvP {matchCode ? `· ${matchCode}` : ''} · vs {opponentName}
+            PvP {matchCode ? `· ${matchCode}` : ''} · You vs {opponentName}
           </span>
         </div>
         <div className="topbar__status">
@@ -542,7 +542,7 @@ export default function PvpBattle({
           </div>
           <div className="topbar__group topbar__group--nav">
             {!game.winner && onForfeit && (
-              <button type="button" className="btn btn--ghost" onClick={handleForfeit}>
+              <button type="button" className="btn btn--ghost pvp-forfeit-btn" onClick={handleForfeit}>
                 Forfeit
               </button>
             )}
@@ -561,7 +561,7 @@ export default function PvpBattle({
                 <ArenaBanner arena={game.terrain.player} owner="Your Terrain" />
               )}
               {game.terrain?.ai && (
-                <ArenaBanner arena={game.terrain.ai} owner="Enemy Terrain" />
+                <ArenaBanner arena={game.terrain.ai} owner="Opponent Terrain" />
               )}
             </div>
           )}
@@ -574,10 +574,18 @@ export default function PvpBattle({
               ))}
             </div>
           )}
+          {game.phase === 'battle' && !game.winner && (
+            <div className={`pvp-turn-strip ${isMyTurn ? 'is-you' : 'is-opponent'}`} role="status">
+              <span className="pvp-turn-strip__dot" aria-hidden="true" />
+              {isMyTurn
+                ? 'Your turn — make your move'
+                : `Waiting for ${opponentName} to act…`}
+            </div>
+          )}
           {/* ------------------------------ Enemy side ------------------------------ */}
           <section className="side side--ai">
             <div className="side-meta">
-              <span className="meta-chip" title={`Enemy holds ${ai.hand.length} cards`}>
+              <span className="meta-chip" title={`${opponentName} holds ${ai.hand.length} cards`}>
                 <span className="mini-backs" aria-hidden="true">
                   {Array.from({ length: Math.min(ai.hand.length, 6) }, (_, i) => (
                     <span className="mini-back" key={i} />
@@ -590,7 +598,7 @@ export default function PvpBattle({
               {aiLeader && (
                 <span
                   className="meta-chip meta-chip--leader"
-                  title={`Enemy raid leader: ${aiLeader.name} — ${aiLeader.power.name}: ${aiLeader.power.text}`}
+                  title={`${opponentName}'s raid leader: ${aiLeader.name} — ${aiLeader.power.name}: ${aiLeader.power.text}`}
                 >
                   Leader · {aiLeader.name}
                 </span>
@@ -804,7 +812,7 @@ export default function PvpBattle({
               <kbd>E</kbd>
             </button>
             <span className="command-dock__end-hint">
-              {isMyTurn ? 'Attacking also ends your turn' : 'Waiting for enemy…'}
+              {isMyTurn ? 'Attacking also ends your turn' : `Waiting for ${opponentName}…`}
             </span>
           </div>
         </div>
@@ -852,8 +860,8 @@ export default function PvpBattle({
               </>
             ) : (
               <>
-                <h2 className="overlay__title">The Enemy Chooses…</h2>
-                <p className="overlay__sub">Preparing the battlefield.</p>
+                <h2 className="overlay__title">Waiting for {opponentName}…</h2>
+                <p className="overlay__sub">They are choosing their starting boss.</p>
               </>
             )}
           </div>
@@ -897,6 +905,9 @@ export default function PvpBattle({
             </div>
             <p className="overlay__sub">
               {isWin ? `You defeated ${opponentName}!` : `${opponentName} won this duel.`}
+            </p>
+            <p className="pack-note outcome-note pvp-outcome-stats">
+              Match {matchCode || '—'} · {game.turn} turns
             </p>
             <div className="overlay__actions">
               <button type="button" className="btn btn--primary" onClick={onExit}>
