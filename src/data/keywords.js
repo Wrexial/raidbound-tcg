@@ -47,6 +47,12 @@ export const KEYWORDS = {
     glyph: '♥',
     description: 'When this boss attacks and damages an enemy boss, it heals its owner 10 HP.',
   },
+  momentum: {
+    name: 'Momentum',
+    short: 'Momentum',
+    glyph: '➤',
+    description: 'At the start of its owner\'s turn, this boss gains +1 Might.',
+  },
 };
 
 export const KEYWORD_IDS = [
@@ -57,6 +63,7 @@ export const KEYWORD_IDS = [
   'regenerate',
   'summon',
   'lifesteal',
+  'momentum',
 ];
 
 export function hasKeyword(card, keyword) {

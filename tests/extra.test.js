@@ -651,7 +651,7 @@ test('typeMatchup helper still works with new boss roster', () => {
 });
 
 test('data invariants for expanded catalog', () => {
-  assert.equal(KEYWORD_IDS.length, 7);
+  assert.equal(KEYWORD_IDS.length, 8);
   assert.equal(BOSS_LIST.every((b) => b.raid || b.dungeon), true);
   assert.equal(TERRAIN_LIST.length, 22);
   assert.equal(SPELL_LIST.length, 21);

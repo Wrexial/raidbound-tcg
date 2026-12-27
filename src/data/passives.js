@@ -32,6 +32,13 @@ export const PASSIVES = {
     amount: 10,
     description: 'While this boss is active, your damaging spells deal +10 damage.',
   },
+  giantSlayer: {
+    id: 'giantSlayer',
+    name: 'Giant Slayer',
+    glyph: '⚔',
+    amount: 10,
+    description: 'This boss deals +10 damage when attacking a boss with more max HP.',
+  },
 };
 
 export function passiveOf(card) {

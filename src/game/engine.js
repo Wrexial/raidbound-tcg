@@ -148,7 +148,20 @@ export function previewAttack(state, side = state.activePlayer, attackIndex = 0)
   const enrageBonus = !silenced && hasKeyword(attacker, 'enrage') && p.active.damage > 0 ? 10 : 0;
   const ruleBonus = state.rules?.[side]?.attackBonus || 0;
   const passiveBonus = !silenced && hasPassive(attacker, 'ferocious') ? PASSIVES.ferocious.amount : 0;
-  const bonus = (p.bloodlust ? 20 : 0) + arenaBonus + enrageBonus + ruleBonus + passiveBonus;
+  const giantSlayerBonus =
+    !silenced &&
+    foe.active &&
+    hasPassive(attacker, 'giantSlayer') &&
+    maxHp(foe.active) > maxHp(p.active)
+      ? PASSIVES.giantSlayer.amount
+      : 0;
+  const bonus =
+    (p.bloodlust ? 20 : 0) +
+    arenaBonus +
+    enrageBonus +
+    ruleBonus +
+    passiveBonus +
+    giantSlayerBonus;
   const base = atk.damage + bonus;
   const defender = foe.active ? getCard(foe.active.cardId) : null;
   const strong = !!defender && TYPES[attacker.type].strong === defender.type;
@@ -160,6 +173,7 @@ export function previewAttack(state, side = state.activePlayer, attackIndex = 0)
     enrageBonus,
     ruleBonus,
     passiveBonus,
+    giantSlayerBonus,
   };
 }
 
@@ -265,6 +279,7 @@ function beginTurn(s, side, { first = false } = {}) {
   if (drawn === 0) addLog(s, `${label(side)}'s deck is empty.`, 'draw');
   applyArenaStartOfTurn(s, side);
   applyRegeneration(s, side);
+  applyMomentum(s, side);
 }
 
 function applyRegeneration(s, side) {
@@ -276,6 +291,17 @@ function applyRegeneration(s, side) {
     const healed = Math.min(10, boss.damage);
     boss.damage -= healed;
     addLog(s, `${card.name} regenerates ${healed} HP.`, 'heal');
+  }
+}
+
+function applyMomentum(s, side) {
+  const p = s.players[side];
+  if (!p) return;
+  for (const boss of [p.active, ...p.bench].filter(Boolean)) {
+    const card = getCard(boss.cardId);
+    if (boss.silenced || !hasKeyword(card, 'momentum')) continue;
+    boss.might += 1;
+    addLog(s, `${card.name} gains +1 Might from Momentum.`, 'attach');
   }
 }
 

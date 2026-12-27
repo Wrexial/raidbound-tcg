@@ -8845,6 +8845,16 @@ button {
   background: rgba(100, 25, 48, 0.72);
 }
 
+.keyword-chip--momentum {
+  color: #ffe7a8;
+  border-color: rgba(255, 205, 110, 0.55);
+  background: rgba(100, 66, 18, 0.72);
+}
+
+.kw-glyph--momentum {
+  color: #ffe7a8;
+}
+
 .keyword-chip--silenced {
   color: #d8d2e6;
   border-color: rgba(200, 195, 220, 0.5);

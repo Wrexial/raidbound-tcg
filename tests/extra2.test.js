@@ -175,8 +175,8 @@ test('summon keyword puts a 50 HP token on the bench when there is room', () => 
 // Boss passives
 // ---------------------------------------------------------------------------
 
-test('boss passives: ferocious, thorns, undying and spell power', () => {
-  assert.deepEqual(PASSIVE_IDS.sort(), ['ferocious', 'spellPower', 'thorns', 'undying']);
+test('boss passives: ferocious, thorns, undying, spell power and giant slayer', () => {
+  assert.deepEqual(PASSIVE_IDS.sort(), ['ferocious', 'giantSlayer', 'spellPower', 'thorns', 'undying']);
   assert.equal(passiveOf(getCard('ragnaros')).id, 'ferocious');
   assert.equal(hasPassive(getCard('deathwing'), 'thorns'), true);
 
@@ -234,6 +234,18 @@ test('boss passives: ferocious, thorns, undying and spell power', () => {
   });
   sp = playSpell(sp, PLAYER, 30, 2);
   assert.equal(sp.players.ai.active.damage, 30); // 20 + 10
+
+  // Giant Slayer: Garrosh (110 HP) deals +10 when attacking a bigger boss (Lich King 140 HP).
+  assert.equal(passiveOf(getCard('garrosh')).id, 'giantSlayer');
+  const slayer = makeState({ playerActive: 'garrosh', playerMight: 1, aiActive: 'lich-king' });
+  const slayerPv = previewAttack(slayer, PLAYER, 0);
+  assert.equal(slayerPv.giantSlayerBonus, PASSIVES.giantSlayer.amount);
+  assert.equal(slayerPv.damage, 40); // Gorehowl 30 + Giant Slayer 10
+  const evenHp = makeState({ playerActive: 'garrosh', playerMight: 1, aiActive: 'onyxia' });
+  assert.equal(previewAttack(evenHp, PLAYER, 0).giantSlayerBonus, 0); // 110 vs 110
+  const mutedSlayer = structuredClone(slayer);
+  mutedSlayer.players.player.active.silenced = true;
+  assert.equal(previewAttack(mutedSlayer, PLAYER, 0).giantSlayerBonus, 0);
 });
 
 // ---------------------------------------------------------------------------

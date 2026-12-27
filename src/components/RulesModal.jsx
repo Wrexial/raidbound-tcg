@@ -103,13 +103,14 @@ export function RulesModal({ onClose }) {
             Example: a damaged boss with <b>Enrage</b> deals +10 attack damage; a boss with{' '}
             <b>Spell Shield</b> ignores the first enemy spell that targets it; an active{' '}
             <b>Taunt</b> boss stops the opposing boss from retreating or switching out; a boss
-            with <b>Summon</b> puts a 50 HP token minion onto your bench when played.
+            with <b>Summon</b> puts a 50 HP token minion onto your bench when played; a boss
+            with <b>Momentum</b> gains +1 Might at the start of your turn.
           </p>
           <p className="rules__note">
             A dozen iconic bosses also have a unique passive printed on their card — Ferocious
             (+5 attack damage), Thorns (10 damage back when attacked and it survives), Undying
-            (survives lethal once with 10 HP) and Spell Power (+10 damaging spell damage while
-            active).
+            (survives lethal once with 10 HP), Spell Power (+10 damaging spell damage while
+            active) and Giant Slayer (+10 damage against a boss with more max HP).
           </p>
 
           <h3>Knockouts</h3>

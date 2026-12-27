@@ -4007,6 +4007,9 @@ function hashBossId(id) {
   return h >>> 0;
 }
 
+// Keep existing deterministic keyword rolls stable when new keywords are added.
+const DETERMINISTIC_KEYWORDS = KEYWORD_IDS.filter((id) => id !== 'momentum');
+
 for (const boss of BOSSES) {
   const override = BOSS_KEYWORD_OVERRIDES[boss.id];
   if (override) {
@@ -4017,11 +4020,20 @@ for (const boss of BOSSES) {
   }
   const h = hashBossId(boss.id);
   if (h % 100 < 24) {
-    const kw = KEYWORD_IDS[(h >>> 8) % KEYWORD_IDS.length];
+    const kw = DETERMINISTIC_KEYWORDS[(h >>> 8) % DETERMINISTIC_KEYWORDS.length];
     boss.keywords = [kw];
     if (kw === 'battlecry') {
       boss.battlecry = { ...DETERMINISTIC_BATTLECRIES[(h >>> 16) % DETERMINISTIC_BATTLECRIES.length] };
     }
+  }
+}
+
+// Momentum is spread deterministically on top of the existing keyword roll.
+for (const boss of BOSSES) {
+  if (BOSS_KEYWORD_OVERRIDES[boss.id]) continue;
+  const h = hashBossId(boss.id);
+  if (h % 19 === 0) {
+    boss.keywords = [...(boss.keywords || []), 'momentum'];
   }
 }
 
@@ -4039,6 +4051,10 @@ const BOSS_PASSIVE_OVERRIDES = {
   kiljaeden: 'spellPower',
   nefarian: 'ferocious',
   xalatath: 'spellPower',
+  garrosh: 'giantSlayer',
+  zuljin: 'giantSlayer',
+  'echo-of-jaina': 'giantSlayer',
+  'deathbringer-saurfang': 'giantSlayer',
 };
 for (const boss of BOSSES) {
   const passive = BOSS_PASSIVE_OVERRIDES[boss.id];

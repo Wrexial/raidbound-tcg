@@ -48,12 +48,14 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   barrages the enemy board, Garrosh strips Might, and more). Preset AI decks carry their own
   leaders, and the AI uses its commander power too.
 - **Boss keywords** — **Taunt**, **Spell Shield**, **Battlecry**, **Enrage**,
-  **Regenerate** and **Summon** give bosses signature rules (Summon puts a 50 HP token minion
-  on your bench when played). Each is a one-line automatic effect shown as a colored badge.
+  **Regenerate**, **Summon**, **Lifesteal** and **Momentum** give bosses signature rules
+  (Summon puts a 50 HP token minion on your bench; Momentum grants +1 Might at the start of
+  your turn). Each is a one-line automatic effect shown as a colored badge.
 - **Boss passives** — a dozen iconic bosses have a unique passive beyond keywords:
   **Ferocious** (+5 attack damage), **Thorns** (10 damage back when attacked and it
-  survives), **Undying** (survives lethal once with 10 HP) and **Spell Power** (+10 damage
-  on your damaging spells while active).
+  survives), **Undying** (survives lethal once with 10 HP), **Spell Power** (+10 damage
+  on your damaging spells while active) and **Giant Slayer** (+10 damage against a boss with
+  more max HP).
 - **Collection, packs & deck building** — earn coins from battles, open illustrated booster
   packs with an animated card-flip reveal, **Open 5 Packs** at once, or set a remembered
   **Reveal animations Off** preference. Track expansion completion bars, filter/sort cards by
@@ -146,8 +148,8 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   backups in Awards → Stats, Cosmetics & Save.
 - **PWA / offline support** — installable web app manifest with icons, a service worker caching
   the app shell/assets, and an in-app **new version available** reload prompt.
-- **146 unit tests** covering the battle engine, boss keywords (including Summon tokens and
-  Lifesteal), boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
+- **147 unit tests** covering the battle engine, boss keywords (including Summon tokens,
+  Lifesteal and Momentum), boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
   difficulties, expansion packs, Campaign, Boss Rush, Daily Challenge, Tavern Brawl,
   Raid Crawl, Sandbox, guided tutorial, deck analysis, RB2 share codes, Achievements,
   XP/levels/cosmetics, login streaks/quest rerolls, mastery/wishlist/shop/exchange/expansion
@@ -223,7 +225,9 @@ loses.
 - **Boss keywords** are automatic: **Taunt** stops the opposing boss from retreating or
   switching out; **Spell Shield** negates the first enemy spell that targets that boss;
   **Battlecry** triggers a bonus when the boss is played; **Enrage** adds +10 attack damage
-  while damaged; **Regenerate** heals 10 HP at the start of its owner's turn.
+  while damaged; **Regenerate** heals 10 HP at the start of its owner's turn; **Lifesteal**
+  heals 10 HP when it damages a boss; **Momentum** grants +1 Might at the start of its
+  owner's turn.
 - Battles earn coins: **+200 for a win and +100 for a loss**. An expansion pack costs
   **50 coins** and contains 5 boss cards. Spells don't drop from packs — craft them with
   Arcane Dust.
@@ -282,6 +286,7 @@ assigned deterministically so every expansion and type has variety.
 | **Regenerate** | At the start of its owner's turn, heal 10 HP. |
 | **Summon** | When played, summons a 50 HP type-aligned token minion onto your bench if there is room. |
 | **Lifesteal** | When this boss attacks and damages an enemy boss, it heals its owner 10 HP. |
+| **Momentum** | At the start of its owner's turn, this boss gains +1 Might (disabled while silenced). |
 
 #### Boss passives
 
@@ -293,6 +298,7 @@ Iconic bosses carry an extra signature passive on top of keywords:
 | **Thorns** | When attacked and it survives, deal 10 damage to the attacker. | Deathwing, C'Thun, Archimonde |
 | **Undying** | The first time this boss would be defeated, it survives with 10 HP instead. | The Lich King |
 | **Spell Power** | While this boss is active, your damaging spells deal +10 damage. | Kel'Thuzad, Gul'dan, Kil'jaeden, Xal'atath |
+| **Giant Slayer** | This boss deals +10 damage when attacking a boss with more max HP. | Garrosh, Zul'jin, Echo of Jaina, Deathbringer Saurfang |
 
 ### Spells (21)
 
@@ -860,7 +866,7 @@ battles.
 npm test
 ```
 
-The suite (146 tests) covers:
+The suite (147 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 21 spells, 22 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -902,8 +908,8 @@ The suite (146 tests) covers:
 - AI speed cycling and action delay scaling, plus deck share code encoding/decoding and
   malformed/illegal code rejection
 - boss keywords: data validity & spread, Battlecry triggers, Enrage +10 while damaged,
-  Regenerate turn-start healing, Taunt blocking retreat/Shadowstep, and Spell Shield
-  absorbing the first targeted enemy spell then breaking
+  Regenerate turn-start healing, Momentum turn-start Might, Taunt blocking
+  retreat/Shadowstep, and Spell Shield absorbing the first targeted enemy spell then breaking
 - bench matchup helper (strong / weak / neutral type pairs against the opposing active boss)
 - battle modifiers: normalized per-side rules, HP/attack/start-Might bonuses in
   `createGame`, `chooseStarter`, `maxHp`/`effectiveHp` and `previewAttack`
@@ -925,7 +931,7 @@ The suite (146 tests) covers:
 - Campaign Hard mode rules/rewards, 3★ bonus + star tracking; Rush next-wave preview and
   Endless Mode past wave 8; Daily Challenge determinism and one-time first-clear rewards
 - Summon keyword tokens (bench room checks, 50 HP tokens), boss passives (Ferocious, Thorns,
-  Undying, Spell Power), and deck analyzer metrics/warnings
+  Undying, Spell Power, Giant Slayer), and deck analyzer metrics/warnings
 - RB2 deck share codes with Raid Leader + legacy RB1 compatibility
 - Weekly Tavern Brawl determinism/first-clear rewards, rotation schedule and cleared-brawl
   history; all 10 puzzle boards solved through the real engine and their red-herring/bad-order

@@ -215,6 +215,22 @@ test('regenerate heals 10 HP at the start of the owner turn', () => {
   assert.ok(s.log.some((l) => /regenerates 10 HP/i.test(l.text)));
 });
 
+test('momentum grants +1 Might at the start of the owner turn', () => {
+  const withMomentum = BOSS_LIST.find((b) => hasKeyword(b, 'momentum'));
+  assert.ok(withMomentum);
+  let s = makeState({ playerActive: withMomentum.id, aiActive: 'onyxia', activePlayer: PLAYER });
+  s = endTurn(s, PLAYER); // AI turn
+  s = endTurn(s, AI); // player turn begins -> Momentum triggers
+  assert.equal(s.players.player.active.might, 1);
+  assert.ok(s.log.some((l) => /Momentum/i.test(l.text)));
+
+  let muted = makeState({ playerActive: withMomentum.id, aiActive: 'onyxia', activePlayer: PLAYER });
+  muted.players.player.active.silenced = true;
+  muted = endTurn(muted, PLAYER);
+  muted = endTurn(muted, AI);
+  assert.equal(muted.players.player.active.might, 0);
+});
+
 test('taunt blocks enemy retreat and Shadowstep switching', () => {
   const s = makeState({
     playerActive: 'ragnaros',
