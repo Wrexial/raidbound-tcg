@@ -77,6 +77,10 @@ export function HandCard({
 }) {
   const isBoss = card.kind === 'boss';
   const isTerrain = card.kind === 'terrain';
+  const isLegendary = card.rarity === 'legendary';
+  const foilOverlay = isLegendary ? (
+    <span className="card__foil" aria-hidden="true" />
+  ) : null;
   const className = [
     'card',
     isBoss ? 'card--boss' : isTerrain ? 'card--terrain' : 'card--spell',
@@ -105,6 +109,7 @@ export function HandCard({
         aria-label={`${card.name} — Terrain, ${t.name}. ${card.text}`}
         title={`${card.name} — ${card.text} (Terrain · 1 per deck)`}
       >
+        {foilOverlay}
         <div className="card__head">
           <div className="card__names">
             <div className="card__name-row">
@@ -141,6 +146,7 @@ export function HandCard({
         aria-label={`${card.name} — Spell. ${card.text}`}
         title={`${card.name} — ${card.text}`}
       >
+        {foilOverlay}
         <div className="card__head">
           <div className="card__names">
             <div className="card__name-row">
@@ -208,6 +214,7 @@ export function HandCard({
         card.phase ? ` Phase 2: ${card.phase.name} — ${card.phase.text}` : ''
       }${card.enrage ? ` ${raidEnrageText(card.enrage)}` : ''}${matchupLabel} "${card.flavor}"`}
     >
+      {foilOverlay}
       <div className="card__head">
         <div className="card__names">
           <div className="card__name-row">

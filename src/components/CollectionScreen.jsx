@@ -450,7 +450,7 @@ export default function CollectionScreen({ profile, setProfile }) {
                 return (
                   <div
                     key={card.id}
-                    className={`col-card ${owned === 0 ? 'is-locked' : ''} ${selectedId === card.id ? 'is-selected' : ''} ${mastered.has(card.id) ? 'is-mastered' : ''} ${wishlist.has(card.id) ? 'is-wishlisted' : ''}`}
+                    className={`col-card ${owned === 0 ? 'is-locked' : ''} ${card.rarity === 'legendary' ? 'is-legendary' : ''} ${selectedId === card.id ? 'is-selected' : ''} ${mastered.has(card.id) ? 'is-mastered' : ''} ${wishlist.has(card.id) ? 'is-wishlisted' : ''}`}
                     style={{ '--tc': t.color, '--tc2': t.color2, '--rc': rarity.color }}
                     onClick={() => select(card.id)}
                     role="button"
@@ -587,7 +587,7 @@ export default function CollectionScreen({ profile, setProfile }) {
                 return (
                   <div
                     key={card.id}
-                    className={`spell-row ${owned === 0 ? 'is-locked' : ''} ${selectedId === card.id ? 'is-selected' : ''}`}
+                    className={`spell-row ${owned === 0 ? 'is-locked' : ''} ${card.rarity === 'legendary' ? 'is-legendary' : ''} ${selectedId === card.id ? 'is-selected' : ''}`}
                     style={{ '--rc': rarity.color }}
                     onClick={() => select(card.id)}
                     role="button"
@@ -690,7 +690,7 @@ export default function CollectionScreen({ profile, setProfile }) {
                 return (
                   <div
                     key={card.id}
-                    className={`spell-row spell-row--terrain ${owned === 0 ? 'is-locked' : ''} ${selectedId === card.id ? 'is-selected' : ''}`}
+                    className={`spell-row spell-row--terrain ${owned === 0 ? 'is-locked' : ''} ${card.rarity === 'legendary' ? 'is-legendary' : ''} ${selectedId === card.id ? 'is-selected' : ''}`}
                     style={{ '--rc': rarity.color }}
                     onClick={() => select(card.id)}
                     role="button"

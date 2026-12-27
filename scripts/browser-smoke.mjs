@@ -219,6 +219,30 @@ async function main() {
       })()`),
     );
 
+    // Legendary foil treatment check in Collection.
+    await cdp.evaluate(`(() => {
+      const sel = [...document.querySelectorAll('.collection-select')].find((s) =>
+        [...s.options].some((o) => o.value === 'legendary'),
+      );
+      if (!sel) return false;
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
+      setter.call(sel, 'legendary');
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    await sleep(250);
+    const legendaryCards = await cdp.evaluate(`(() => {
+      const cards = [...document.querySelectorAll('.col-card.is-legendary')];
+      if (!cards.length) return 0;
+      cards[0].click();
+      return cards.length;
+    })()`);
+    await sleep(200);
+    check(
+      'Legendary cards render foil treatment in Collection + preview',
+      legendaryCards > 0 && (await cdp.evaluate(`!!document.querySelector('.builder-preview-card .card--legendary .card__foil')`)),
+    );
+
     await clickNav('Trade');
     await waitFor(() => cdp.evaluate(`!!document.querySelector('.trade-screen')`), 8000, 'Trade Post');
     check(

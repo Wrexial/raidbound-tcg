@@ -44,7 +44,7 @@ function TradeCardChip({ cardId, count = 0, selected = false, onClick, disabled 
   return (
     <button
       type="button"
-      className={`trade-card-chip ${selected ? 'is-selected' : ''}`}
+      className={`trade-card-chip ${card.rarity === 'legendary' ? 'is-legendary' : ''} ${selected ? 'is-selected' : ''}`}
       style={{ '--tc': type.color, '--tc2': type.color2 }}
       onClick={onClick}
       disabled={disabled}
@@ -65,7 +65,7 @@ function CardLine({ cardId, label }) {
   const card = getCard(cardId);
   const type = cardVisual(card);
   return (
-    <span className="trade-card-line" style={{ '--tc': type.color }}>
+    <span className={`trade-card-line ${card.rarity === 'legendary' ? 'is-legendary' : ''}`} style={{ '--tc': type.color }}>
       <span className="trade-card-line__art">
         <Emblem name={card.emblem} />
         <Portrait id={cardId} />

@@ -953,7 +953,7 @@ export default function DeckBuilder({
               return (
                 <div
                   key={card.id}
-                  className={`col-card ${owned === 0 ? 'is-locked' : ''} ${copies > 0 ? 'in-deck' : ''} ${previewId === card.id ? 'is-previewing' : ''}`}
+                  className={`col-card ${owned === 0 ? 'is-locked' : ''} ${card.rarity === 'legendary' ? 'is-legendary' : ''} ${copies > 0 ? 'in-deck' : ''} ${previewId === card.id ? 'is-previewing' : ''}`}
                   style={{ '--tc': t.color, '--tc2': t.color2, '--rc': rarity.color }}
                   onMouseEnter={() => setPreviewId(card.id)}
                   onFocus={() => setPreviewId(card.id)}
@@ -1053,7 +1053,7 @@ export default function DeckBuilder({
               return (
                 <div
                   key={card.id}
-                  className={`spell-row ${owned === 0 ? 'is-locked' : ''} ${copies > 0 ? 'in-deck' : ''} ${previewId === card.id ? 'is-previewing' : ''}`}
+                  className={`spell-row ${owned === 0 ? 'is-locked' : ''} ${card.rarity === 'legendary' ? 'is-legendary' : ''} ${copies > 0 ? 'in-deck' : ''} ${previewId === card.id ? 'is-previewing' : ''}`}
                   style={{ '--rc': rarity.color }}
                   onMouseEnter={() => setPreviewId(card.id)}
                   onFocus={() => setPreviewId(card.id)}
@@ -1246,7 +1246,7 @@ export default function DeckBuilder({
                       const visual = SPELL_VISUALS[card.id] || { emblem: 'star' };
                       return (
                         <div
-                          className={`deck-item ${previewId === card.id ? 'is-active' : ''}`}
+                          className={`deck-item ${card.rarity === 'legendary' ? 'is-legendary' : ''} ${previewId === card.id ? 'is-active' : ''}`}
                           key={id}
                           style={
                             t

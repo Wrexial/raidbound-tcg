@@ -115,7 +115,7 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
                   type="button"
                   role="option"
                   aria-selected={active}
-                  className={`raidboss-card ${active ? 'is-selected' : ''} ${done ? 'is-cleared' : ''}`}
+                  className={`raidboss-card raidboss-card--legendary ${active ? 'is-selected' : ''} ${done ? 'is-cleared' : ''}`}
                   onClick={() => {
                     setBossId(raid.id);
                     setError(null);

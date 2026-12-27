@@ -93,6 +93,7 @@ export function BossUnit({
   }, [hit?.seq, hit?.uid, hit?.attackerUid, hit?.attackerSide, hit?.strong, boss.uid, side]);
 
   const card = getCard(boss.cardId);
+  const isLegendary = card.rarity === 'legendary';
   const type = TYPES[card.type];
   const hp = effectiveHp(boss);
   const max = maxHp(boss);
@@ -167,7 +168,7 @@ export function BossUnit({
   if (zone === 'bench') {
     return (
       <div
-        className={`unit unit--bench ${sideClass} ${targetClass} ${matchupClass} ${fxClass}`}
+        className={`unit unit--bench ${isLegendary ? 'unit--legendary' : ''} ${sideClass} ${targetClass} ${matchupClass} ${fxClass}`}
         style={style}
         onClick={onClick}
         title={titleWithMatchup}
@@ -274,7 +275,7 @@ export function BossUnit({
 
   return (
     <div
-      className={`unit unit--active ${sideClass} ${targetClass} ${fxClass}`}
+      className={`unit unit--active ${isLegendary ? 'unit--legendary' : ''} ${sideClass} ${targetClass} ${fxClass}`}
       style={style}
       onClick={onClick}
       title={titleWithMatchup}

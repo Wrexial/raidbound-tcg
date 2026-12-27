@@ -133,6 +133,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Deck Builder tools** — Auto-Build, Smart Fill, Duplicate, Clear, deck share/import codes with
   copyable deck links, and an **Opening Hand Simulator** (natural boss odds, average boss/spell
   counts, re-rollable sample hands using the engine's mulligan rule).
+- **Legendary foiling** — legendary cards get a prismatic animated foil frame, holo sheen, glowing rarity gem and matching foil treatment in Collection, Deck Builder, packs, the battlefield, Raid Boss selection and Trade Post (reduced-motion aware).
 - **QOL & resilience** — cloud sync status chip in the nav, Trade nav badge for claimable offers,
   global `?` rules shortcut / `Esc` close, copyable battle result summaries, Reduced Motion
   accessibility setting, a React error boundary with recovery buttons, split card-data/vendor
@@ -1167,7 +1168,8 @@ The unit suite (178 tests) covers:
 
 The browser smoke suite (`scripts/browser-smoke.mjs`) starts Vite preview + headless Chrome/Edge
 over the Chrome DevTools Protocol and checks: Battle hub load, cloud sync chip, Deck Builder
-opening-hand simulator + Duplicate, Collection Owned/Missing filters + owned sort, Trade Post,
+opening-hand simulator + Duplicate, Collection Owned/Missing filters + owned sort, legendary foil
+render + preview, Trade Post,
 PvP Duel route, Awards, mobile bottom-nav/no horizontal overflow, no uncaught exceptions and
 no error-boundary trigger.
 
