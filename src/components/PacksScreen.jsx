@@ -9,6 +9,7 @@ import {
 import {
   MAX_COPIES,
   PACK_SIZE,
+  PACK_EXPANSION_SLOTS,
   PACK_COST,
   WIN_REWARD,
   LOSS_REWARD,
@@ -265,8 +266,8 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
         <div className="section-label">Booster Packs</div>
         <h1 className="page-title">Open Expansion Packs</h1>
         <p className="page-sub">
-          Each pack contains <b>{PACK_SIZE} boss cards</b> — 4 from your selected expansion and 1{' '}
-          <b>wildcard</b> boss (Rare or better) from any expansion. A <b>Legendary</b> is guaranteed
+          Each pack contains <b>{PACK_SIZE} boss cards</b> — {PACK_EXPANSION_SLOTS} from your selected
+          expansion and 1 <b>wildcard</b> boss (Rare or better) from any expansion. A <b>Legendary</b> is guaranteed
           within {LEGENDARY_PITY} packs. Spells and terrain cards are crafted only in the Collection tab.
         </p>
       </header>
@@ -296,8 +297,8 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
         </div>
         <p className="expansion-picker__note">
           <b>{selectedExpansion.name}</b> — {selectedExpansionCount} bosses in this expansion's
-          pool. Each pack has 4 bosses from {selectedExpansion.name} + 1 wildcard boss (Rare or
-          better) from any expansion.
+          pool. Each pack has {PACK_EXPANSION_SLOTS} bosses from {selectedExpansion.name} + 1
+          wildcard boss (Rare or better) from any expansion.
         </p>
         <div className="expansion-progress">
           <div className="expansion-progress__head">
@@ -655,7 +656,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
               </p>
             )}
             <p className="pack-odds">
-              4 bosses from {selectedExpansion.name} + 1 wildcard boss (Rare or better) · duplicates
+              {PACK_EXPANSION_SLOTS} bosses from {selectedExpansion.name} + 1 wildcard boss (Rare or better) · duplicates
               become extra copies (max 2 per deck) · new cards are added to your collection
               automatically.
             </p>

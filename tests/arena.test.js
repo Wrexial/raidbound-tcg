@@ -29,6 +29,7 @@ import {
   decodeDeckCode,
   createStarterProfile,
   starterCollection,
+  STARTING_COINS,
 } from '../src/game/collection.js';
 import { BOSS_IDS, SPELL_IDS, TERRAIN_IDS, getCard } from '../src/data/cards.js';
 
@@ -71,7 +72,7 @@ test('arena draft pays the entry fee and cannot start without enough coins', () 
   const profile = createStarterProfile();
   const { profile: next, run } = startArenaDraft(profile, seededRng(3));
   assert.equal(next.coins, profile.coins - ARENA_ENTRY_COST);
-  assert.equal(profile.coins, 1000); // original profile untouched
+  assert.equal(profile.coins, STARTING_COINS); // original profile untouched
   assert.equal(run.picks.length, 0);
   assert.equal(run.options.length, 3);
   assert.equal(run.wins, 0);

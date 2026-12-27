@@ -382,8 +382,8 @@ test('duplicate protection can be turned off per profile setting', () => {
   };
   const cardsOn = generatePack(protectedProfile, 'classic', () => 0);
   const cardsOff = generatePack(off, 'classic', () => 0);
-  assert.equal(cardsOn.length, 5);
-  assert.equal(cardsOff.length, 5);
+  assert.equal(cardsOn.length, 6);
+  assert.equal(cardsOff.length, 6);
   // with protection on, every card with a missing copy comes first
   assert.equal(cardsOn[0], target);
   assert.notEqual(cardsOff[0], target);

@@ -13,6 +13,7 @@ import {
   getCard,
 } from '../src/data/cards.js';
 import { DECKS } from '../src/data/decks.js';
+import { THEME_DECKS } from '../src/data/themeDecks.js';
 import {
   EXPANSIONS,
   EXPANSION_BOSS_POOLS,
@@ -26,6 +27,7 @@ import {
   MAX_DECKS,
   PACK_COST,
   PACK_SIZE,
+  PACK_EXPANSION_SLOTS,
   LEGENDARY_PITY,
   WIN_REWARD,
   LOSS_REWARD,
@@ -37,6 +39,7 @@ import {
   STARTER_DECK_SPELLS,
   createStarterProfile,
   starterCollection,
+  grantThemeStarterContent,
   validateDeck,
   canAddCard,
   createDeck,
@@ -127,13 +130,8 @@ test('starter profile has coins, a valid starter deck and a starter collection',
   assert.deepEqual(profile.daily.progress, { wins: 0, spells: 0, bosses: 0, packs: 0 });
   assert.deepEqual(profile.daily.claimed, []);
 
-  // 12 bosses × 1 + 5 spells × 2 + 8 starter terrains × 2 = 38 cards
   const totalOwned = Object.values(profile.collection).reduce((a, b) => a + b, 0);
-  assert.equal(
-    totalOwned,
-    STARTER_BOSSES.length + STARTER_SPELLS.length * 2 + STARTER_TERRAINS.length * 2,
-  );
-  assert.equal(totalOwned, 38);
+  assert.equal(totalOwned, Object.values(starterCollection()).reduce((a, b) => a + b, 0));
   for (const id of STARTER_BOSSES) assert.equal(profile.collection[id], 1);
   for (const id of STARTER_SPELLS) assert.equal(profile.collection[id], 2);
   for (const id of STARTER_TERRAINS) assert.equal(profile.collection[id], 2);
@@ -143,14 +141,18 @@ test('starter profile has coins, a valid starter deck and a starter collection',
     assert.ok(profile.collection[id] >= 1, id);
   }
 
-  assert.equal(profile.decks.length, 1);
+  // Starter Deck + one preconstructed expansion theme deck per expansion (12)
+  assert.equal(profile.decks.length, 1 + THEME_DECKS.length);
   const deck = profile.decks[0];
   assert.equal(profile.activeDeckId, deck.id);
+  for (const d of profile.decks) {
+    const dv = validateDeck(d.cards, profile.collection);
+    assert.equal(dv.valid, true, `${d.id}: ${dv.errors.join('; ')}`);
+    assert.equal(dv.bossCount, DECK_BOSSES);
+    assert.equal(dv.spellCount, DECK_SPELLS);
+    assert.equal(dv.terrainCount, DECK_TERRAINS);
+  }
   const v = validateDeck(deck.cards, profile.collection);
-  assert.equal(v.valid, true, v.errors.join('; '));
-  assert.equal(v.bossCount, DECK_BOSSES);
-  assert.equal(v.spellCount, DECK_SPELLS);
-  assert.equal(v.terrainCount, DECK_TERRAINS);
   // one boss of each of the original 6 boss types
   const types = new Set(
     deck.cards
@@ -160,11 +162,49 @@ test('starter profile has coins, a valid starter deck and a starter collection',
   assert.equal(types.size, 6);
 });
 
+test('expansion theme decks are valid and belong to their expansions', () => {
+  const profile = createStarterProfile();
+  assert.equal(THEME_DECKS.length, 12);
+  for (const theme of THEME_DECKS) {
+    const deck = profile.decks.find((d) => d.id === theme.id);
+    assert.ok(deck, theme.id);
+    assert.equal(deck.name, theme.name);
+    const v = validateDeck(deck.cards, profile.collection);
+    assert.equal(v.valid, true, `${theme.id}: ${v.errors.join('; ')}`);
+    for (const bossId of theme.bosses) {
+      assert.equal(expansionForBoss(getCard(bossId)), theme.expansionId, bossId);
+    }
+    assert.ok(CARDS[theme.terrain], theme.terrain);
+  }
+});
+
+test('grantThemeStarterContent migrates existing saves with theme decks and cards', () => {
+  const base = createStarterProfile();
+  const old = {
+    ...base,
+    collection: { fyrakk: 2, potion: 2 },
+    decks: [{ id: 'legacy-deck', name: 'My Deck', leaderId: base.leaderId, cards: ['fyrakk'] }],
+    activeDeckId: 'legacy-deck',
+  };
+  delete old.starterThemeGranted;
+  const migrated = grantThemeStarterContent(old);
+  assert.equal(migrated.starterThemeGranted, true);
+  assert.equal(migrated.collection.fyrakk, 2);
+  assert.ok(migrated.collection.ragnaros >= 1);
+  assert.ok(migrated.collection.potion >= 2);
+  assert.ok(migrated.decks.some((d) => d.id === 'legacy-deck'));
+  for (const theme of THEME_DECKS) {
+    assert.ok(migrated.decks.some((d) => d.id === theme.id), theme.id);
+  }
+  assert.equal(migrated.activeDeckId, 'legacy-deck');
+  assert.equal(grantThemeStarterContent(migrated), migrated);
+});
+
 test('starterCollection is independent from the profile copy', () => {
   const a = starterCollection();
   const b = starterCollection();
-  a.ragnaros = 2;
-  assert.equal(b.ragnaros, undefined);
+  a.nefarian = 2;
+  assert.equal(b.nefarian, undefined);
 });
 
 // ---------------------------------------------------------------------------
@@ -236,8 +276,8 @@ test('canAddCard enforces ownership, copy limit and slot limits', () => {
   const empty = [];
 
   assert.equal(canAddCard(empty, 'fyrakk', col).ok, true);
-  assert.equal(canAddCard(empty, 'ragnaros', col).ok, false); // not owned
-  assert.match(canAddCard(empty, 'ragnaros', col).reason, /don't own/i);
+  assert.equal(canAddCard(empty, 'nefarian', col).ok, false); // not owned
+  assert.match(canAddCard(empty, 'nefarian', col).reason, /don't own/i);
   assert.equal(canAddCard(empty, 'unknown', col).ok, false);
 
   // only own 1 fyrakk → cannot add a second
@@ -280,9 +320,10 @@ test('deck helpers: create, rename, edit, delete, active deck', () => {
   let profile = createStarterProfile();
   const starterId = profile.activeDeckId;
 
+  const initialDecks = profile.decks.length;
   profile = createDeck(profile);
-  assert.equal(profile.decks.length, 2);
-  const created = profile.decks[1];
+  assert.equal(profile.decks.length, initialDecks + 1);
+  const created = profile.decks[profile.decks.length - 1];
   assert.equal(created.cards.length, 0);
   assert.notEqual(created.id, starterId);
   // new deck is not auto-activated and is invalid
@@ -295,7 +336,7 @@ test('deck helpers: create, rename, edit, delete, active deck', () => {
 
   // rename truncates long names
   profile = renameDeck(profile, created.id, 'A very long deck name that should be cut');
-  assert.equal(profile.decks[1].name.length, 24);
+  assert.equal(profile.decks[profile.decks.length - 1].name.length, 24);
 
   // fill the new deck with a valid list and activate it
   const validCards = [
@@ -313,18 +354,22 @@ test('deck helpers: create, rename, edit, delete, active deck', () => {
     'molten-core',
   ];
   profile = setDeckCards(profile, created.id, validCards);
-  assert.equal(validateDeck(profile.decks[1].cards, profile.collection).valid, true);
+  assert.equal(
+    validateDeck(profile.decks.find((d) => d.id === created.id).cards, profile.collection).valid,
+    true,
+  );
   profile = setActiveDeck(profile, created.id);
   assert.equal(profile.activeDeckId, created.id);
-  assert.equal(getValidDecks(profile).length, 2);
+  assert.equal(getValidDecks(profile).length, initialDecks + 1);
 
   // deleting the active deck promotes another deck
   profile = deleteDeck(profile, created.id);
-  assert.equal(profile.decks.length, 1);
+  assert.equal(profile.decks.length, initialDecks);
   assert.equal(profile.activeDeckId, starterId);
 
   // cannot delete the last deck
-  const same = deleteDeck(profile, starterId);
+  let lastOne = { ...profile, decks: [profile.decks[0]] };
+  const same = deleteDeck(lastOne, starterId);
   assert.equal(same.decks.length, 1);
   assert.equal(same.activeDeckId, starterId);
 });
@@ -399,9 +444,9 @@ test('every raid instance in WoW history is represented by at least one boss', (
   assert.ok(covered.size >= 56);
 });
 
-test('expansion packs contain 5 bosses: 4 from the chosen expansion + 1 Rare+ wildcard', () => {
+test('expansion packs contain 6 bosses: 5 from the chosen expansion + 1 Rare+ wildcard', () => {
   const profile = createStarterProfile();
-  assert.equal(PACK_SIZE, 5);
+  assert.equal(PACK_SIZE, 6);
   for (const exp of EXPANSIONS) {
     for (let seed = 1; seed <= 8; seed += 1) {
       const pack = generatePack(profile, exp.id, seededRng(seed));
@@ -410,12 +455,12 @@ test('expansion packs contain 5 bosses: 4 from the chosen expansion + 1 Rare+ wi
         assert.ok(CARDS[id], `unknown id ${id}`);
         assert.equal(CARDS[id].kind, 'boss');
       }
-      // first four cards come from the selected expansion
-      for (let i = 0; i < 4; i += 1) {
+      // first five cards come from the selected expansion
+      for (let i = 0; i < PACK_EXPANSION_SLOTS; i += 1) {
         assert.equal(expansionForBoss(CARDS[pack[i]]), exp.id);
       }
       // the wildcard slot is guaranteed Rare or better
-      assert.ok(['rare', 'epic', 'legendary'].includes(CARDS[pack[4]].rarity));
+      assert.ok(['rare', 'epic', 'legendary'].includes(CARDS[pack[PACK_SIZE - 1]].rarity));
       // spells and terrains never appear in packs
       assert.equal(pack.some((id) => CARDS[id].kind !== 'boss'), false);
     }
@@ -442,10 +487,13 @@ test('generatePack prefers cards the player owns fewer than 2 copies of', () => 
   const profile = { ...createStarterProfile(), collection };
   // rng constant 0 → common for expansion slots, rare for wildcard, first preferred card
   const pack = generatePack(profile, 'classic', () => 0);
-  assert.deepEqual(pack.slice(0, 4), [target, target, target, target]);
+  assert.deepEqual(
+    pack.slice(0, PACK_EXPANSION_SLOTS),
+    Array(PACK_EXPANSION_SLOTS).fill(target),
+  );
   const expectedWildcard = BOSS_POOLS.rare.find((id) => (collection[id] || 0) < MAX_COPIES);
-  assert.equal(pack[4], expectedWildcard);
-  assert.equal(CARDS[pack[4]].rarity, 'rare');
+  assert.equal(pack[PACK_SIZE - 1], expectedWildcard);
+  assert.equal(CARDS[pack[PACK_SIZE - 1]].rarity, 'rare');
 });
 
 test('legendary pity forces a legendary on the 20th pack', () => {
@@ -455,7 +503,7 @@ test('legendary pity forces a legendary on the 20th pack', () => {
     stats: { ...base.stats, packsSinceLegendary: LEGENDARY_PITY - 1 },
   };
   const pack = generatePack(lucky, 'classic', () => 0);
-  assert.equal(CARDS[pack[4]].rarity, 'legendary');
+  assert.equal(CARDS[pack[PACK_SIZE - 1]].rarity, 'legendary');
   assert.equal(pack.filter((id) => CARDS[id].rarity === 'legendary').length >= 1, true);
 
   // 18 packs since a legendary does not force one
@@ -464,7 +512,7 @@ test('legendary pity forces a legendary on the 20th pack', () => {
     stats: { ...base.stats, packsSinceLegendary: LEGENDARY_PITY - 2 },
   };
   const pack2 = generatePack(notYet, 'classic', () => 0);
-  assert.equal(CARDS[pack2[4]].rarity, 'rare');
+  assert.equal(CARDS[pack2[PACK_SIZE - 1]].rarity, 'rare');
 });
 
 test('generatePack rejects an unknown expansion', () => {
@@ -489,7 +537,7 @@ test('openPack deducts coins, adds boss cards to the collection and flags new ca
   assert.equal(result.profile.coins, profile.coins - PACK_COST);
   assert.equal(result.cards.length, PACK_SIZE);
   assert.equal(result.profile.stats.packsOpened, 1);
-  for (let i = 0; i < 4; i += 1) {
+  for (let i = 0; i < PACK_EXPANSION_SLOTS; i += 1) {
     assert.equal(expansionForBoss(CARDS[result.cards[i].id]), 'tww');
   }
   for (const card of result.cards) {
@@ -537,10 +585,10 @@ test('openPack throws when the player cannot afford a pack', () => {
 
 test('economy constants: pack cost, starting coins and battle rewards', () => {
   assert.equal(PACK_COST, 50);
-  assert.equal(PACK_SIZE, 5);
+  assert.equal(PACK_SIZE, 6);
   assert.equal(WIN_REWARD, 200);
   assert.equal(LOSS_REWARD, 100);
-  assert.equal(STARTING_COINS, 1000);
+  assert.equal(STARTING_COINS, 1500);
 });
 
 test('recordGameResult awards coins and tracks wins/losses', () => {
@@ -656,7 +704,7 @@ test('daily free pack can be claimed once per day and adds cards', () => {
   assert.equal(res.profile.daily.progress.packs, 1);
   assert.equal(res.profile.daily.questDate, day);
   assert.equal(total(res.profile.collection), total(base.collection) + PACK_SIZE);
-  for (let i = 0; i < 4; i += 1) {
+  for (let i = 0; i < PACK_EXPANSION_SLOTS; i += 1) {
     assert.equal(expansionForBoss(CARDS[res.cards[i].id]), 'sl');
   }
 
@@ -670,7 +718,7 @@ test('daily free pack can be claimed once per day and adds cards', () => {
   assert.equal(next.profile.daily.lastPackDate, '2026-03-11');
   assert.equal(next.profile.stats.packsOpened, 2);
   assert.equal(next.profile.daily.progress.packs, 1); // new day, new quest progress
-  for (let i = 0; i < 4; i += 1) {
+  for (let i = 0; i < PACK_EXPANSION_SLOTS; i += 1) {
     assert.equal(expansionForBoss(CARDS[next.cards[i].id]), 'df');
   }
 });
@@ -750,7 +798,7 @@ test('normalizeProfile repairs bad or incomplete saves', () => {
   // saves from an older game version reset to the new starter profile
   const legacy = normalizeProfile({ version: 1, coins: 350, collection: { fyrakk: 2 } });
   assert.deepEqual(legacy, starter);
-  assert.equal(legacy.coins, 1000);
+  assert.equal(legacy.coins, STARTING_COINS);
 
   const repaired = normalizeProfile({
     version: SAVE_VERSION,
@@ -816,7 +864,7 @@ test('normalizeProfile migrates version 2 saves and repairs dust/daily fields', 
 test('loadProfile returns the starter profile when no localStorage exists', () => {
   const profile = loadProfile();
   assert.equal(profile.coins, STARTING_COINS);
-  assert.equal(profile.decks.length, 1);
+  assert.equal(profile.decks.length, 1 + THEME_DECKS.length);
   // saveProfile must not throw without localStorage
   assert.doesNotThrow(() => saveProfile(profile));
 });

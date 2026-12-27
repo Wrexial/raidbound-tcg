@@ -506,7 +506,8 @@ test('achievements track progress, claim rewards once and unlock titles', () => 
   }
 
   let state = getAchievementsState(start);
-  assert.equal(state.every((a) => !a.complete && !a.claimed), true);
+  assert.equal(state.every((a) => !a.claimed), true);
+  assert.equal(state.find((a) => a.id === 'first-win').complete, false);
 
   const win = recordGameResult(start, PLAYER, '2026-04-01');
   const firstWin = getAchievementsState(win.profile).find((a) => a.id === 'first-win');

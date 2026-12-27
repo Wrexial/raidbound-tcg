@@ -27,24 +27,25 @@ import { normalizeAiDifficulty } from './ai.js';
 import { PUZZLES } from '../data/puzzles.js';
 import { RAID_BOSSES, RAID_BOSS_BY_ID } from '../data/raidBosses.js';
 import { normalizeTrades } from './trading.js';
+import { THEME_DECKS } from '../data/themeDecks.js';
 import { levelInfo } from './level.js';
 
 export const DECK_BOSSES = 6;
 export const DECK_SPELLS = 5;
 export const DECK_TERRAINS = 1;
 export const MAX_COPIES = 2;
-export const MAX_DECKS = 12;
+export const MAX_DECKS = 24;
 export const HISTORY_LIMIT = 25;
 
-export const PACK_SIZE = 5;
-export const PACK_BOSS_SLOTS = 5;
-export const PACK_EXPANSION_SLOTS = 4;
+export const PACK_SIZE = 6;
+export const PACK_BOSS_SLOTS = 6;
+export const PACK_EXPANSION_SLOTS = 5;
 export const PACK_COST = 50;
 export const LEGENDARY_PITY = 20;
 
 export const WIN_REWARD = 200;
 export const LOSS_REWARD = 100;
-export const STARTING_COINS = 1000;
+export const STARTING_COINS = 1500;
 
 export const SAVE_VERSION = 5;
 export const STORAGE_KEY = 'raidbound-save-v1';
@@ -127,7 +128,49 @@ export function starterCollection() {
   for (const id of STARTER_BOSSES) collection[id] = 1;
   for (const id of STARTER_SPELLS) collection[id] = 2;
   for (const id of STARTER_TERRAINS) collection[id] = 2;
+  // Include every card needed to play the expansion theme decks.
+  for (const theme of THEME_DECKS) {
+    for (const id of theme.cards) {
+      const card = CARDS[id];
+      if (!card) continue;
+      const grant = card.kind === 'boss' ? 1 : 2;
+      collection[id] = Math.max(collection[id] || 0, grant);
+    }
+  }
   return collection;
+}
+
+/** Clone the 12 expansion theme decks for a starter profile. */
+function starterThemeDecks() {
+  return THEME_DECKS.map((d) => ({
+    id: d.id,
+    name: d.name,
+    leaderId: d.leaderId,
+    cards: [...d.cards],
+  }));
+}
+
+/**
+ * One-time welcome grant for existing saves created before expansion theme decks:
+ * merges missing theme-deck cards into the collection and adds missing decks.
+ */
+export function grantThemeStarterContent(profile) {
+  if (!profile || profile.starterThemeGranted) return profile;
+  const baseCol = starterCollection();
+  const collection = { ...(profile.collection || {}) };
+  for (const [id, count] of Object.entries(baseCol)) {
+    collection[id] = Math.max(collection[id] || 0, count);
+  }
+  const existing = new Set((profile.decks || []).map((d) => d.id));
+  const missing = starterThemeDecks().filter((d) => !existing.has(d.id));
+  const decks = [...(profile.decks || []), ...missing].slice(0, MAX_DECKS);
+  return {
+    ...profile,
+    collection,
+    decks,
+    activeDeckId: profile.activeDeckId || decks[0]?.id || null,
+    starterThemeGranted: true,
+  };
 }
 
 function starterDaily() {
@@ -175,8 +218,9 @@ export function createStarterProfile() {
       tradesCompleted: 0,
     },
     collection: starterCollection(),
-    decks: [deck],
+    decks: [deck, ...starterThemeDecks()],
     activeDeckId: deck.id,
+    starterThemeGranted: true,
     daily: starterDaily(),
     campaign: { cleared: {}, chapterRewarded: {}, difficulty: {}, stars: {} },
     achievements: { claimed: [] },
@@ -1440,6 +1484,7 @@ export function normalizeProfile(raw) {
     shop,
     lastReplay,
     onlineName: typeof raw.onlineName === 'string' ? raw.onlineName.trim().slice(0, 20) : '',
+    starterThemeGranted: raw.starterThemeGranted === true,
   };
 }
 
@@ -1448,7 +1493,7 @@ export function loadProfile() {
     if (typeof localStorage === 'undefined') return createStarterProfile();
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createStarterProfile();
-    return normalizeProfile(JSON.parse(raw));
+    return grantThemeStarterContent(normalizeProfile(JSON.parse(raw)));
   } catch {
     return createStarterProfile();
   }

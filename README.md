@@ -70,7 +70,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   Prayer of Healing, Frost Nova, Innervate, Rallying Cry, Disarm, Cleave, Drain Life,
   Sprint, Resurrection, **Pyroblast, Shield Breaker, Execute, Mend, Warhorn, Overload and Silence**.
 - **12 expansion packs** — choose any expansion from Classic through **Midnight**. Each
-  50-coin pack contains 5 boss cards: 4 from your chosen expansion + 1 wildcard boss (Rare or
+  50-coin pack contains 6 boss cards: 5 from your chosen expansion + 1 wildcard boss (Rare or
   better) from any expansion. **Spells and terrain cards are crafted only** and no longer
   appear in packs.
 - **22 collectible Terrain cards** — a third card kind alongside bosses and spells. Every
@@ -133,6 +133,8 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   leader powers and retreats; Hard uses every tool in the AI's arsenal.
 - **Deck share codes** — share any complete deck as a text code (`RB1:…`) and import decks
   from friends in the Decks tab.
+- **Expansion theme decks** — start with a valid preconstructed 6-boss deck for every one of
+  the 12 expansions, plus all cards needed to play them.
 - **Battle Arenas / Terrain** — **16 raid/dungeon location cards** (Molten Core, Icecrown
   Citadel, Black Temple, March on Quel'Danas, …) are collectible terrain cards. Each deck
   includes 1 terrain card, and both decks' terrain cards apply their rule modifier to the
@@ -163,7 +165,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   to sync your save across devices (Awards → Stats, Cosmetics & Save → Cloud Sync).
   Local-first: disconnected/offline play is unchanged; conflicts are resolved with clear
   “Use Cloud Save” / “Upload This Device” choices.
-- **160 unit tests** covering the battle engine, boss keywords (including Summon tokens,
+- **162 unit tests** covering the battle engine, boss keywords (including Summon tokens,
   Lifesteal and Momentum), boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
   difficulties, expansion packs, Campaign, Boss Rush, Daily Challenge, Tavern Brawl,
   Raid Crawl, Sandbox, guided tutorial, deck analysis, RB2 share codes, Achievements,
@@ -244,7 +246,7 @@ loses.
   heals 10 HP when it damages a boss; **Momentum** grants +1 Might at the start of its
   owner's turn.
 - Battles earn coins: **+200 for a win and +100 for a loss**. An expansion pack costs
-  **50 coins** and contains 5 boss cards. Spells don't drop from packs — craft them with
+  **50 coins** and contains 6 boss cards. Spells don't drop from packs — craft them with
   Arcane Dust.
 
 ---
@@ -407,13 +409,15 @@ every type, so AI matchups stay varied.
 | --- | --- |
 | Win a battle | **+200** |
 | Lose a battle | **+100** |
-| Open an expansion pack (5 bosses) | **−50** |
+| Open an expansion pack (6 bosses) | **−50** |
 
-You start with **1000 coins** (enough for 20 packs), a **Starter Deck** (which includes the
-Molten Core terrain), 12 starter bosses (two of each type, one copy each), **2 copies of the
-5 original spells** and **2 copies of all 8 Common terrain cards**. Spells no
-longer drop from packs: the other 9 spells (Prayer of Healing, Frost Nova, Innervate,
-Rallying Cry, Disarm, Cleave, Drain Life, Sprint, Resurrection) must be crafted with Arcane
+You start with **1500 coins** (enough for 30 packs), a **Starter Deck** (which includes the
+Molten Core terrain), **12 preconstructed expansion theme decks** (one per expansion, each
+with 6 expansion bosses + 5 spells + 1 expansion terrain), 12 core starter bosses, **2 copies
+of the 5 original spells** and **2 copies of all 8 Common terrain cards**. The starter
+collection also includes every card needed to play the theme decks — **113 unique cards / 145
+total copies** — and existing saves receive missing theme decks/cards once on load.
+Spells don't drop from packs: the other spells must be crafted with Arcane
 Dust in the Collection tab.
 
 ### Crafting & dusting
@@ -458,16 +462,16 @@ console.
 
 ### Expansion packs (12 expansions)
 
-Every pack costs **50 coins** and contains **5 boss cards**:
+Every pack costs **50 coins** and contains **6 boss cards**:
 
-- **4 bosses from your selected expansion** (slots 1–4)
-- **1 wildcard boss from any expansion** (slot 5), always **Rare or better**
+- **5 bosses from your selected expansion** (slots 1–5)
+- **1 wildcard boss from any expansion** (slot 6), always **Rare or better**
 - **No spells or terrain** — spells and terrain cards are crafted only in the Collection tab
 
 | Pack slot | Common | Rare | Epic | Legendary |
 | --- | --- | --- | --- | --- |
-| Expansion slots 1–4 | 70% | 24% | 5% | 1% |
-| Wildcard slot 5 (Rare+) | — | 72% | 23% | 5% |
+| Expansion slots 1–5 | 70% | 24% | 5% | 1% |
+| Wildcard slot 6 (Rare+) | — | 72% | 23% | 5% |
 
 Choose the expansion pack on the Packs tab (Classic 210 bosses, TBC 103, Wrath 102,
 Cataclysm 80, MoP 64, WoD 63, Legion 100, BFA 90, Shadowlands 68, Dragonflight 66,
@@ -856,7 +860,8 @@ battles.
 │  │  ├─ achievements.js      # 28 achievement definitions, rewards and titles
 │  │  ├─ cosmetics.js         # Card backs (incl. Raid Breaker) + menu themes unlocked by level/rewards
 │  │  ├─ campaign.js          # 12 expansion chapters, 48 deterministic preset missions
-│  │  ├─ decks.js             # 5 preset decks
+│  │  ├─ decks.js             # 5 preset AI decks
+│  │  ├─ themeDecks.js        # 12 starter expansion theme decks (6 bosses + 5 spells + terrain)
 │  │  ├─ arenas.js            # 22 terrain / Battle Arena location cards
 │  │  ├─ expansions.js        # 12 expansions, raid/dungeon maps, expansion pack pools
 │  │  └─ missingPortraits.js  # IDs without local art (currently none; fallback skips 404s)
@@ -993,7 +998,7 @@ battles.
 npm test
 ```
 
-The suite (160 tests) covers:
+The suite (162 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 21 spells, 22 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -1005,9 +1010,9 @@ The suite (160 tests) covers:
   (with promotions and victory), Drain Life heals, Rallying Cry, Disarm, Sprint and
   Resurrection, plus Prayer of Healing across all friendly bosses
 - full games played to completion for every AI deck pairing and a player-built starter deck
-- starter profile, starter collection and deck validation (counts, ownership, copy limit)
+- starter profile, starter collection, 12 expansion theme decks (validity + expansion mapping), existing-save theme grant migration and deck validation (counts, ownership, copy limit)
 - `canAddCard` limit explanations and all deck CRUD helpers (create/rename/delete/active)
-- expansion packs: 5 bosses (4 from the selected expansion + 1 Rare+ wildcard), no spells or terrain,
+- expansion packs: 6 bosses (5 from the selected expansion + 1 Rare+ wildcard), no spells or terrain,
   deterministic seeds, duplicate-softening, unknown-expansion rejection and the 20-pack
   Legendary pity timer
 - `openPack` coin deduction, collection updates, “new card” flags and pity counter resets
