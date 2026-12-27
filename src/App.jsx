@@ -65,6 +65,7 @@ const CrawlScreen = lazy(() => import('./components/CrawlScreen.jsx'));
 const SandboxScreen = lazy(() => import('./components/SandboxScreen.jsx'));
 const RaidBossScreen = lazy(() => import('./components/RaidBossScreen.jsx'));
 const TradeScreen = lazy(() => import('./components/TradeScreen.jsx'));
+const PvpScreen = lazy(() => import('./components/PvpScreen.jsx'));
 
 const ARENA_KEY = 'raidbound-arena-run-v1';
 const RUSH_KEY = 'raidbound-rush-run-v1';
@@ -148,6 +149,7 @@ const MODE_TABS = [
   { id: 'brawl', label: 'Tavern Brawl', blurb: 'Weekly rotating ruleset', group: 'challenges' },
   { id: 'puzzles', label: 'Puzzles', blurb: 'Win this turn challenges', group: 'challenges' },
   { id: 'arena', label: 'Arena Draft', blurb: 'Draft a deck · 3 wins', group: 'more' },
+  { id: 'pvp', label: 'PvP Duel', blurb: 'Online friend-code battles', group: 'more' },
   { id: 'pass', label: 'Pass & Play', blurb: 'Local 2-player hotseat', group: 'more' },
   { id: 'sandbox', label: 'Sandbox', blurb: 'Custom game lab', group: 'more' },
 ];
@@ -932,6 +934,10 @@ export default function App() {
                 onStartBattle={startCrawlBattle}
                 onGoDecks={() => goToDecks(null)}
               />
+            )}
+
+            {modeTab === 'pvp' && (
+              <PvpScreen profile={profile} setProfile={setProfile} cloudSync={cloudSync} />
             )}
 
             {modeTab === 'sandbox' && (

@@ -117,6 +117,10 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   collected deck list (same deck allowed); each deck brings its own Raid Leader, the screen
   hides hands and prompts when to pass, and both sides use the full battle engine (matchup
   badges, leader powers, keywords, terrain).
+- **PvP Duel (online friend-code battles)** — sign in with Supabase, pick a valid deck,
+  create a 6-character match code, and a friend joins with their own deck. Turn-based matches
+  sync live through Supabase Realtime (with polling fallback), are saved for resume later,
+  and support forfeit/cancel. Host is engine side `player`, guest is swapped for display.
 - **Boss mastery & collection QOL** — win tracking per boss upgrades portraits with gold mastery
   frames at 10 wins; mark wishlist cards and see their total crafting dust cost on the Battle
   screen; claim one-time expansion completion rewards (coins, dust, extra Legendary + the
@@ -171,7 +175,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   to sync your save across devices (Awards → Stats, Cosmetics & Save → Cloud Sync).
   Local-first: disconnected/offline play is unchanged; conflicts are resolved with clear
   “Use Cloud Save” / “Upload This Device” choices.
-- **166 unit tests** covering the battle engine, boss keywords (including Summon tokens,
+- **168 unit tests** covering the battle engine, boss keywords (including Summon tokens,
   Lifesteal and Momentum), boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
   difficulties, expansion packs, Campaign, Boss Rush, Daily Challenge, Tavern Brawl,
   Raid Crawl, Sandbox, guided tutorial, deck analysis, RB2 share codes, Achievements,
@@ -791,6 +795,30 @@ preview), the panel shows an unavailable notice and local play is unaffected.
 - Both players use the full rules: terrain, keywords, matchup badges, leader powers, spells,
   retreats, promotions and attack previews.
 
+### PvP Duel (online friend-code battles)
+
+**Modes → PvP Duel** adds online turn-based duels using the Supabase project:
+
+- **Requires sign-in** (email magic link or Discord via **Awards → Stats, Cosmetics & Save →
+  Cloud Sync**).
+- **Host flow**: choose a battle-ready deck → **Create Match Code** → share the 6-character
+  code (`ABC123`). The host waits in a live waiting room until the guest joins.
+- **Guest flow**: enter the code → preview the host's deck → choose your deck → **Join & Start
+  Battle**. The canonical match state is created from both decks/leaders/terrains and stored
+  in `pvp_matches`.
+- **Sync**: each move is validated locally with the real engine and sent through the
+  `pvp_apply_state` RPC (row-level security + version/turn checks); the opponent receives it
+  through Supabase Realtime, with a 5-second polling fallback. Both clients display their own
+  side at the bottom (guest view swaps player/ai roles, logs and turn indicator).
+- **Resume/forfeit**: active matches are listed in **Your Matches** so either player can
+  return later. A player can forfeit an active match (opponent wins) or cancel a waiting
+  host match.
+- **Caveat**: like local saves, the engine state is client-authoritative; the database
+  enforces participant/turn/version ordering but not move legality against a modified client.
+  The engine is pure JS, so server-side validation can be added later if needed.
+- **Migration**: apply `supabase/migrations/*_pvp_matches.sql` via `npx supabase db push` to
+  create the table, RPCs, RLS policies and `supabase_realtime` publication membership.
+
 ### Deck rules
 
 A legal deck has **exactly 6 bosses, 5 spells and 1 terrain**, with **at most 2 copies of
@@ -881,6 +909,7 @@ battles.
 │  │  ├─ analyzer.js          # Deck analysis: curve, type coverage, warnings
 │  │  ├─ autoBuild.js         # Auto-Build & Smart Fill deterministic deck construction
 │  │  ├─ deckFilters.js       # Deck search/filter/sort + Starter/Theme/Custom metadata
+│  │  ├─ pvp.js               # Online PvP Supabase RPC client, side-swap view helpers
 │  │  ├─ brawl.js             # Weekly Tavern Brawl generation, modifiers, rewards
 │  │  ├─ raidBosses.js        # Raid Boss deck helper, first-clear rewards, progress
 │  │  ├─ trading.js           # Trade Post API client, escrow helpers, Daily Trade Caravan
@@ -926,6 +955,8 @@ battles.
 │     ├─ CollectionScreen.jsx # Collection tab: browse, craft and dust cards
 │     ├─ TradeScreen.jsx      # Trade Post: create/redeem offers, caravan, my trades, history
 │     ├─ CloudSyncPanel.jsx   # Optional cloud sync sign-in, magic link/OAuth, sync controls
+│     ├─ PvpScreen.jsx        # PvP Duel lobby: create/join friend codes, match list, resume
+│     ├─ PvpBattle.jsx        # Synced turn-based PvP battle screen (reuses the battle UI)
 │     ├─ PacksScreen.jsx      # Packs tab: daily reward/quests, buy packs + flip reveal
 │     ├─ Game.jsx             # Battle screen, AI speed, turn driver, overlays, log, rewards
 │     ├─ CardView.jsx         # Full card rendering (bosses + spells)
@@ -947,6 +978,7 @@ battles.
 │  ├─ trading.test.js         # Trade escrow/accept/claim/cancel, caravan generation, save sanitation
 │  ├─ decktools.test.js       # Auto-Build/Smart Fill, deck filters, casual AI theme decks
 │  ├─ sync.test.js            # Cloud sync config detection, decisions and local metadata sanitation
+│  ├─ pvp.test.js             # PvP state setup, side-swapping view/action mapping
 │  └─ expansions.test.js      # Expansion mapping, pack pools and roster balance
 ```
 
@@ -1007,7 +1039,7 @@ battles.
 npm test
 ```
 
-The suite (166 tests) covers:
+The suite (168 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 21 spells, 22 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -1022,6 +1054,8 @@ The suite (166 tests) covers:
 - starter profile, starter collection, 12 expansion theme decks (validity + expansion mapping), existing-save theme grant migration and deck validation (counts, ownership, copy limit)
 - deck tools: Auto-Build/Smart Fill legality and ownership, deck filters/search/sort/unfinished
   toggle, and normal AI mixing preset + expansion theme decks
+- PvP Duel: canonical host/guest state creation, side-swap view mapping, action side mapping,
+  participant/opponent naming
 - `canAddCard` limit explanations and all deck CRUD helpers (create/rename/delete/active)
 - expansion packs: 6 bosses (5 from the selected expansion + 1 Rare+ wildcard), no spells or terrain,
   deterministic seeds, duplicate-softening, unknown-expansion rejection and the 20-pack
