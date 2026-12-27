@@ -35,6 +35,11 @@ import { playSound } from '../audio.js';
 const TOTAL_CARDS = BOSS_LIST.length + SPELL_LIST.length + TERRAIN_LIST.length;
 const PACK_EXPANSION_KEY = 'raidbound-pack-expansion-v1';
 const SKIP_REVEAL_KEY = 'raidbound-skip-reveal-v1';
+// Shared timing for the CSS card-flip animation and the per-card flip sound.
+const FLIP_START_S = 0.3;
+const FLIP_STAGGER_S = 0.34;
+const FLIP_START_MS = FLIP_START_S * 1000;
+const FLIP_STAGGER_MS = FLIP_STAGGER_S * 1000;
 
 function readAutoSkip() {
   try {
@@ -122,12 +127,16 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
     soundTimersRef.current = [];
   }
 
-  function playPackSounds(cards, free = false, step = 340) {
+  function playPackSounds(cards, free = false) {
     if (autoSkip) return;
     clearSoundTimers();
     playSound(free ? 'daily' : 'pack');
+    // Match the CSS pack-flip animation delay exactly so each tick lands on its card.
     cards.forEach((_, i) => {
-      const timer = setTimeout(() => playSound('flip'), 620 + i * step);
+      const timer = setTimeout(
+        () => playSound('flip'),
+        Math.round(FLIP_START_MS + i * FLIP_STAGGER_MS),
+      );
       soundTimersRef.current.push(timer);
     });
   }
@@ -191,7 +200,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
       setRevealKey((k) => k + 1);
       setSkipReveal(autoSkip);
       setToast(null);
-      playPackSounds(packs.flat(), false, count > 5 ? 70 : 110);
+      playPackSounds(packs.flat());
     } catch (err) {
       setToast(err.message);
     }
@@ -639,7 +648,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
                       style={{
                         '--rc': rarity.color,
                         '--rglow': rarity.glow,
-                        '--delay': `${0.3 + globalIndex * 0.34}s`,
+                        '--delay': `${FLIP_START_S + globalIndex * FLIP_STAGGER_S}s`,
                       }}
                     >
                       <div className={`pack-card pack-card--${card.rarity}`}>
