@@ -12,6 +12,7 @@ export default defineConfig({
             return 'react-vendor';
           }
           if (id.includes('src/data/worldBosses.js')) return 'world-bosses';
+          if (id.includes('/src/data/')) return 'game-data';
           return undefined;
         },
       },

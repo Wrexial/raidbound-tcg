@@ -6,6 +6,83 @@ import { CARDS, TYPES, TYPE_ORDER } from '../data/cards.js';
 import { hasKeyword } from '../data/keywords.js';
 
 const HEALING_EFFECTS = new Set(['heal', 'healAll', 'drain', 'mend']);
+const OPENING_HAND_SIZE = 5;
+
+function seededRng(seed) {
+  let a = (Number(seed) || 1) >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleWithRng(list, rng) {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/**
+ * Simulate opening hands for a deck (same mulligan rule as the engine):
+ * draw 5, keep mulliganing until a boss is in hand.
+ */
+export function simulateOpeningHands(cardIds = [], options = {}) {
+  const iterations = Math.max(1, Math.min(5000, Math.floor(options.iterations || 400)));
+  const seed = Number.isFinite(options.seed) ? options.seed : 1;
+  const rng = options.rng || seededRng(seed);
+  const cards = (cardIds || []).filter((id) => CARDS[id]);
+  if (cards.length === 0) {
+    return {
+      iterations: 0,
+      handSize: 0,
+      naturalBossRate: 0,
+      bossRate: 0,
+      avgBosses: 0,
+      avgSpells: 0,
+      samples: [],
+    };
+  }
+  const handSize = Math.min(OPENING_HAND_SIZE, cards.length);
+  let naturalBossHands = 0;
+  let finalBossHands = 0;
+  let totalBosses = 0;
+  let totalSpells = 0;
+  const samples = [];
+  for (let i = 0; i < iterations; i += 1) {
+    let deck = shuffleWithRng(cards, rng);
+    let hand = deck.splice(0, handSize);
+    if (hand.some((id) => CARDS[id]?.kind === 'boss')) naturalBossHands += 1;
+    let guard = 0;
+    while (!hand.some((id) => CARDS[id]?.kind === 'boss') && deck.length > 0 && guard < 20) {
+      deck.push(...hand);
+      deck = shuffleWithRng(deck, rng);
+      hand = deck.splice(0, handSize);
+      guard += 1;
+    }
+    const hasBoss = hand.some((id) => CARDS[id]?.kind === 'boss');
+    if (hasBoss) finalBossHands += 1;
+    totalBosses += hand.filter((id) => CARDS[id]?.kind === 'boss').length;
+    totalSpells += hand.filter((id) => CARDS[id]?.kind === 'spell').length;
+    if (samples.length < 2 && i % Math.max(1, Math.floor(iterations / 2)) === 0) {
+      samples.push([...hand]);
+    }
+  }
+  return {
+    iterations,
+    handSize,
+    naturalBossRate: naturalBossHands / iterations,
+    bossRate: finalBossHands / iterations,
+    avgBosses: Math.round((totalBosses / iterations) * 10) / 10,
+    avgSpells: Math.round((totalSpells / iterations) * 10) / 10,
+    samples,
+  };
+}
 
 export function analyzeDeck(cardIds = []) {
   const bosses = [];

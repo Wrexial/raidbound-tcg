@@ -20,6 +20,12 @@ export const MAX_CREATED_TRADES = 20;
 export const MAX_TRADE_HISTORY = 30;
 export const TRADE_EXPIRY_DAYS = 7;
 
+/** Build a shareable invite URL that opens the Trade tab with the code prefilled. */
+export function buildTradeInviteUrl(code, origin, pathname) {
+  const clean = String(code || '').trim().toUpperCase();
+  return `${origin}${pathname}?trade=${encodeURIComponent(clean)}`;
+}
+
 /* ------------------------------------------------------------------------- */
 /* HTTP client                                                                */
 /* ------------------------------------------------------------------------- */
@@ -184,6 +190,21 @@ function bumpTradeStat(profile) {
 /* ------------------------------------------------------------------------- */
 /* Local trade state transitions                                               */
 /* ------------------------------------------------------------------------- */
+
+/** Score how well a looked-up trade offer matches the viewer's wishlist and collection. */
+export function analyzeTradeMatch(profile, offer) {
+  const wish = new Set(profile?.wishlist || []);
+  const give = Array.isArray(offer?.give) ? offer.give : [];
+  const want = Array.isArray(offer?.want) ? offer.want : [];
+  const wishlistMatches = [...new Set(give.filter((id) => wish.has(id) && CARDS[id]))];
+  const canFulfill = want.length === 0 || tradeBlockReason(profile, want) === null;
+  return {
+    wishlistMatches,
+    canFulfill,
+    isGift: want.length === 0,
+    score: wishlistMatches.length * 2 + (canFulfill ? 1 : 0),
+  };
+}
 
 export function validateCreateOffer(profile, give, want) {
   const giveReason = tradeBlockReason(profile, give);

@@ -14,6 +14,8 @@ import {
   caravanDateKey,
   countCards,
   MAX_TRADE_CARDS,
+  analyzeTradeMatch,
+  buildTradeInviteUrl,
 } from '../game/trading.js';
 import { Emblem } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
@@ -76,7 +78,7 @@ function CardLine({ cardId, label }) {
   );
 }
 
-export default function TradeScreen({ profile, setProfile }) {
+export default function TradeScreen({ profile, setProfile, initialCode = null }) {
   const [give, setGive] = useState([]);
   const [want, setWant] = useState([]);
   const [toast, setToast] = useState(null);
@@ -90,6 +92,7 @@ export default function TradeScreen({ profile, setProfile }) {
   const [myError, setMyError] = useState(null);
   const [myLoading, setMyLoading] = useState(false);
   const refreshedRef = useRef(false);
+  const handledInitialCodeRef = useRef('');
 
   const collection = profile.collection || {};
   const wishlist = useMemo(
@@ -125,6 +128,16 @@ export default function TradeScreen({ profile, setProfile }) {
     // Lazily generate today's offline Trade Caravan offers once duplicates exist.
     setProfile((prev) => ensureCaravanOffers(prev, new Date()).profile);
   }, [profile.collection, setProfile]);
+
+  useEffect(() => {
+    if (!initialCode) return;
+    const code = String(initialCode).trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    if (!/^RBX-[A-Z0-9]{6}$/.test(code) || handledInitialCodeRef.current === code) return;
+    handledInitialCodeRef.current = code;
+    setCodeInput(code);
+    handleLookup(code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCode]);
 
   useEffect(() => {
     if (refreshedRef.current || createdTrades.length === 0) return;
@@ -200,10 +213,10 @@ export default function TradeScreen({ profile, setProfile }) {
     }
   }
 
-  async function handleLookup() {
+  async function handleLookup(codeOverride = null) {
     setLookupError(null);
     setLookup(null);
-    const code = codeInput.trim().toUpperCase();
+    const code = String(codeOverride ?? codeInput).trim().toUpperCase();
     if (!/^RBX-[A-Z0-9]{6}$/.test(code)) {
       setLookupError('Enter a trade code like RBX-ABC123.');
       return;
@@ -324,6 +337,11 @@ export default function TradeScreen({ profile, setProfile }) {
     } catch {
       setToast(text);
     }
+  }
+
+  function copyInviteLink(code) {
+    const url = buildTradeInviteUrl(code, window.location.origin, window.location.pathname);
+    copyText(url, 'Trade invite link copied — it opens the Trade tab with the code prefilled!');
   }
 
   const giveCounts = countCards(give);
@@ -463,6 +481,13 @@ export default function TradeScreen({ profile, setProfile }) {
               >
                 Copy Code
               </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => copyInviteLink(createdCode)}
+              >
+                Copy Invite Link
+              </button>
             </div>
           )}
         </section>
@@ -500,6 +525,7 @@ export default function TradeScreen({ profile, setProfile }) {
             )}
             {lookup?.offer && (() => {
               const ownOffer = createdTrades.some((t) => t.code === lookup.offer.code);
+              const match = analyzeTradeMatch(profile, lookup.offer);
               return (
               <div className="trade-offer-preview">
                 <div className="trade-offer-preview__head">
@@ -511,6 +537,20 @@ export default function TradeScreen({ profile, setProfile }) {
                 <p className="pack-note">
                   Offered by <b>{lookup.offer.senderName}</b>
                 </p>
+                {match.wishlistMatches.length > 0 && (
+                  <p className="trade-match-note">
+                    ★ Wishlist match: {match.wishlistMatches.map((id) => getCard(id).name).join(', ')}
+                  </p>
+                )}
+                {lookup.offer.status === 'open' && !ownOffer && (
+                  <p className={`trade-match-note ${match.canFulfill ? 'is-good' : 'is-warn'}`}>
+                    {match.isGift
+                      ? 'Gift offer — no cards requested.'
+                      : match.canFulfill
+                        ? 'You can fulfill their request.'
+                        : 'You cannot fulfill their request yet.'}
+                  </p>
+                )}
                 <div className="trade-offer-section">
                   <span className="trade-label">They give</span>
                   <div className="trade-card-lines">
@@ -656,6 +696,13 @@ export default function TradeScreen({ profile, setProfile }) {
                       onClick={() => copyText(trade.code, 'Trade code copied!')}
                     >
                       Copy Code
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--ghost"
+                      onClick={() => copyInviteLink(trade.code)}
+                    >
+                      Invite Link
                     </button>
                   </div>
                   <div className="my-trade-row__cards">

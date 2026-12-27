@@ -671,6 +671,24 @@ export default function StatsProfilePanel({ profile, setProfile, setToast, cloud
           </button>
           <button
             type="button"
+            className={`btn ${profile.settings?.reducedMotion ? 'btn--active' : ''}`}
+            onClick={() => {
+              setProfile((prev) => ({
+                ...prev,
+                settings: {
+                  ...(prev.settings || {}),
+                  reducedMotion: !prev.settings?.reducedMotion,
+                },
+              }));
+              playSound('click');
+            }}
+            aria-pressed={!!profile.settings?.reducedMotion}
+            title="Reduce animations and motion effects across the game"
+          >
+            ◌ Reduced Motion: {profile.settings?.reducedMotion ? 'On' : 'Off'}
+          </button>
+          <button
+            type="button"
             className={`btn ${profile.settings?.duplicateProtection !== false ? 'btn--active' : ''}`}
             onClick={() => {
               setProfile((prev) => ({

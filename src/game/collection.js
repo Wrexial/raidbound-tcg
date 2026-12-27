@@ -234,6 +234,7 @@ export function createStarterProfile() {
       duplicateProtection: true,
       highContrast: false,
       largeText: false,
+      reducedMotion: false,
     },
     leaderId: DEFAULT_LEADER_ID,
     xp: 0,
@@ -627,6 +628,21 @@ export function createDeck(profile, name = null) {
     cards: [],
   };
   return { ...profile, decks: [...profile.decks, deck] };
+}
+
+export function duplicateDeck(profile, deckId) {
+  if (profile.decks.length >= MAX_DECKS) return profile;
+  const source = profile.decks.find((d) => d.id === deckId);
+  if (!source) return profile;
+  const suffix = ' Copy';
+  const copyName = `${String(source.name || 'Deck').slice(0, 24 - suffix.length)}${suffix}`;
+  const copy = {
+    id: nextDeckId(profile),
+    name: copyName,
+    leaderId: normalizeLeaderId(source.leaderId),
+    cards: [...source.cards],
+  };
+  return { ...profile, decks: [...profile.decks, copy] };
 }
 
 export function renameDeck(profile, deckId, name) {
@@ -1286,6 +1302,7 @@ export function normalizeProfile(raw) {
     duplicateProtection: rawSettings.duplicateProtection !== false,
     highContrast: !!rawSettings.highContrast,
     largeText: !!rawSettings.largeText,
+    reducedMotion: !!rawSettings.reducedMotion,
   };
   const rawBonusBacks = Array.isArray(raw.bonusCardBacks) ? raw.bonusCardBacks : [];
   const rewardExpansions = {};

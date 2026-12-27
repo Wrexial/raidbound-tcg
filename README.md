@@ -121,13 +121,23 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **PvP Duel (online friend-code battles)** — sign in with Supabase, pick a valid deck,
   create a 6-character match code, and a friend joins with their own deck. Turn-based matches
   sync live through Supabase Realtime (with polling fallback), are saved for resume later,
-  and support forfeit/cancel, invite links (`?pvp=CODE`), rematches and win/loss/best-streak
-  tracking. Host is engine side `player`, guest is swapped for display.
+  and support forfeit/cancel, invite links (`?pvp=CODE`), rematches, turn alerts (tab title +
+  toast), copyable result summaries and win/loss/best-streak tracking. Host is engine side
+  `player`, guest is swapped for display.
 - **Boss mastery & collection QOL** — win tracking per boss upgrades portraits with gold mastery
-  frames at 10 wins; mark wishlist cards and see their total crafting dust cost on the Battle
-  screen; claim one-time expansion completion rewards (coins, dust, extra Legendary + the
-  **Set Collector** card back); daily discounted shop card; 100 coins → 20 dust exchange.
-- **Achievements, levels & cosmetics** — 26 long-term goals across battles, packs, collection,
+  frames at 10 wins (plus a mastered-boss counter on the Battle screen); mark wishlist cards and
+  see their total crafting dust cost on the Battle screen; filter the Collection by Owned /
+  Missing / Wishlist and sort bosses by owned count; claim one-time expansion completion rewards
+  (coins, dust, extra Legendary + the **Set Collector** card back); daily discounted shop card;
+  100 coins → 20 dust exchange.
+- **Deck Builder tools** — Auto-Build, Smart Fill, Duplicate, Clear, deck share/import codes with
+  copyable deck links, and an **Opening Hand Simulator** (natural boss odds, average boss/spell
+  counts, re-rollable sample hands using the engine's mulligan rule).
+- **QOL & resilience** — cloud sync status chip in the nav, Trade nav badge for claimable offers,
+  global `?` rules shortcut / `Esc` close, copyable battle result summaries, Reduced Motion
+  accessibility setting, a React error boundary with recovery buttons, split card-data/vendor
+  bundles (no >500 kB chunk warning) and a versioned service worker that skips caching API calls.
+- **Achievements, levels & cosmetics** — 32 long-term goals across battles, packs, collection,
   crafting, Arena, Campaign, Boss Rush, Daily Challenges, Tavern Brawl, Puzzles and login
   streaks. Claim coin/dust rewards and equip cosmetic titles, card backs and menu themes.
   Earn XP from every activity to level up (level 1–30) and unlock cosmetics.
@@ -171,13 +181,14 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **PWA / offline support** — installable web app manifest with icons, a service worker caching
   the app shell/assets, and an in-app **new version available** reload prompt.
 - **Trading Post & Daily Trade Caravan** — a real TCG trading layer: create async trade offers
-  backed by a Netlify Function + Blobs (shareable `RBX-XXXXXX` codes, escrowed cards, cancel/
-  claim flows), plus offline daily barter deals that swap duplicate cards for new ones.
+  backed by a Netlify Function + Blobs (shareable `RBX-XXXXXX` codes, `?trade=CODE` invite
+  links, wishlist-match badges on looked-up offers, escrowed cards, cancel/claim flows), plus
+  offline daily barter deals that swap duplicate cards for new ones.
 - **Optional cloud save sync (Supabase)** — sign in with an email magic link or Discord OAuth
   to sync your save across devices (Awards → Stats, Cosmetics & Save → Cloud Sync).
   Local-first: disconnected/offline play is unchanged; conflicts are resolved with clear
   “Use Cloud Save” / “Upload This Device” choices.
-- **168 unit tests** covering the battle engine, boss keywords (including Summon tokens,
+- **176 unit tests** covering the battle engine, boss keywords (including Summon tokens,
   Lifesteal and Momentum), boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
   difficulties, expansion packs, Campaign, Boss Rush, Daily Challenge, Tavern Brawl,
   Raid Crawl, Sandbox, guided tutorial, deck analysis, RB2 share codes, Achievements,
@@ -536,6 +547,7 @@ proposed types and instance names.
 - **Daily Trade Caravan** — solo/offline fallback: up to 3 daily barter offers generated from
   your duplicate cards (1 duplicate → another card of the same or higher rarity). Offers rotate
   daily and each can be claimed once per day.
+- **Invite links & wishlist matches** — every trade code has a **Copy Invite Link** button (`?trade=CODE` opens Trade with the code prefilled and looked up); looked-up offers highlight cards on your wishlist and whether you can fulfill the sender's request.
 - **Trader name** — uses the existing profile display name (`onlineName`) and can be edited in
   the Trading screen; shown on offers you create.
 - **Trade history** — recent create/accept/claim/cancel/caravan activity is saved on your
@@ -651,12 +663,12 @@ The **Rush** tab is a no-entry-fee, eight-wave survival gauntlet:
 
 ### Achievements & titles
 
-The **Awards** tab tracks 30 achievements, including First Blood, Raid Veteran, Pack Rat,
+The **Awards** tab tracks 32 achievements, including First Blood, Raid Veteran, Pack Rat,
 Collector, Legend Hunter, Spellbook, World Tour, Arena Champion, Arena Veteran, Campaign
 Trail, Chapter Master, Raidbound Champion, Gauntlet Champion, Endless Conqueror, Master
 Crafter, Dust Buster, Daily Devotee, Rising Raid Leader, Veteran Commander, Dedicated Raider,
 Brawl Champion, Puzzle Master, Crawl Conqueror, Raid Boss Slayer, Raid Boss Legend,
-Duelist and Gladiator. Progress is
+Duelist, Gladiator, Hat Trick and Trade Baron. Progress is
 derived from your save automatically; completed achievements can be claimed once for
 coins/dust and, for some, a cosmetic title. Claimed titles can be equipped from the Awards
 tab and appear as a chip on the Battle screen.
@@ -787,8 +799,8 @@ server). Without config the feature stays hidden/disabled and the game remains l
 ### Cloud Leaderboard
 
 A Netlify Function (`netlify/functions/leaderboard.mjs` using **Netlify Blobs**) stores optional
-online top-25 leaderboards for Boss Rush, Raid Crawl, Daily Challenge, Tavern Brawl and PvP
-Duel. Open
+online top-25 leaderboards for Boss Rush, Raid Crawl, Daily Challenge, Tavern Brawl, PvP Duel
+and Raid Boss. Open
 **Awards → Stats, Cosmetics & Save → Cloud Leaderboard** to pick a mode, set a display name,
 submit your score and refresh rankings. If the function isn't reachable (offline/static
 preview), the panel shows an unavailable notice and local play is unaffected.
@@ -816,6 +828,8 @@ preview), the panel shows an unavailable notice and local play is unaffected.
 - **Guest flow**: enter the code → preview the host's deck → choose your deck → **Join & Start
   Battle**. The canonical match state is created from both decks/leaders/terrains and stored
   in `pvp_matches`.
+- **Alerts**: waiting-room joins and incoming turns trigger in-app toasts and a `⚔ Your turn`
+  tab-title update; finished matches offer a copyable result summary.
 - **Sync**: each move is validated locally with the real engine and sent through the
   `pvp_apply_state` RPC (row-level security + version/turn checks); the opponent receives it
   through Supabase Realtime, with a 5-second polling fallback. Both clients display their own
@@ -826,7 +840,8 @@ preview), the panel shows an unavailable notice and local play is unaffected.
   with the same deck snapshot and a new shareable code.
 - **Records**: finished duels are recorded once per profile with PvP wins/losses and best
   streak (plus XP, general win/loss totals, history and daily quest wins), feeding the
-  **Duelist** and **Gladiator** achievements/titles and the **PvP Duel** cloud leaderboard.
+  **Duelist**, **Gladiator** and **Hat Trick** achievements/titles and the **PvP Duel** cloud
+  leaderboard.
 - **Caveat**: like local saves, the engine state is client-authoritative; the database
   enforces participant/turn/version ordering but not move legality against a modified client.
   The engine is pure JS, so server-side validation can be added later if needed.
@@ -905,7 +920,7 @@ battles.
 │  │  ├─ raidBosses.js        # 8 synthetic Raid Boss cards + definitions (not collectible)
 │  │  ├─ leaders.js           # 8 Raid Leaders + once-per-game commander powers (per deck)
 │  │  ├─ worldBosses.js       # 69 generated open-world bosses (from the catalog)
-│  │  ├─ achievements.js      # 30 achievement definitions, rewards and titles
+│  │  ├─ achievements.js      # 32 achievement definitions, rewards and titles
 │  │  ├─ cosmetics.js         # Card backs (incl. Raid Breaker) + menu themes unlocked by level/rewards
 │  │  ├─ campaign.js          # 12 expansion chapters, 48 deterministic preset missions
 │  │  ├─ decks.js             # 5 preset AI decks
@@ -1053,7 +1068,7 @@ battles.
 npm test
 ```
 
-The suite (170 tests) covers:
+The suite (176 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 24 spells, 24 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -1070,6 +1085,8 @@ The suite (170 tests) covers:
   toggle, and normal AI mixing preset + expansion theme decks
 - PvP Duel: canonical host/guest state creation, side-swap view mapping, action side mapping,
   participant/opponent naming, invite links and once-per-match PvP record/streak tracking
+- improvements batch: opening-hand simulator determinism, deck duplication/cap, trade invite
+  links + wishlist matching, battle result summaries, new achievements and Raid Boss leaderboard
 - `canAddCard` limit explanations and all deck CRUD helpers (create/rename/delete/active)
 - expansion packs: 6 bosses (5 from the selected expansion + 1 Rare+ wildcard), no spells or terrain,
   deterministic seeds, duplicate-softening, unknown-expansion rejection and the 20-pack

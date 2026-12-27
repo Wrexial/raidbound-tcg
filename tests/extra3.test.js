@@ -393,7 +393,7 @@ test('normalizeProfile preserves new QOL fields and sanitizes them', () => {
   const start = createStarterProfile();
   const raw = {
     ...start,
-    settings: { aiDifficulty: 'hard', duplicateProtection: false, highContrast: true, largeText: true },
+    settings: { aiDifficulty: 'hard', duplicateProtection: false, highContrast: true, largeText: true, reducedMotion: false },
     mastery: { ragnaros: 12, bogus: 3, onyxia: 4 },
     wishlist: ['deathwing', 'bogus', 'deathwing'],
     expansionRewards: { classic: true, bogus: true },
@@ -406,6 +406,7 @@ test('normalizeProfile preserves new QOL fields and sanitizes them', () => {
     duplicateProtection: false,
     highContrast: true,
     largeText: true,
+    reducedMotion: false,
   });
   assert.deepEqual(norm.mastery, { ragnaros: 12, onyxia: 4 });
   assert.deepEqual(norm.wishlist, ['deathwing']);

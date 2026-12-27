@@ -131,6 +131,9 @@ export default function PlayScreen({
           {profile.activeTitle && (
             <span className="reward-chip reward-chip--title">🏆 {profile.activeTitle}</span>
           )}
+          {mastered.size > 0 && (
+            <span className="reward-chip">✦ {mastered.size} bosses mastered</span>
+          )}
         </div>
       </header>
 

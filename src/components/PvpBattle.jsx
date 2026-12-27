@@ -20,6 +20,7 @@ import SoundToggle from './SoundToggle.jsx';
 import ArenaBanner from './ArenaBanner.jsx';
 import { Portrait } from './Portrait.jsx';
 import { playSound } from '../audio.js';
+import { buildBattleSummary } from '../game/share.js';
 
 export default function PvpBattle({
   canonicalState,
@@ -47,6 +48,7 @@ export default function PvpBattle({
   const [saving, setSaving] = useState(false);
   const logRef = useRef(null);
   const sndRef = useRef({ logSeq: game.logSeq || 0, hitSeq: game.hitSeq || 0 });
+  const hadOpponentTurnRef = useRef(false);
 
   const player = game.players[PLAYER];
   const ai = game.players[AI];
@@ -84,6 +86,35 @@ export default function PvpBattle({
     const timer = setTimeout(() => setToast(null), 2800);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  // Tab title reflects whose turn it is (visible even when the tab is in the background).
+  useEffect(() => {
+    const base = 'Raidbound TCG';
+    if (game.winner) {
+      document.title = game.winner === PLAYER ? '🏆 Victory — Raidbound TCG' : 'Defeat — Raidbound TCG';
+    } else if (isMyTurn) {
+      document.title = '⚔ Your turn — Raidbound TCG';
+    } else {
+      document.title = base;
+    }
+    return () => {
+      document.title = base;
+    };
+  }, [isMyTurn, game.winner]);
+
+  // Toast when the opponent finishes their turn and control returns to us.
+  useEffect(() => {
+    if (game.phase !== 'battle' || game.winner) return;
+    if (game.activePlayer === AI) {
+      hadOpponentTurnRef.current = true;
+      return;
+    }
+    if (game.activePlayer === PLAYER && hadOpponentTurnRef.current) {
+      hadOpponentTurnRef.current = false;
+      setToast('Your turn — opponent has moved.');
+      playSound('click');
+    }
+  }, [game.activePlayer, game.phase, game.winner]);
 
   useEffect(() => {
     if (!raidBanner) return undefined;
@@ -427,6 +458,27 @@ export default function PvpBattle({
   }
 
   const isWin = game.winner === PLAYER;
+
+  async function handleShareResult() {
+    const text = buildBattleSummary({
+      won: isWin,
+      mode: 'PvP Duel',
+      opponentName,
+      turns: game.turn,
+      code: matchCode,
+    });
+    if (!navigator.clipboard?.writeText) {
+      setToast('Clipboard unavailable.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setToast('Result copied — share your duel!');
+      playSound('click');
+    } catch {
+      setToast('Could not copy the result summary.');
+    }
+  }
 
   let hint;
   if (choosingStarter) {
@@ -916,6 +968,9 @@ export default function PvpBattle({
                   Rematch
                 </button>
               )}
+              <button type="button" className="btn btn--ghost" onClick={handleShareResult}>
+                📋 Share Result
+              </button>
               <button
                 type="button"
                 className={`btn ${onRematch ? 'btn--ghost' : 'btn--primary'}`}

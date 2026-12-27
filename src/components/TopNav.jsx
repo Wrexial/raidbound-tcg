@@ -93,7 +93,7 @@ function TabIcon({ id }) {
   }
 }
 
-export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {} }) {
+export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, sync = null }) {
   function go(id) {
     playSound('click');
     onTab(id);
@@ -126,6 +126,18 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {} }
       </nav>
 
       <div className="nav__right">
+        {sync && (
+          <button
+            type="button"
+            className={`sync-chip sync-chip--${sync.key}`}
+            onClick={() => go('achievements')}
+            title={`${sync.title} Click to open Cloud Sync settings.`}
+            aria-label={`Save status: ${sync.label}. ${sync.title}`}
+          >
+            <span className="sync-chip__dot" aria-hidden="true" />
+            <span className="sync-chip__label">{sync.label}</span>
+          </button>
+        )}
         <span className="coin-chip" title="Coins — win battles to earn more">
           <CoinIcon size={15} /> {coins}
         </span>

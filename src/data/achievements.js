@@ -281,6 +281,26 @@ export const ACHIEVEMENTS = [
     dust: 100,
     title: 'Gladiator',
   },
+  {
+    id: 'pvp-hat-trick',
+    name: 'Hat Trick',
+    desc: 'Win 3 PvP Duels in a row.',
+    metric: 'pvpBestStreak',
+    goal: 3,
+    coins: 350,
+    dust: 50,
+    title: 'Hat Trick',
+  },
+  {
+    id: 'trade-baron',
+    name: 'Trade Baron',
+    desc: 'Complete 5 trades.',
+    metric: 'tradesCompleted',
+    goal: 5,
+    coins: 350,
+    dust: 50,
+    title: 'Trade Baron',
+  },
 ];
 
 export const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));

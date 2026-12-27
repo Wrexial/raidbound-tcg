@@ -168,6 +168,14 @@ function readPvpCode() {
   }
 }
 
+function readTradeCode() {
+  try {
+    return new URLSearchParams(window.location.search).get('trade');
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const [profile, setProfile] = useState(() => loadProfile());
   const [tab, setTab] = useState(() => {
@@ -175,6 +183,7 @@ export default function App() {
       const params = new URLSearchParams(window.location.search);
       if (params.get('deck')) return 'decks';
       if (params.get('pvp')) return 'modes';
+      if (params.get('trade')) return 'trade';
       return 'play';
     } catch {
       return 'play';
@@ -208,11 +217,29 @@ export default function App() {
     const root = document.documentElement;
     root.classList.toggle('high-contrast', !!profile.settings?.highContrast);
     root.classList.toggle('large-text', !!profile.settings?.largeText);
-  }, [profile.settings?.highContrast, profile.settings?.largeText]);
+    root.classList.toggle('reduced-motion', !!profile.settings?.reducedMotion);
+  }, [profile.settings?.highContrast, profile.settings?.largeText, profile.settings?.reducedMotion]);
 
   useEffect(() => {
     ensureMusicStarted();
   }, []);
+
+  // Global keyboard shortcut: ? toggles the rules reference, Esc closes modals.
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const target = e.target;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setShowRules((v) => !v);
+      } else if (e.key === 'Escape' && showRules) {
+        setShowRules(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showRules]);
 
   useEffect(() => {
     writeStored(ARENA_KEY, arena);
@@ -842,6 +869,7 @@ export default function App() {
   const badges = {
     packs:
       dailyState.packAvailable || dailyState.quests.some((q) => q.complete && !q.claimed),
+    trade: (profile.trades?.created || []).some((t) => t.status === 'accepted'),
     achievements: achState.some((a) => a.complete && !a.claimed),
     modes:
       !isDailyCleared(profile) ||
@@ -851,7 +879,28 @@ export default function App() {
 
   const appClass = `app theme-${profile.theme || 'default'} ${
     profile.settings?.highContrast ? 'high-contrast' : ''
-  } ${profile.settings?.largeText ? 'large-text' : ''}`.trim();
+  } ${profile.settings?.largeText ? 'large-text' : ''} ${
+    profile.settings?.reducedMotion ? 'reduced-motion' : ''
+  }`.trim();
+  const syncInfo = (() => {
+    if (cloudSync.conflict) {
+      return { key: 'conflict', label: 'Sync conflict', title: 'Open Awards → Stats, Cosmetics & Save to resolve the save conflict.' };
+    }
+    switch (cloudSync.status) {
+      case 'synced':
+        return { key: 'synced', label: 'Synced', title: 'Cloud save is up to date.' };
+      case 'syncing':
+        return { key: 'syncing', label: 'Saving…', title: 'Saving your progress to the cloud.' };
+      case 'error':
+        return { key: 'error', label: 'Sync error', title: cloudSync.error || 'Cloud sync hit an error.' };
+      case 'checking':
+        return { key: 'checking', label: 'Checking…', title: 'Checking your cloud session.' };
+      case 'disabled':
+        return { key: 'local', label: 'Local save', title: 'Cloud sync is not configured — progress is saved on this device.' };
+      default:
+        return { key: 'local', label: 'Local save', title: 'Sign in via Awards → Stats, Cosmetics & Save → Cloud Sync to sync saves.' };
+    }
+  })();
   const cardBack = profile.cardBack || 'default';
 
   return (
@@ -865,6 +914,7 @@ export default function App() {
         coins={profile.coins}
         dust={profile.dust}
         badges={badges}
+        sync={syncInfo}
         onRules={() => setShowRules(true)}
       />
 
@@ -1041,7 +1091,11 @@ export default function App() {
         )}
 
         {tab === 'trade' && (
-          <TradeScreen profile={profile} setProfile={setProfile} />
+          <TradeScreen
+            profile={profile}
+            setProfile={setProfile}
+            initialCode={readTradeCode()}
+          />
         )}
 
         {tab === 'packs' && (

@@ -39,6 +39,8 @@ export function metricValue(profile, metric) {
       return stats.pvpWins || 0;
     case 'pvpBestStreak':
       return stats.pvpBestStreak || 0;
+    case 'tradesCompleted':
+      return stats.tradesCompleted || 0;
     case 'loginBest':
       return profile?.login?.best || 0;
     case 'puzzlesSolved':

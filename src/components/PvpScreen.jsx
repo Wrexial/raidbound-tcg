@@ -107,6 +107,7 @@ export default function PvpScreen({ profile, setProfile, cloudSync, initialCode 
   const [realtimeNote, setRealtimeNote] = useState(null);
   const [copied, setCopied] = useState(false);
   const handledInitialCodeRef = useRef('');
+  const prevActiveStatusRef = useRef(null);
 
   const userId = cloudSync?.user?.id || null;
   const configured = !!cloudSync?.configured;
@@ -185,6 +186,17 @@ export default function PvpScreen({ profile, setProfile, cloudSync, initialCode 
     handleLookup(code);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedIn, initialCode]);
+
+  // Notify when an opponent joins our waiting match.
+  useEffect(() => {
+    const status = activeMatch?.status || null;
+    const prev = prevActiveStatusRef.current;
+    if (prev === 'waiting' && status === 'active') {
+      setToast('Opponent joined — your PvP battle is ready!');
+      playSound('win');
+    }
+    prevActiveStatusRef.current = status;
+  }, [activeMatch?.status, activeMatch?.id]);
 
   // Record each finished PvP match once on the local profile.
   useEffect(() => {

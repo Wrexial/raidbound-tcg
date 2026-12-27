@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BOSS_LIST,
   SPELL_LIST,
@@ -18,6 +18,7 @@ import {
   validateDeck,
   canAddCard,
   createDeck,
+  duplicateDeck,
   renameDeck,
   deleteDeck,
   setActiveDeck,
@@ -32,7 +33,7 @@ import { Emblem, TypeIcon, MightIcon, RarityGem } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { SpellIcon } from './SpellIcon.jsx';
 import { playSound } from '../audio.js';
-import { analyzeDeck } from '../game/analyzer.js';
+import { analyzeDeck, simulateOpeningHands } from '../game/analyzer.js';
 import { autoBuildDeck } from '../game/autoBuild.js';
 import {
   filterAndSortDecks,
@@ -86,6 +87,7 @@ export default function DeckBuilder({
   const [deckQuery, setDeckQuery] = useState('');
   const [deckSort, setDeckSort] = useState('default');
   const [showUnfinished, setShowUnfinished] = useState(true);
+  const [handSimSeed, setHandSimSeed] = useState(1);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -110,6 +112,11 @@ export default function DeckBuilder({
     profile.decks.find((d) => d.id === selectedId) ||
     profile.decks.find((d) => d.id === profile.activeDeckId) ||
     profile.decks[0];
+
+  const handSim = useMemo(
+    () => simulateOpeningHands(deck?.cards || [], { iterations: 400, seed: handSimSeed }),
+    [deck?.cards, handSimSeed],
+  );
 
   if (!deck) {
     return (
@@ -294,6 +301,33 @@ export default function DeckBuilder({
       setToast(err.message || 'Could not auto-build a deck.');
       playSound('click');
     }
+  }
+
+  function handleClearDeck() {
+    if (deck.cards.length === 0) return;
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(`Remove all cards from "${deck.name || 'Untitled Deck'}"?`)
+    ) {
+      return;
+    }
+    setProfile((prev) => setDeckCards(prev, deck.id, []));
+    setPreviewId(null);
+    setToast('Deck cleared.');
+    playSound('click');
+  }
+
+  function handleDuplicate() {
+    const next = duplicateDeck(profile, deck.id);
+    if (next === profile) {
+      setToast(profile.decks.length >= MAX_DECKS ? 'Deck limit reached.' : 'Could not duplicate this deck.');
+      return;
+    }
+    const copy = next.decks[next.decks.length - 1];
+    setProfile(next);
+    setSelectedId(copy.id);
+    setToast(`Duplicated as "${copy.name}".`);
+    playSound('click');
   }
 
   function handleSmartFill() {
@@ -692,6 +726,28 @@ export default function DeckBuilder({
                 title="Keep your current cards and fill empty slots from your collection"
               >
                 Smart Fill
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={handleDuplicate}
+                disabled={profile.decks.length >= MAX_DECKS}
+                title={
+                  profile.decks.length >= MAX_DECKS
+                    ? 'Deck limit reached'
+                    : 'Create a copy of this deck'
+                }
+              >
+                Duplicate
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={handleClearDeck}
+                disabled={deck.cards.length === 0}
+                title="Remove all cards from this deck"
+              >
+                Clear
               </button>
               <button
                 type="button"
@@ -1280,6 +1336,44 @@ export default function DeckBuilder({
                 <span>Avg Top Cost</span>
                 <b>{analysis.avgCost || '—'}</b>
               </div>
+            </div>
+            <div className="analysis-hands">
+              <div className="analysis-subhead analysis-hands__head">
+                <span>Opening Hand Sim</span>
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => {
+                    setHandSimSeed((n) => n + 1);
+                    playSound('click');
+                  }}
+                  title="Re-roll sample openings"
+                >
+                  🎲 Re-roll
+                </button>
+              </div>
+              {deck.cards.length === 0 ? (
+                <p className="pack-note">Add cards to simulate opening hands.</p>
+              ) : (
+                <>
+                  <div className="analysis-hands__stats">
+                    <span>Natural boss <b>{Math.round(handSim.naturalBossRate * 100)}%</b></span>
+                    <span>Avg bosses <b>{handSim.avgBosses}</b></span>
+                    <span>Avg spells <b>{handSim.avgSpells}</b></span>
+                  </div>
+                  {handSim.samples.map((hand, idx) => (
+                    <div className="analysis-hands__sample" key={idx}>
+                      <span>{idx === 0 ? 'Sample hand' : 'Mulligan sample'}:</span>{' '}
+                      {hand.map((id, i) => (
+                        <span key={`${id}-${i}`}>
+                          {i > 0 ? ', ' : ''}
+                          {getCard(id).name}
+                        </span>
+                      ))}
+                    </div>
+                  ))}
+                </>
+              )}
             </div>
             <div className="analysis-might">
               <div className="analysis-subhead">Attack Might Curve</div>

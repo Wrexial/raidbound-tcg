@@ -53,6 +53,7 @@ export default function CollectionScreen({ profile, setProfile }) {
   const [rarityFilter, setRarityFilter] = useState('all');
   const [sortBy, setSortBy] = useState('type');
   const [wishlistOnly, setWishlistOnly] = useState(false);
+  const [ownedFilter, setOwnedFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [toast, setToast] = useState(null);
@@ -88,10 +89,17 @@ export default function CollectionScreen({ profile, setProfile }) {
       (card.text && card.text.toLowerCase().includes(q))
     );
   };
+  const ownedOk = (card) => {
+    if (ownedFilter === 'all') return true;
+    const owned = collection[card.id] || 0;
+    return ownedFilter === 'owned' ? owned > 0 : owned === 0;
+  };
   const passesCommon = (card) =>
+    ownedOk(card) &&
     (rarityFilter === 'all' || card.rarity === rarityFilter) &&
     (keywordFilter === 'all' || bossKeywords(card).includes(keywordFilter));
   const bossMatches = (card) => {
+    if (!ownedOk(card)) return false;
     if (wishlistOnly && !wishlist.has(card.id)) return false;
     if (filter !== 'all' && card.type !== filter) return false;
     if (expansionFilter !== 'all' && expansionForBoss(card) !== expansionFilter) return false;
@@ -115,19 +123,32 @@ export default function CollectionScreen({ profile, setProfile }) {
           Math.max(...a.attacks.map((x) => x.cost)) -
             Math.max(...b.attacks.map((x) => x.cost)) || a.name.localeCompare(b.name),
       );
+    if (sortBy === 'ownedDesc')
+      return [...list].sort(
+        (a, b) => (collection[b.id] || 0) - (collection[a.id] || 0) || a.name.localeCompare(b.name),
+      );
+    if (sortBy === 'ownedAsc')
+      return [...list].sort(
+        (a, b) => (collection[a.id] || 0) - (collection[b.id] || 0) || a.name.localeCompare(b.name),
+      );
     return list;
   })();
   const visibleBosses = sortedBosses;
   const visibleSpells =
     keywordFilter === 'all' && expansionFilter === 'all'
       ? SPELLS_SORTED.filter(
-          (card) => (!wishlistOnly || wishlist.has(card.id)) && passesCommon(card) && matches(card),
+          (card) =>
+            ownedOk(card) &&
+            (!wishlistOnly || wishlist.has(card.id)) &&
+            passesCommon(card) &&
+            matches(card),
         )
       : [];
   const visibleTerrains =
     keywordFilter === 'all'
       ? TERRAINS_SORTED.filter(
           (card) =>
+            ownedOk(card) &&
             (!wishlistOnly || wishlist.has(card.id)) &&
             (filter === 'all' || card.type === filter) &&
             (expansionFilter === 'all' || card.expansion === expansionFilter) &&
@@ -343,7 +364,25 @@ export default function CollectionScreen({ profile, setProfile }) {
               <option value="hp">Sort: HP (high → low)</option>
               <option value="attack">Sort: Attack damage</option>
               <option value="cost">Sort: Attack cost</option>
+              <option value="ownedDesc">Sort: Owned (most → least)</option>
+              <option value="ownedAsc">Sort: Owned (least → most)</option>
             </select>
+            <button
+              type="button"
+              className={`filter-chip ${ownedFilter === 'owned' ? 'is-active' : ''}`}
+              onClick={() => setOwnedFilter((v) => (v === 'owned' ? 'all' : 'owned'))}
+              aria-pressed={ownedFilter === 'owned'}
+            >
+              ✓ Owned
+            </button>
+            <button
+              type="button"
+              className={`filter-chip ${ownedFilter === 'missing' ? 'is-active' : ''}`}
+              onClick={() => setOwnedFilter((v) => (v === 'missing' ? 'all' : 'missing'))}
+              aria-pressed={ownedFilter === 'missing'}
+            >
+              Missing
+            </button>
             <button
               type="button"
               className={`filter-chip ${wishlistOnly ? 'is-active' : ''}`}
@@ -352,7 +391,7 @@ export default function CollectionScreen({ profile, setProfile }) {
             >
               ★ Wishlist ({wishlist.size})
             </button>
-            {(expansionFilter !== 'all' || keywordFilter !== 'all' || rarityFilter !== 'all' || wishlistOnly) && (
+            {(expansionFilter !== 'all' || keywordFilter !== 'all' || rarityFilter !== 'all' || wishlistOnly || ownedFilter !== 'all') && (
               <button
                 type="button"
                 className="link-btn"
@@ -361,6 +400,7 @@ export default function CollectionScreen({ profile, setProfile }) {
                   setKeywordFilter('all');
                   setRarityFilter('all');
                   setWishlistOnly(false);
+                  setOwnedFilter('all');
                 }}
               >
                 Clear filters

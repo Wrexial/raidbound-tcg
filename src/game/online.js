@@ -39,6 +39,14 @@ export const LEADERBOARD_MODES = [
     getScore: (profile) => profile?.stats?.pvpWins || 0,
     getDetail: (profile) => `${profile?.stats?.pvpBestStreak || 0} best streak`,
   },
+  {
+    id: 'raidboss',
+    name: 'Raid Boss',
+    scoreLabel: 'Bosses defeated',
+    getScore: (profile) => profile?.stats?.raidBossClears || 0,
+    getDetail: (profile) =>
+      `${profile?.stats?.raidBossClears || 0} / 8${profile?.raidBosses?.allClearClaimed ? ' · All-clear' : ''}`,
+  },
 ];
 
 export async function fetchLeaderboard(mode, options = {}) {

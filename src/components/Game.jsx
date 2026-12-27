@@ -23,6 +23,7 @@ import SoundToggle from './SoundToggle.jsx';
 import ArenaBanner from './ArenaBanner.jsx';
 import { Portrait } from './Portrait.jsx';
 import { playSound } from '../audio.js';
+import { buildBattleSummary } from '../game/share.js';
 import {
   SPEED_OPTIONS,
   getStoredSpeed,
@@ -297,6 +298,28 @@ export default function Game({
     };
     if (onResult) onResult(game.winner, gameMode === 'casual' ? amount : 0, meta);
   }, [game.winner, game, onResult, gameMode]);
+
+  async function shareResult() {
+    const text = buildBattleSummary({
+      won: game.winner === PLAYER,
+      mode: modeInfo?.label || gameMode,
+      deckName: playerDeck?.name || '',
+      opponentName: aiDeck?.name || '',
+      turns: game.turn,
+      reward,
+    });
+    if (!navigator.clipboard?.writeText) {
+      setToast('Clipboard unavailable — result is in the battle log.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setToast('Result copied — paste it anywhere to share!');
+      playSound('click');
+    } catch {
+      setToast('Could not copy the result summary.');
+    }
+  }
 
   function toggleSpeed() {
     const next = nextSpeed(speed);
@@ -1199,6 +1222,9 @@ export default function Game({
                   </button>
                 </>
               )}
+              <button type="button" className="btn btn--ghost" onClick={shareResult}>
+                📋 Share Result
+              </button>
             </div>
           </div>
         </div>
