@@ -63,6 +63,7 @@ const PuzzleBattle = lazy(() => import('./components/PuzzleBattle.jsx'));
 const CrawlScreen = lazy(() => import('./components/CrawlScreen.jsx'));
 const SandboxScreen = lazy(() => import('./components/SandboxScreen.jsx'));
 const RaidBossScreen = lazy(() => import('./components/RaidBossScreen.jsx'));
+const TradeScreen = lazy(() => import('./components/TradeScreen.jsx'));
 
 const ARENA_KEY = 'raidbound-arena-run-v1';
 const RUSH_KEY = 'raidbound-rush-run-v1';
@@ -1003,6 +1004,10 @@ export default function App() {
 
         {tab === 'collection' && (
           <CollectionScreen profile={profile} setProfile={setProfile} />
+        )}
+
+        {tab === 'trade' && (
+          <TradeScreen profile={profile} setProfile={setProfile} />
         )}
 
         {tab === 'packs' && (

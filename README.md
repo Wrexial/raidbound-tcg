@@ -156,7 +156,10 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   backups in Awards → Stats, Cosmetics & Save.
 - **PWA / offline support** — installable web app manifest with icons, a service worker caching
   the app shell/assets, and an in-app **new version available** reload prompt.
-- **153 unit tests** covering the battle engine, boss keywords (including Summon tokens,
+- **Trading Post & Daily Trade Caravan** — a real TCG trading layer: create async trade offers
+  backed by a Netlify Function + Blobs (shareable `RBX-XXXXXX` codes, escrowed cards, cancel/
+  claim flows), plus offline daily barter deals that swap duplicate cards for new ones.
+- **157 unit tests** covering the battle engine, boss keywords (including Summon tokens,
   Lifesteal and Momentum), boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
   difficulties, expansion packs, Campaign, Boss Rush, Daily Challenge, Tavern Brawl,
   Raid Crawl, Sandbox, guided tutorial, deck analysis, RB2 share codes, Achievements,
@@ -491,6 +494,33 @@ the selection is remembered.
 See [`docs/wow-boss-catalog.md`](docs/wow-boss-catalog.md) for the full boss list with
 proposed types and instance names.
 
+### Trading Post & Daily Trade Caravan
+
+**Trade → Trading Post** adds a trading-card-game layer without needing accounts:
+
+- **Create Trade Offer** — pick 1–3 duplicate cards to give (you always keep at least one copy)
+  and optionally 1–3 cards from your **Wishlist** to request (or leave empty for a gift). Your
+  offered cards are escrowed out of your collection and a shareable code like `RBX-ABC234` is
+  generated. Offers expire after 7 days and can be cancelled to reclaim escrowed cards while
+  still open.
+- **Redeem Code** — enter a code to inspect the offer. If you own the requested cards (keeping
+  at least one copy of each) you can accept the trade; you receive the offered cards
+  immediately. The creator later claims the cards you gave in **My Trade Offers** (the accepted
+  trade shows a **Claim Received Cards** button). The server enforces one-time acceptance and
+  claim, and only the creator's private token can cancel or claim.
+- **Daily Trade Caravan** — solo/offline fallback: up to 3 daily barter offers generated from
+  your duplicate cards (1 duplicate → another card of the same or higher rarity). Offers rotate
+  daily and each can be claimed once per day.
+- **Trader name** — uses the existing profile display name (`onlineName`) and can be edited in
+  the Trading screen; shown on offers you create.
+- **Trade history** — recent create/accept/claim/cancel/caravan activity is saved on your
+  profile, and completed trade counts appear in the header/stats.
+
+Trading storage uses `netlify/functions/trade.mjs` + Netlify Blobs (same store as the optional
+cloud leaderboard). In offline/static previews the online Trade Post shows an unavailable
+message while the Daily Trade Caravan keeps working locally. Like the leaderboard, local
+saves are trust-based — server-side escrow prevents code reuse/double claims, not save editing.
+
 ### Arena Draft
 
 The **Arena** tab is a self-contained draft mode that doesn't use your collection:
@@ -761,6 +791,7 @@ battles.
 .
 ├─ index.html                 # Vite entry, fonts, meta
 ├─ netlify.toml               # Netlify build + SPA redirect config
+├─ netlify/functions/         # leaderboard.mjs (cloud leaderboard) + trade.mjs (async trading Blobs)
 ├─ public/
 │  ├─ favicon.svg
 │  ├─ portraits/              # 1,132 boss portrait images
@@ -773,6 +804,7 @@ battles.
 │  ├─ App.jsx                 # Menu ↔ Game screen switch
 │  ├─ audio.js                # Tiny Web Audio synth for sound effects + mute setting
 │  ├─ styles.css              # Full visual design (fantasy TCG theme, responsive)
+│  ├─ styles-improvements.css # UX/visual polish layer (layout, icons, cards, trading UI)
 │  ├─ data/
 │  │  ├─ cards.js             # 8-type wheel, 1,136 bosses, 21 spells, 22 terrains, elite variants, lookup
 │  │  ├─ keywords.js          # Boss keyword definitions (incl. Summon/Momentum), glyphs, Battlecry text
@@ -799,6 +831,7 @@ battles.
 │  │  ├─ analyzer.js          # Deck analysis: curve, type coverage, warnings
 │  │  ├─ brawl.js             # Weekly Tavern Brawl generation, modifiers, rewards
 │  │  ├─ raidBosses.js        # Raid Boss deck helper, first-clear rewards, progress
+│  │  ├─ trading.js           # Trade Post API client, escrow helpers, Daily Trade Caravan
 │  │  ├─ crawl.js             # Raid Crawl roguelike run, rewards, boons, payouts
 │  │  ├─ aiDecks.js           # Easy/normal/hard AI opponent deck builder
 │  │  ├─ online.js            # Optional cloud leaderboard client
@@ -837,6 +870,7 @@ battles.
 │     ├─ ArenaBanner.jsx      # Terrain banner shown at the top of the battlefield
 │     ├─ DeckBuilder.jsx      # Decks tab: edit decks, share/import codes
 │     ├─ CollectionScreen.jsx # Collection tab: browse, craft and dust cards
+│     ├─ TradeScreen.jsx      # Trade Post: create/redeem offers, caravan, my trades, history
 │     ├─ PacksScreen.jsx      # Packs tab: daily reward/quests, buy packs + flip reveal
 │     ├─ Game.jsx             # Battle screen, AI speed, turn driver, overlays, log, rewards
 │     ├─ CardView.jsx         # Full card rendering (bosses + spells)
@@ -855,6 +889,7 @@ battles.
 │  ├─ extra2.test.js          # Summon tokens, passives, deck analyzer, RB2 codes, brawl, puzzles, tutorial, login/rerolls
 │  ├─ extra3.test.js          # Lifesteal, Silence, mulligan, elites, AI decks, new puzzles, shop, mastery, crawl
 │  ├─ raidboss.test.js        # Raid Boss roster, single-boss battle, first-clear rewards and save sanitation
+│  ├─ trading.test.js         # Trade escrow/accept/claim/cancel, caravan generation, save sanitation
 │  └─ expansions.test.js      # Expansion mapping, pack pools and roster balance
 ```
 
@@ -915,7 +950,7 @@ battles.
 npm test
 ```
 
-The suite (153 tests) covers:
+The suite (157 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 21 spells, 22 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -991,6 +1026,9 @@ The suite (153 tests) covers:
   lines verified as losing; weekly Puzzle Rush bonus; guided tutorial steps
 - Daily login streak/gap behavior, daily quest pool rerolls, new achievement metrics, and
   history metadata sanitization
+- Trading Post: escrow/cancel/accept/claim state transitions, server-success-only escrow,
+  daily Trade Caravan generation/claims, and trade save normalization
+
 
 ---
 

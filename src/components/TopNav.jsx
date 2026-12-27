@@ -7,6 +7,7 @@ const TABS = [
   { id: 'modes', label: 'Modes' },
   { id: 'decks', label: 'Decks' },
   { id: 'collection', label: 'Collection' },
+  { id: 'trade', label: 'Trade' },
   { id: 'packs', label: 'Packs' },
   { id: 'achievements', label: 'Awards' },
 ];
@@ -16,6 +17,7 @@ const SHORT = {
   modes: 'Modes',
   decks: 'Decks',
   collection: 'Cards',
+  trade: 'Trade',
   packs: 'Packs',
   achievements: 'Awards',
 };
@@ -63,6 +65,13 @@ function TabIcon({ id }) {
         <svg {...common}>
           <path d="M4 5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1-2-2V5z" />
           <path d="M8 7h8M8 11h8" />
+        </svg>
+      );
+    case 'trade':
+      return (
+        <svg {...common}>
+          <path d="M4 8h14l-3-3M20 16H6l3 3" />
+          <path d="M17 5l3 3M7 19l-3-3" />
         </svg>
       );
     case 'packs':

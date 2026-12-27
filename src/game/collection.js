@@ -26,6 +26,7 @@ import {
 import { normalizeAiDifficulty } from './ai.js';
 import { PUZZLES } from '../data/puzzles.js';
 import { RAID_BOSSES, RAID_BOSS_BY_ID } from '../data/raidBosses.js';
+import { normalizeTrades } from './trading.js';
 import { levelInfo } from './level.js';
 
 export const DECK_BOSSES = 6;
@@ -171,6 +172,7 @@ export function createStarterProfile() {
       crawlBest: 0,
       crawlWins: 0,
       raidBossClears: 0,
+      tradesCompleted: 0,
     },
     collection: starterCollection(),
     decks: [deck],
@@ -194,6 +196,7 @@ export function createStarterProfile() {
     dailyChallenge: { clearedDate: '' },
     weeklyBrawl: { clearedWeek: '', history: {} },
     raidBosses: { cleared: {} },
+    trades: { created: [], history: [], caravan: null },
     puzzles: { solved: {} },
     login: { lastDate: '', streak: 0, best: 0 },
     mastery: {},
@@ -1218,6 +1221,7 @@ export function normalizeProfile(raw) {
     crawlBest: statNum(rawStats.crawlBest),
     crawlWins: statNum(rawStats.crawlWins),
     raidBossClears: statNum(rawStats.raidBossClears),
+    tradesCompleted: statNum(rawStats.tradesCompleted),
   };
   const xp = statNum(raw.xp);
   const level = levelInfo(xp).level;
@@ -1427,6 +1431,7 @@ export function normalizeProfile(raw) {
     dailyChallenge,
     weeklyBrawl,
     raidBosses,
+    trades: normalizeTrades(raw.trades),
     puzzles: { solved: solvedPuzzles, weeklyClearedWeek },
     login,
     mastery,
