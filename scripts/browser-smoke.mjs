@@ -291,6 +291,28 @@ async function main() {
       await cdp.evaluate(`!!document.querySelector('.weekly-panel') && !!document.querySelector('.pity-meter') && document.querySelectorAll('.quest-claim-all').length >= 2 && document.querySelectorAll('.login-day').length === 7 && document.body.textContent.includes('Login streak')`),
     );
 
+    const openPackClicked = await cdp.evaluate(`(() => {
+      const btn = [...document.querySelectorAll('.pack-zone__buttons button')].find((b) => b.textContent.includes('Open Pack'));
+      if (!btn) return false;
+      btn.click();
+      return true;
+    })()`);
+    await waitFor(() => cdp.evaluate(`!!document.querySelector('.pack-open')`), 8000, 'Pack reveal');
+    await cdp.evaluate(`document.querySelector('.pack-skip-btn')?.click(); true`);
+    await sleep(250);
+    const packCardsOk = await cdp.evaluate(`(() => {
+      const slots = document.querySelectorAll('.pack-reveal .pack-slot').length;
+      const inners = [...document.querySelectorAll('.pack-card__inner')];
+      const backs = [...document.querySelectorAll('.pack-card__back')];
+      const flatFilter = inners.some((el) => getComputedStyle(el).filter !== 'none');
+      const hiddenBack = backs.every((el) => getComputedStyle(el).backfaceVisibility === 'hidden');
+      return slots === 6 && !flatFilter && hiddenBack;
+    })()`);
+    check(
+      'Pack reveal shows 6 cards with proper 3D faces (no flat filter artifact)',
+      openPackClicked && packCardsOk,
+    );
+
     await clickNav('Trade');
     await waitFor(() => cdp.evaluate(`!!document.querySelector('.trade-screen')`), 8000, 'Trade Post');
     check(

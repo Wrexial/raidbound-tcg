@@ -2988,8 +2988,11 @@
 .pack-card--legendary .pack-card__front {
   box-shadow: 0 0 0 1px rgba(255, 220, 140, 0.45), 0 0 24px rgba(190, 150, 255, 0.22);
 }
-.pack-card--legendary .pack-card__inner {
-  filter: drop-shadow(0 0 12px rgba(255, 200, 120, 0.2));
+.pack-card--legendary .pack-card__front .card {
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.55),
+    0 0 26px var(--rglow, rgba(233, 200, 119, 0.3)),
+    0 0 18px rgba(255, 200, 120, 0.24);
 }
 
 .raidboss-card--legendary {
