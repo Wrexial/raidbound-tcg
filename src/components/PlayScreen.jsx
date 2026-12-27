@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DECKS } from '../data/decks.js';
-import { getCard, TYPES } from '../data/cards.js';
+import { CARDS, getCard, TYPES } from '../data/cards.js';
 import {
   validateDeck,
   deckToBattleDeck,
@@ -20,6 +20,12 @@ import { levelInfo } from '../game/level.js';
 import { playSound } from '../audio.js';
 import { buildAiOpponentDeck } from '../game/aiDecks.js';
 import { BRAWL_MODIFIERS } from '../game/brawl.js';
+import {
+  filterAndSortDecks,
+  getDeckCategoryCounts,
+  DECK_CATEGORIES,
+  DECK_SORT_OPTIONS,
+} from '../game/deckFilters.js';
 import { Portrait } from './Portrait.jsx';
 
 export default function PlayScreen({
@@ -53,11 +59,23 @@ export default function PlayScreen({
   const [selectedId, setSelectedId] = useState(
     () => profile.activeDeckId || profile.decks[0]?.id || null,
   );
+  const [deckCategory, setDeckCategory] = useState('all');
+  const [deckQuery, setDeckQuery] = useState('');
+  const [deckSort, setDeckSort] = useState('default');
+  const [showUnfinished, setShowUnfinished] = useState(false);
 
   const validDecks = profile.decks.filter(
     (d) => validateDeck(d.cards, profile.collection).valid,
   );
   const invalidCount = profile.decks.length - validDecks.length;
+  const deckCategoryCounts = getDeckCategoryCounts(profile.decks);
+  const visibleDeckItems = filterAndSortDecks(profile.decks, profile, {
+    category: deckCategory,
+    query: deckQuery,
+    showUnfinished,
+    sortBy: deckSort,
+    activeDeckId: profile.activeDeckId,
+  });
   const selected =
     validDecks.find((d) => d.id === selectedId) ||
     validDecks.find((d) => d.id === profile.activeDeckId) ||
@@ -263,38 +281,104 @@ export default function PlayScreen({
             )}
           </div>
 
+          <div className="deck-browser-toolbar">
+            <input
+              type="search"
+              className="collection-search"
+              placeholder="Search decks, bosses, leaders…"
+              value={deckQuery}
+              onChange={(e) => setDeckQuery(e.target.value)}
+              aria-label="Search decks"
+            />
+            <div className="filter-chips" role="group" aria-label="Filter deck category">
+              {DECK_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className={`filter-chip ${deckCategory === cat.id ? 'is-active' : ''}`}
+                  onClick={() => setDeckCategory(cat.id)}
+                >
+                  {cat.label} ({deckCategoryCounts[cat.id] || 0})
+                </button>
+              ))}
+            </div>
+            <select
+              className="collection-select"
+              value={deckSort}
+              onChange={(e) => setDeckSort(e.target.value)}
+              aria-label="Sort decks"
+            >
+              {DECK_SORT_OPTIONS.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className={`btn deck-unfinished-toggle ${showUnfinished ? 'btn--active' : ''}`}
+              onClick={() => setShowUnfinished((v) => !v)}
+              aria-pressed={showUnfinished}
+              title="Include decks that are missing cards or slots"
+            >
+              {showUnfinished ? 'Hide unfinished' : 'Show unfinished'}
+            </button>
+          </div>
+
+          {visibleDeckItems.length === 0 ? (
+            <p className="collection-empty">No decks match your search or filters.</p>
+          ) : (
           <div className="deck-grid">
-            {validDecks.map((deck) => {
+            {visibleDeckItems.map(({ deck, meta, valid }) => {
               const battle = deckToBattleDeck(deck);
-              const isSelected = !!selected && deck.id === selected.id;
-              const accent = TYPES[getCard(battle.bosses[0]).type];
+              const isSelected = valid && !!selected && deck.id === selected.id;
+              const bossIds = battle.bosses.filter((id) => CARDS[id]);
+              const accent = bossIds.length
+                ? TYPES[getCard(bossIds[0]).type]
+                : TYPES.arcane;
               return (
                 <button
                   type="button"
                   key={deck.id}
-                  className={`deck-tile ${isSelected ? 'deck-tile--selected' : ''}`}
+                  className={`deck-tile ${isSelected ? 'deck-tile--selected' : ''} ${
+                    valid ? '' : 'deck-tile--unfinished'
+                  }`}
                   style={{ '--accent': accent.glow }}
-                  onClick={() => setSelectedId(deck.id)}
+                  onClick={() => {
+                    if (!valid) {
+                      if (onEditDeck) onEditDeck(deck.id);
+                      return;
+                    }
+                    setSelectedId(deck.id);
+                  }}
                   aria-pressed={isSelected}
+                  title={valid ? undefined : 'Unfinished deck — open in Deck Builder'}
                 >
                   <div className="deck-tile__glow" aria-hidden="true" />
                   <div className="deck-tile__top">
                     <span className="deck-tile__name">{deck.name || 'Untitled Deck'}</span>
+                    <span className="deck-tile__badge">{meta.badgeLabel}</span>
                     {isSelected && <span className="deck-tile__check">Selected</span>}
+                    {!valid && (
+                      <span className="deck-tile__check deck-tile__check--warn">
+                        Finish in builder
+                      </span>
+                    )}
                   </div>
                   <p className="deck-tile__tag">
-                    {battle.bosses
-                      .slice(0, 2)
-                      .map((id) => getCard(id).name)
-                      .join(' · ')}
-                    {battle.bosses.length > 2 ? ` +${battle.bosses.length - 2} more` : ''}
+                    {bossIds.length
+                      ? `${bossIds
+                          .slice(0, 2)
+                          .map((id) => getCard(id).name)
+                          .join(' · ')}${bossIds.length > 2 ? ` +${bossIds.length - 2} more` : ''}`
+                      : 'Empty deck — add cards in the Deck Builder'}
                   </p>
                   <div className="deck-tile__leader">
                     <TypeIcon type={getLeader(battle.leaderId).type} size={9} /> Leader ·{' '}
                     {getLeader(battle.leaderId).name}
                   </div>
                   <div className="deck-tile__emblems">
-                    {battle.bosses.map((id, idx) => {
+                    {bossIds.map((id, idx) => {
                       const card = getCard(id);
                       const t = TYPES[card.type];
                       return (
@@ -314,6 +398,7 @@ export default function PlayScreen({
               );
             })}
           </div>
+          )}
 
           {selected && selectedBattle && (
             <section className="deck-detail">
@@ -411,9 +496,9 @@ export default function PlayScreen({
                   Edit Deck
                 </button>
                 <p className="deck-side__note">
-                  The enemy picks one of five preset raid decks at random — each preset also has
-                  its own Raid Leader. This deck brings {selectedLeader?.name}. Both terrain cards shape the
-                  battlefield for both sides.
+                  The enemy picks from five classic raid presets or twelve expansion theme decks
+                  at random — each comes with its own Raid Leader. This deck brings{' '}
+                  {selectedLeader?.name}. Both terrain cards shape the battlefield for both sides.
                 </p>
               </aside>
             </section>

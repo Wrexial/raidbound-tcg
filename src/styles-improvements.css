@@ -1736,3 +1736,96 @@
 .cloud-sync-notice {
   color: #a7f3c6;
 }
+
+/* --------------------------------------------------------------------------
+   Deck browser UX: badges, filters, search and unfinished states
+   -------------------------------------------------------------------------- */
+
+.deck-browser-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 11px;
+}
+
+.deck-browser-toolbar .collection-search {
+  flex: 1 1 220px;
+  min-width: 170px;
+}
+
+.deck-browser-toolbar .filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.deck-browser-toolbar .collection-select {
+  flex: 0 1 auto;
+}
+
+.deck-browser-toolbar .deck-unfinished-toggle {
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+.deck-tile__badge,
+.deck-pill__badge,
+.gallery-card__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(233, 200, 119, 0.09);
+  color: var(--gold);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.deck-tile__badge {
+  margin-right: auto;
+}
+
+.deck-tile--unfinished {
+  opacity: 0.78;
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.deck-tile--unfinished:hover {
+  opacity: 1;
+}
+
+.deck-tile__check--warn {
+  border-color: rgba(255, 200, 120, 0.45);
+  background: rgba(120, 80, 30, 0.35);
+  color: #ffd48a;
+}
+
+.deck-pill {
+  position: relative;
+}
+
+.deck-pill__badge {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.gallery-card__head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gallery-card__badge {
+  align-self: flex-start;
+}
+
+.deck-side .deck-side__note a,
+.deck-side .deck-side__note b {
+  color: var(--gold-bright);
+}

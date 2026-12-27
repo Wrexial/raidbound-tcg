@@ -33,6 +33,13 @@ import { Portrait } from './Portrait.jsx';
 import { SpellIcon } from './SpellIcon.jsx';
 import { playSound } from '../audio.js';
 import { analyzeDeck } from '../game/analyzer.js';
+import { autoBuildDeck } from '../game/autoBuild.js';
+import {
+  filterAndSortDecks,
+  getDeckCategoryCounts,
+  DECK_CATEGORIES,
+  DECK_SORT_OPTIONS,
+} from '../game/deckFilters.js';
 import { EXPANSIONS, expansionForBoss } from '../data/expansions.js';
 import { KEYWORDS, KEYWORD_IDS, bossKeywords } from '../data/keywords.js';
 import { LEADERS, DEFAULT_LEADER_ID, normalizeLeaderId, getLeader } from '../data/leaders.js';
@@ -75,6 +82,10 @@ export default function DeckBuilder({
   const [importCode, setImportCode] = useState('');
   const [importError, setImportError] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [deckCategory, setDeckCategory] = useState('all');
+  const [deckQuery, setDeckQuery] = useState('');
+  const [deckSort, setDeckSort] = useState('default');
+  const [showUnfinished, setShowUnfinished] = useState(true);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -115,6 +126,14 @@ export default function DeckBuilder({
   const deckLeaderId = normalizeLeaderId(deck.leaderId);
   const analysis = analyzeDeck(deck.cards);
   const deckLeader = getLeader(deckLeaderId);
+  const deckCategoryCounts = getDeckCategoryCounts(profile.decks);
+  const filteredDecks = filterAndSortDecks(profile.decks, profile, {
+    category: deckCategory,
+    query: deckQuery,
+    showUnfinished,
+    sortBy: deckSort,
+    activeDeckId: profile.activeDeckId,
+  });
 
   function handleDeckLeader(leaderId) {
     setProfile((prev) => setDeckLeader(prev, deck.id, leaderId));
@@ -255,6 +274,47 @@ export default function DeckBuilder({
       return;
     }
     setProfile((prev) => setActiveDeck(prev, deck.id));
+  }
+
+  function handleAutoBuild() {
+    if (
+      deck.cards.length > 0 &&
+      typeof window !== 'undefined' &&
+      !window.confirm('Replace the cards in this deck with an auto-built deck?')
+    ) {
+      return;
+    }
+    try {
+      const result = autoBuildDeck(profile, { leaderId: deckLeaderId });
+      setProfile((prev) => setDeckCards(prev, deck.id, result.cards));
+      setPreviewId(null);
+      setToast('✨ Auto-Build created a complete deck from your collection!');
+      playSound('craft');
+    } catch (err) {
+      setToast(err.message || 'Could not auto-build a deck.');
+      playSound('click');
+    }
+  }
+
+  function handleSmartFill() {
+    try {
+      const result = autoBuildDeck(profile, {
+        fillOnly: true,
+        existingCards: deck.cards,
+        leaderId: deckLeaderId,
+      });
+      setProfile((prev) => setDeckCards(prev, deck.id, result.cards));
+      setPreviewId(null);
+      setToast(
+        result.addedCount > 0
+          ? `Smart Fill added ${result.addedCount} card${result.addedCount === 1 ? '' : 's'}.`
+          : 'Deck is already complete.',
+      );
+      playSound('craft');
+    } catch (err) {
+      setToast(err.message || 'Could not fill the deck.');
+      playSound('click');
+    }
   }
 
   function openShare() {
@@ -405,19 +465,68 @@ export default function DeckBuilder({
         </span>
       </div>
 
+      <div className="deck-browser-toolbar">
+        <input
+          type="search"
+          className="collection-search"
+          placeholder="Search decks, bosses, leaders…"
+          value={deckQuery}
+          onChange={(e) => setDeckQuery(e.target.value)}
+          aria-label="Search decks"
+        />
+        <div className="filter-chips" role="group" aria-label="Filter deck category">
+          {DECK_CATEGORIES.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              className={`filter-chip ${deckCategory === cat.id ? 'is-active' : ''}`}
+              onClick={() => setDeckCategory(cat.id)}
+            >
+              {cat.label} ({deckCategoryCounts[cat.id] || 0})
+            </button>
+          ))}
+        </div>
+        <select
+          className="collection-select"
+          value={deckSort}
+          onChange={(e) => setDeckSort(e.target.value)}
+          aria-label="Sort decks"
+        >
+          {DECK_SORT_OPTIONS.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className={`btn deck-unfinished-toggle ${showUnfinished ? 'btn--active' : ''}`}
+          onClick={() => setShowUnfinished((v) => !v)}
+          aria-pressed={showUnfinished}
+          title="Include decks that are missing cards or slots"
+        >
+          {showUnfinished ? 'Hide unfinished' : 'Show unfinished'}
+        </button>
+      </div>
+
       <div className="deck-strip" aria-label="Your decks">
-        {profile.decks.map((d) => {
-          const v = validateDeck(d.cards, profile.collection);
+        {filteredDecks.length === 0 && (
+          <span className="builder-section-note">No decks match your search or filters.</span>
+        )}
+        {filteredDecks.map(({ deck: d, meta, valid: v }) => {
           return (
             <button
               key={d.id}
               type="button"
-              className={`deck-pill ${d.id === deck.id ? 'is-active' : ''}`}
+              className={`deck-pill ${d.id === deck.id ? 'is-active' : ''} ${
+                v ? '' : 'deck-pill--unfinished'
+              }`}
               onClick={() => handleSelectDeck(d.id)}
               aria-pressed={d.id === deck.id}
             >
               {d.id === profile.activeDeckId && <span className="deck-pill__active">Active</span>}
               <span className="deck-pill__name">{d.name || 'Untitled Deck'}</span>
+              <span className="deck-pill__badge">{meta.badgeLabel}</span>
               <span className={`deck-pill__status ${v.valid ? 'is-ready' : ''}`}>
                 {v.valid
                   ? 'Ready for battle'
@@ -433,10 +542,12 @@ export default function DeckBuilder({
 
       {viewMode === 'gallery' ? (
         <div className="deck-gallery">
-          {profile.decks.map((d) => {
+          {filteredDecks.length === 0 && (
+            <p className="collection-empty">No decks match your search or filters.</p>
+          )}
+          {filteredDecks.map(({ deck: d, meta, valid: v }) => {
             const battle = deckToBattleDeck(d);
             const leader = getLeader(battle.leaderId);
-            const v = validateDeck(d.cards, profile.collection);
             const isActive = d.id === profile.activeDeckId;
             const terrain = battle.terrain ? getCard(battle.terrain) : null;
             const spellCounts = {};
@@ -450,6 +561,7 @@ export default function DeckBuilder({
                 <div className="gallery-card__head">
                   <div>
                     <h3>{d.name || 'Untitled Deck'}</h3>
+                    <span className="gallery-card__badge">{meta.badgeLabel}</span>
                     <span className={`gallery-card__status ${v.valid ? 'is-ok' : ''}`}>
                       {v.valid
                         ? 'Battle ready'
@@ -564,6 +676,23 @@ export default function DeckBuilder({
               </span>
             </div>
             <div className="builder-actions">
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={handleAutoBuild}
+                title="Replace this deck with a complete auto-built deck from your collection"
+              >
+                ✨ Auto-Build
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={handleSmartFill}
+                disabled={validation.valid}
+                title="Keep your current cards and fill empty slots from your collection"
+              >
+                Smart Fill
+              </button>
               <button
                 type="button"
                 className="btn btn--ghost"

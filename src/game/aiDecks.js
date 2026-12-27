@@ -1,11 +1,12 @@
 // ---------------------------------------------------------------------------
 // Raidbound TCG — AI opponent decks by difficulty
-// Easy: common-only bosses + basic spells. Normal: the five preset raid decks.
-// Hard: epic/legendary bosses + premium spells and rare terrain.
+// Easy: common-only bosses + basic spells. Normal: five preset raid decks +
+// twelve expansion theme decks. Hard: epic/legendary bosses + premium spells + rare terrain.
 // ---------------------------------------------------------------------------
 
 import { BOSS_POOLS, SPELL_IDS, getCard, getEliteBossId } from '../data/cards.js';
 import { DECKS } from '../data/decks.js';
+import { THEME_DECKS } from '../data/themeDecks.js';
 import { LEADERS } from '../data/leaders.js';
 
 function shuffle(arr, rng) {
@@ -34,7 +35,25 @@ function leaderForBoss(bossId, excludeId = null) {
 export function buildAiOpponentDeck(difficulty = 'normal', rng = Math.random) {
   const diff = difficulty === 'easy' || difficulty === 'hard' ? difficulty : 'normal';
   if (diff === 'normal') {
-    const preset = DECKS[Math.floor(rng() * DECKS.length)] || DECKS[0];
+    const normalPool = [
+      ...DECKS.map((d) => ({
+        id: d.id,
+        name: d.name,
+        leaderId: d.leaderId || null,
+        bosses: d.bosses,
+        spells: d.spells,
+        terrain: d.terrain || null,
+      })),
+      ...THEME_DECKS.map((d) => ({
+        id: d.id,
+        name: d.name,
+        leaderId: d.leaderId || null,
+        bosses: d.bosses,
+        spells: d.spells,
+        terrain: d.terrain || null,
+      })),
+    ];
+    const preset = normalPool[Math.floor(rng() * normalPool.length)] || normalPool[0];
     return {
       id: preset.id,
       name: preset.name,

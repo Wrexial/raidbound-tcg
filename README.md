@@ -133,6 +133,12 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   leader powers and retreats; Hard uses every tool in the AI's arsenal.
 - **Deck share codes** — share any complete deck as a text code (`RB1:…`) and import decks
   from friends in the Decks tab.
+- **Auto-Build & Smart Fill** — one-click Auto-Build creates a complete legal deck from your
+  collection using type coverage, boss score and sustain heuristics; Smart Fill keeps your
+  current cards and fills only the missing slots. Both preserve your Raid Leader.
+- **Deck browser** — search decks by name/boss/leader/expansion, filter by Starter / Themes /
+  My Decks with counts, sort by default/name/expansion, toggle unfinished decks, and see
+  Starter/Theme · Expansion/Custom badges on every deck tile, pill and gallery card.
 - **Expansion theme decks** — start with a valid preconstructed 6-boss deck for every one of
   the 12 expansions, plus all cards needed to play them.
 - **Battle Arenas / Terrain** — **16 raid/dungeon location cards** (Molten Core, Icecrown
@@ -165,7 +171,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   to sync your save across devices (Awards → Stats, Cosmetics & Save → Cloud Sync).
   Local-first: disconnected/offline play is unchanged; conflicts are resolved with clear
   “Use Cloud Save” / “Upload This Device” choices.
-- **162 unit tests** covering the battle engine, boss keywords (including Summon tokens,
+- **166 unit tests** covering the battle engine, boss keywords (including Summon tokens,
   Lifesteal and Momentum), boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
   difficulties, expansion packs, Campaign, Boss Rush, Daily Challenge, Tavern Brawl,
   Raid Crawl, Sandbox, guided tutorial, deck analysis, RB2 share codes, Achievements,
@@ -873,6 +879,8 @@ battles.
 │  │  ├─ rush.js              # Boss Rush waves, scaling, payouts and opponent generator
 │  │  ├─ achievements.js      # Achievement evaluation, claim rewards and title equipping
 │  │  ├─ analyzer.js          # Deck analysis: curve, type coverage, warnings
+│  │  ├─ autoBuild.js         # Auto-Build & Smart Fill deterministic deck construction
+│  │  ├─ deckFilters.js       # Deck search/filter/sort + Starter/Theme/Custom metadata
 │  │  ├─ brawl.js             # Weekly Tavern Brawl generation, modifiers, rewards
 │  │  ├─ raidBosses.js        # Raid Boss deck helper, first-clear rewards, progress
 │  │  ├─ trading.js           # Trade Post API client, escrow helpers, Daily Trade Caravan
@@ -937,6 +945,7 @@ battles.
 │  ├─ extra3.test.js          # Lifesteal, Silence, mulligan, elites, AI decks, new puzzles, shop, mastery, crawl
 │  ├─ raidboss.test.js        # Raid Boss roster, single-boss battle, first-clear rewards and save sanitation
 │  ├─ trading.test.js         # Trade escrow/accept/claim/cancel, caravan generation, save sanitation
+│  ├─ decktools.test.js       # Auto-Build/Smart Fill, deck filters, casual AI theme decks
 │  ├─ sync.test.js            # Cloud sync config detection, decisions and local metadata sanitation
 │  └─ expansions.test.js      # Expansion mapping, pack pools and roster balance
 ```
@@ -998,7 +1007,7 @@ battles.
 npm test
 ```
 
-The suite (162 tests) covers:
+The suite (166 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 21 spells, 22 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -1011,6 +1020,8 @@ The suite (162 tests) covers:
   Resurrection, plus Prayer of Healing across all friendly bosses
 - full games played to completion for every AI deck pairing and a player-built starter deck
 - starter profile, starter collection, 12 expansion theme decks (validity + expansion mapping), existing-save theme grant migration and deck validation (counts, ownership, copy limit)
+- deck tools: Auto-Build/Smart Fill legality and ownership, deck filters/search/sort/unfinished
+  toggle, and normal AI mixing preset + expansion theme decks
 - `canAddCard` limit explanations and all deck CRUD helpers (create/rename/delete/active)
 - expansion packs: 6 bosses (5 from the selected expansion + 1 Rare+ wildcard), no spells or terrain,
   deterministic seeds, duplicate-softening, unknown-expansion rejection and the 20-pack
@@ -1058,7 +1069,8 @@ The suite (162 tests) covers:
 - Raid Leaders: 8 leaders / 8 types, per-deck leader resolution, every power effect,
   once-per-game lock (no reset), AI
   leader usage and leader-powered games
-- AI difficulty: normalization, Easy skipping spells/leader powers, Normal using them
+- AI difficulty: normalization, Easy skipping spells/leader powers, Normal using them and
+  mixing the 5 classic presets with the 12 expansion theme decks
 - new spells: Pyroblast, Shield Breaker, Execute (25/40), Mend, Warhorn, Overload + shield
   interactions
 - world bosses (69) + new terrains integrated into the catalog with valid stats
