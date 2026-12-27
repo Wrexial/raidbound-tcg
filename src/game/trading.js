@@ -25,25 +25,39 @@ export const TRADE_EXPIRY_DAYS = 7;
 /* ------------------------------------------------------------------------- */
 
 async function tradeFetch(query, options = {}, timeoutMs = 8000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(`/api/trade${query}`, {
-      cache: 'no-store',
-      signal: controller.signal,
-      ...options,
-    });
-    let data = {};
+  // Blob writes are eventually consistent; retry a freshly-created offer lookup
+  // briefly so codes work immediately after creation.
+  const attempts = options.retryOn404 === false ? 1 : 3;
+  let lastError = null;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      data = await res.json();
-    } catch {
-      data = {};
+      const res = await fetch(`/api/trade${query}`, {
+        cache: 'no-store',
+        signal: controller.signal,
+        ...options,
+      });
+      let data = {};
+      try {
+        data = await res.json();
+      } catch {
+        data = {};
+      }
+      if (!res.ok) {
+        lastError = new Error(data?.error || 'Trading service request failed.');
+        if (res.status === 404 && attempt < attempts - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)));
+          continue;
+        }
+        throw lastError;
+      }
+      return data;
+    } finally {
+      clearTimeout(timer);
     }
-    if (!res.ok) throw new Error(data?.error || 'Trading service request failed.');
-    return data;
-  } finally {
-    clearTimeout(timer);
   }
+  throw lastError || new Error('Trading service request failed.');
 }
 
 export async function createTradeOfferApi({ give, want, name }) {
