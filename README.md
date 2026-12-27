@@ -97,8 +97,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   Surge, Glass Cannon, …) applied to both players against a seeded expansion deck. First
   clear pays 200 coins + 25 dust + 80 XP. The screen shows the current rotation schedule
   (this week + next two) and your cleared-brawl history per week.
-- **Puzzle Boards** — ten hand-crafted "Win this turn" puzzles using the real engine, with hints,
-  first-solve rewards and a weekly **Puzzle Rush** featured puzzle with bonus coins/dust.
+- **Puzzle Boards** — ten hand-crafted "Win this turn" puzzles using the real engine, with
+  red-herring cards, losing lines, hints, first-solve rewards and a weekly **Puzzle Rush**
+  featured puzzle with bonus coins/dust.
 - **Guided Tutorial Battle** — a scripted interactive first fight (channel Might, play a
   boss, use your leader power, land a 2-Might weakness attack) accessible from the Battle
   screen and the tutorial modal.
@@ -145,7 +146,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   backups in Awards → Stats, Cosmetics & Save.
 - **PWA / offline support** — installable web app manifest with icons, a service worker caching
   the app shell/assets, and an in-app **new version available** reload prompt.
-- **145 unit tests** covering the battle engine, boss keywords (including Summon tokens and
+- **146 unit tests** covering the battle engine, boss keywords (including Summon tokens and
   Lifesteal), boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
   difficulties, expansion packs, Campaign, Boss Rush, Daily Challenge, Tavern Brawl,
   Raid Crawl, Sandbox, guided tutorial, deck analysis, RB2 share codes, Achievements,
@@ -597,18 +598,22 @@ its rules (leader powers, keywords, passives, spells, type matchups, turn-1 rule
 
 | Puzzle | Difficulty | First-solve reward | Solution theme |
 | --- | --- | --- | --- |
-| First Strike | Easy | 60 coins, 10 dust | Channel Might + Anduin + 2-Might weakness hit |
-| Cleave the Pack | Easy | 80 coins, 15 dust | One Cleave clears active + two weakened bench bosses |
-| Break the Ward | Medium | 100 coins, 20 dust | Shield Breaker strips Spell Shield, Thorns finishes |
-| Silence the Undying | Medium | 110 coins, 22 dust | Silence strips Undying, then leader power + Wrath finishes |
-| Overload Finish | Medium | 110 coins, 22 dust | Overload strips Might, Sulfuras Smash finishes |
-| Storm of the Betrayer | Hard | 120 coins, 25 dust | Fel Barrage clears the bench, Sulfuras Smash finishes |
-| Bloodlust Gambit | Easy | 90 coins, 16 dust | Bloodlust + Tail Swipe doubles through Sapphiron's weakness |
-| Switchblade | Medium | 105 coins, 21 dust | Shadowstep brings in a powered-up Ragnaros for a 65-damage Wrath |
-| Draw the Dragon | Hard | 125 coins, 26 dust | Medivh draws Deathwing; Battlecry + channeled Thorns finish |
-| Betrayer's Barrage | Hard | 135 coins, 28 dust | Execute + Fel Barrage clears the guard, channeled Sulfuras finishes |
+| First Strike | Easy | 60 coins, 10 dust | Spell Shield eats Pyroblast; Bloodlust + Sulfuras Smash = 110 |
+| Cleave the Pack | Easy | 80 coins, 15 dust | One Cleave clears active + two weakened bench bosses; single-target spells leave survivors |
+| Break the Ward | Medium | 100 coins, 20 dust | Shield Breaker strips Spell Shield and Thorns finishes; Might channel is already spent |
+| Silence the Undying | Medium | 110 coins, 22 dust | Silence strips Undying; Molten Blast before Wrath or the attack ends your turn |
+| Overload Finish | Medium | 110 coins, 22 dust | Overload + channeled Sulfuras Smash hits exact 45; Disarm, Silence and Jaina fall short |
+| Storm of the Betrayer | Hard | 120 coins, 25 dust | Execute adds enough for Fel Barrage + Sulfuras Smash; Cleave/Pyroblast fall short |
+| Bloodlust Gambit | Easy | 90 coins, 16 dust | Bloodlust + Tail Swipe = 100; other damage spells fall short |
+| Switchblade | Medium | 105 coins, 21 dust | Shadowstep brings in 2-Might Ragnaros; Execute falls 5 short and channel is spent |
+| Draw the Dragon | Hard | 125 coins, 26 dust | Medivh draws Deathwing; Battlecry + Bloodlusted Thorns = 55; Shield Break falls 5 short |
+| Betrayer's Barrage | Hard | 135 coins, 28 dust | Execute + Fel Barrage clears the guard first, channeled Sulfuras finishes 75 HP |
 
-Each puzzle shows a description, optional hint, and tracks solved status in your save.
+Each puzzle shows a description, optional hint, and tracks solved status in your save. Boards
+are packed with bait cards and bad-move traps: wrong spells eat your one-spell-per-turn slot
+or get absorbed by Spell Shield, attacking early ends the turn, killing an active boss with a
+living bench leaves a promotion prompt instead of a win, and some lines fall just a few damage
+short. Use **Reset** freely to try another order.
 
 ### Guided Tutorial Battle
 
@@ -855,7 +860,7 @@ battles.
 npm test
 ```
 
-The suite (145 tests) covers:
+The suite (146 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 21 spells, 22 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -923,8 +928,8 @@ The suite (145 tests) covers:
   Undying, Spell Power), and deck analyzer metrics/warnings
 - RB2 deck share codes with Raid Leader + legacy RB1 compatibility
 - Weekly Tavern Brawl determinism/first-clear rewards, rotation schedule and cleared-brawl
-  history; all 10 puzzle boards solved through the real engine; weekly Puzzle Rush bonus;
-  guided tutorial steps
+  history; all 10 puzzle boards solved through the real engine and their red-herring/bad-order
+  lines verified as losing; weekly Puzzle Rush bonus; guided tutorial steps
 - Daily login streak/gap behavior, daily quest pool rerolls, new achievement metrics, and
   history metadata sanitization
 

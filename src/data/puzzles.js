@@ -37,6 +37,7 @@ function makeState({
   playerHand = [],
   playerDeck = [],
   playerDiscard = [],
+  playerMightAttached = false,
   playerLeader = 'anduin',
   aiActive,
   aiDamage = 0,
@@ -76,6 +77,7 @@ function makeState({
         hand: playerHand.map((id, i) => ({ uid: 30 + i, cardId: id })),
         deck: playerDeck.map((id, i) => ({ uid: 60 + i, cardId: id })),
         discard: playerDiscard.map((id, i) => ({ uid: 80 + i, cardId: id })),
+        mightAttached: playerMightAttached,
       }),
       ai: player({
         active: aiActive ? boss(2, aiActive.cardId, { damage: aiDamage, might: aiMight }) : null,
@@ -95,13 +97,15 @@ export const PUZZLES = [
     id: 'first-strike',
     name: 'First Strike',
     difficulty: 'Easy',
-    description: 'Ragnaros has the firepower to one-shot Sindragosa — if you can reach 2 Might.',
-    hint: 'Channel Might + Power Word: Fortitude = 2 Might, then Wrath of Ragnaros deals 130 damage to a Frost boss.',
+    description:
+      'Sindragosa is at full health behind a Spell Shield. Most of your spells are bait — find the one that still gets through 110 damage.',
+    hint: "Pyroblast, Shadow Bolt and Execute are traps (targeted spells get eaten by Spell Shield). Channel Might, cast Bloodlust, then Sulfuras Smash deals (30 + 5 Ferocious + 20) × 2 frost weakness = 110 damage.",
     rewardCoins: 60,
     rewardDust: 10,
     state: makeState({
       playerActive: { cardId: 'ragnaros' },
-      playerLeader: 'anduin',
+      playerLeader: 'malfurion',
+      playerHand: ['bloodlust', 'pyroblast', 'shadowbolt', 'execute'],
       aiActive: { cardId: 'sindragosa' },
     }),
   },
@@ -109,14 +113,15 @@ export const PUZZLES = [
     id: 'cleave-the-pack',
     name: 'Cleave the Pack',
     difficulty: 'Easy',
-    description: 'Three weakened enemies stand in your way. One well-placed Cleave ends them all.',
-    hint: 'Cleave hits the active boss for 20 and every benched boss for 10 — enough for all three.',
+    description:
+      'Three weakened enemies stand in your way. Single-target spells can only kill one — find the play that clears them all.',
+    hint: 'Cleave hits the active boss for 20 and every benched boss for 10 — enough for all three. Pyroblast, Shadow Bolt, Execute and Overload leave someone alive.',
     rewardCoins: 80,
     rewardDust: 15,
     state: makeState({
       playerActive: { cardId: 'ragnaros' },
       playerLeader: 'ragnaros',
-      playerHand: ['cleave'],
+      playerHand: ['cleave', 'pyroblast', 'shadowbolt', 'execute', 'overload'],
       aiActive: { cardId: 'onyxia' },
       aiDamage: 95, // Onyxia 110 HP -> 15 left
       aiBench: [
@@ -129,14 +134,16 @@ export const PUZZLES = [
     id: 'break-the-ward',
     name: 'Break the Ward',
     difficulty: 'Medium',
-    description: 'Onyxia hides behind a Spell Shield. Shatter it, then finish her with Thorns.',
-    hint: 'Shield Breaker removes Spell Shield and deals 15; Cenarius then attacks for 20 with Thorns to finish the 35 HP left.',
+    description:
+      'Onyxia hides behind a Spell Shield at 35 HP. Several spells look close, but only one leaves her within Thorns range.',
+    hint: 'Shield Breaker removes Spell Shield and deals 15; Cenarius then attacks for 20 with Thorns to finish. Pyroblast/Shadow Bolt get shielded, Silence does no damage and Frost Nova leaves her at 5 HP.',
     rewardCoins: 100,
     rewardDust: 20,
     state: makeState({
       playerActive: { cardId: 'cenarius' },
       playerMight: 1,
-      playerHand: ['shieldbreak'],
+      playerMightAttached: true,
+      playerHand: ['shieldbreak', 'pyroblast', 'silence', 'frostnova', 'shadowbolt'],
       playerLeader: 'medivh',
       aiActive: { cardId: 'onyxia' },
       aiDamage: 75, // 110 HP -> 35 left
@@ -147,17 +154,16 @@ export const PUZZLES = [
     name: 'Silence the Undying',
     difficulty: 'Medium',
     description:
-      'The Lich King clings to his Undying pact. Strip it with Silence, then finish him this turn.',
-    hint: 'Silence removes Taunt and Undying. Then use Ragnaros\'s Molten Blast (10) and Wrath of Ragnaros (65): 10 + 65 = 75 > 60 HP.',
+      'The Lich King clings to his Undying pact at full 140 HP. Strip it with Silence — and mind the order, because attacking ends your turn.',
+    hint: 'Silence removes Taunt and Undying. Use Molten Blast first (140 -> 130 HP), then Wrath of Ragnaros deals 65 × 2 frost weakness = 130 — exact lethal. Attacking first leaves him at 10 HP and passes the turn.',
     rewardCoins: 110,
     rewardDust: 22,
     state: makeState({
       playerActive: { cardId: 'ragnaros' },
       playerMight: 2,
       playerLeader: 'ragnaros',
-      playerHand: ['silence'],
-      aiActive: { cardId: 'lich-king' },
-      aiDamage: 80, // 140 HP -> 60 left
+      playerHand: ['silence', 'pyroblast', 'shadowbolt', 'execute'],
+      aiActive: { cardId: 'lich-king' }, // 140 HP — exact lethal after Molten Blast + Wrath
     }),
   },
   {
@@ -165,15 +171,14 @@ export const PUZZLES = [
     name: 'Overload Finish',
     difficulty: 'Medium',
     description:
-      'Mannoroth has 45 HP left and is surging with Might. Overload him, then finish with Sulfuras Smash.',
-    hint: 'Overload deals 10 and strips 2 Might; Sulfuras Smash deals 35 (30 + Ferocious 5). 10 + 35 = 45.',
+      'Mannoroth sits at 45 HP with 3 Might. Two utility spells and a tempting leader power are all just short — pick the spell that actually deals damage.',
+    hint: "Overload deals 10; with 1 Might channeled into Ragnaros, Sulfuras Smash deals 35 (30 + Ferocious 5). 10 + 35 = 45. Disarm, Silence and Jaina's Frostbolt (8) leave him alive.",
     rewardCoins: 110,
     rewardDust: 22,
     state: makeState({
       playerActive: { cardId: 'ragnaros' },
-      playerMight: 1,
-      playerLeader: 'medivh',
-      playerHand: ['overload'],
+      playerLeader: 'jaina',
+      playerHand: ['overload', 'disarm', 'silence'],
       aiActive: { cardId: 'mannoroth' },
       aiMight: 3,
       aiDamage: 65, // 110 HP -> 45 left
@@ -183,16 +188,17 @@ export const PUZZLES = [
     id: 'storm-of-the-betrayer',
     name: 'Storm of the Betrayer',
     difficulty: 'Hard',
-    description: 'Fyrakk hides behind two low-HP guards. Clear the bench first, then strike the leader.',
-    hint: 'Fel Barrage hits every enemy for 4 (killing both guards and softening Fyrakk), then Sulfuras Smash finishes him.',
+    description:
+      'Fyrakk has 79 HP and two 4-HP guards. Only one spell adds enough damage to your Barrage + Smash combo — and the guards must die before Fyrakk does.',
+    hint: "Execute hits the damaged Fyrakk for 40. Illidan's Fel Barrage hits everything for 4 (killing both guards and leaving Fyrakk at 35), then channel Might and Sulfuras Smash for 35. Cleave, Pyroblast and Shadow Bolt fall short.",
     rewardCoins: 120,
     rewardDust: 25,
     state: makeState({
       playerActive: { cardId: 'ragnaros' },
-      playerMight: 1,
       playerLeader: 'illidan',
+      playerHand: ['execute', 'cleave', 'pyroblast', 'shadowbolt', 'frostnova'],
       aiActive: { cardId: 'fyrakk' },
-      aiDamage: 90, // 110 -> 20 left
+      aiDamage: 31, // 110 -> 79 left
       aiBench: [
         { cardId: 'onyxia', damage: 106 }, // 110 HP -> 4 left
         { cardId: 'mannoroth', damage: 106 }, // 110 HP -> 4 left
@@ -204,15 +210,15 @@ export const PUZZLES = [
     name: 'Bloodlust Gambit',
     difficulty: 'Easy',
     description:
-      'Sapphiron is at full health and Onyxia only has 1 Might to work with. Make this attack count.',
-    hint: "Bloodlust adds +20 to your next attack; Tail Swipe then deals (25 + 5 Ferocious + 20) × 2 weakness = 100 damage.",
+      'Sapphiron is at full health with 100 HP. Several damage spells look tempting, but only Bloodlust pushes Tail Swipe to lethal.',
+    hint: "Bloodlust adds +20 to your next attack; Tail Swipe then deals (25 + 5 Ferocious + 20) × 2 frost weakness = 100 damage. Pyroblast + Tail Swipe only reaches 90.",
     rewardCoins: 90,
     rewardDust: 16,
     state: makeState({
       playerActive: { cardId: 'onyxia' },
       playerMight: 1,
       playerLeader: 'malfurion',
-      playerHand: ['bloodlust'],
+      playerHand: ['bloodlust', 'pyroblast', 'execute', 'cleave', 'shadowbolt'],
       aiActive: { cardId: 'sapphiron' },
     }),
   },
@@ -221,15 +227,16 @@ export const PUZZLES = [
     name: 'Switchblade',
     difficulty: 'Medium',
     description:
-      'Cenarius is out of Might, but Ragnaros is waiting on the bench with 2 Might ready. Bring him in.',
-    hint: 'Shadowstep ignores the retreat cost — swap in Ragnaros and use Wrath of Ragnaros (60 + 5 Ferocious = 65).',
+      'Cenarius is out of Might, but Ragnaros sits on the bench with 2 Might. One spell gets him in — the rest are one-spell-per-turn traps.',
+    hint: "Shadowstep swaps in Ragnaros and Wrath of Ragnaros deals 60 + 5 Ferocious = 65. Execute (40) + Cenarius's 20-damage Thorns falls 5 short, and Pyroblast gets eaten by Onyxia's Spell Shield.",
     rewardCoins: 105,
     rewardDust: 21,
     state: makeState({
       playerActive: { cardId: 'cenarius' },
       playerLeader: 'malfurion',
+      playerMightAttached: true,
       playerBench: [{ cardId: 'ragnaros', might: 2 }],
-      playerHand: ['shadowstep'],
+      playerHand: ['shadowstep', 'execute', 'pyroblast', 'bloodlust'],
       aiActive: { cardId: 'onyxia' },
       aiDamage: 45, // 110 HP -> 65 left
     }),
@@ -239,16 +246,17 @@ export const PUZZLES = [
     name: 'Draw the Dragon',
     difficulty: 'Hard',
     description:
-      'Your hand is empty and Sindragosa clings to 35 HP. Medivh has one card in the deck for you.',
-    hint: "Use Medivh's Arcane Insight to draw Deathwing, play him for his 15-damage Battlecry, channel Might and attack with Cenarius's Thorns (20). 15 + 20 = 35.",
+      'Sindragosa clings to 55 HP behind Spell Shield. Medivh has one card in the deck for you, but your hand is full of spells that will waste your only spell slot.',
+    hint: "Medivh's Arcane Insight draws Deathwing for 15 Battlecry damage. Cast Bloodlust, channel Might and attack with Cenarius's Thorns: (20 + 20 Bloodlust) = 40. 15 + 40 = 55. Shield Breaker falls 5 short and targeted nukes get shielded.",
     rewardCoins: 125,
     rewardDust: 26,
     state: makeState({
       playerActive: { cardId: 'cenarius' },
       playerLeader: 'medivh',
+      playerHand: ['bloodlust', 'shieldbreak', 'pyroblast', 'shadowbolt', 'frostnova', 'silence'],
       playerDeck: ['deathwing'],
       aiActive: { cardId: 'sindragosa' },
-      aiDamage: 75, // 110 HP -> 35 left
+      aiDamage: 55, // 110 HP -> 55 left
     }),
   },
   {
@@ -256,16 +264,16 @@ export const PUZZLES = [
     name: "Betrayer's Barrage",
     difficulty: 'Hard',
     description:
-      'Mannoroth has a wounded guard on his bench. Clear the guard first, then finish the demon with Ragnaros.',
-    hint: "Execute hits the damaged Mannoroth for 40, Illidan's Fel Barrage kills the 4-HP guard and chunks Mannoroth, then channel Might and Sulfuras Smash for 35.",
+      'Mannoroth has 75 HP and a 4-HP guard on his bench. The guard must fall before Mannoroth, and only one of your spells does enough damage.',
+    hint: "Execute hits the damaged Mannoroth for 40, Illidan's Fel Barrage kills the 4-HP guard and chunks Mannoroth (75 -> 35 -> 31), then channel Might and Sulfuras Smash for 35. Pyroblast + Smash leaves him at 6.",
     rewardCoins: 135,
     rewardDust: 28,
     state: makeState({
       playerActive: { cardId: 'ragnaros' },
       playerLeader: 'illidan',
-      playerHand: ['execute'],
+      playerHand: ['execute', 'pyroblast', 'shadowbolt', 'cleave', 'frostnova', 'bloodlust'],
       aiActive: { cardId: 'mannoroth' },
-      aiDamage: 60, // 110 HP -> 50 left
+      aiDamage: 35, // 110 HP -> 75 left
       aiBench: [{ cardId: 'onyxia', damage: 106 }], // 110 HP -> 4 left
     }),
   },

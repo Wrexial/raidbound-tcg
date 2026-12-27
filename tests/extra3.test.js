@@ -271,9 +271,10 @@ test('new puzzles: Silence the Undying & Overload Finish are solvable', () => {
   a = applyAction(a, { type: 'attack', side: PLAYER, attackIndex: 1 });
   assert.equal(a.winner, PLAYER);
 
-  // Overload Finish: Overload -> Sulfuras Smash
+  // Overload Finish: Overload -> channel Might -> Sulfuras Smash
   let b = createPuzzleState('overload-finish');
   b = applyAction(b, { type: 'spell', side: PLAYER, uid: 30, targetUid: 2 });
+  b = applyAction(b, { type: 'attach', side: PLAYER, bossUid: 1 });
   b = applyAction(b, { type: 'attack', side: PLAYER, attackIndex: 0 });
   assert.equal(b.winner, PLAYER);
 });

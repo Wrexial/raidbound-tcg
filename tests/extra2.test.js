@@ -386,13 +386,14 @@ test('all puzzle boards are solvable with the real engine', () => {
   for (const puzzle of PUZZLES) {
     assert.ok(PUZZLE_BY_ID[puzzle.id]);
     assert.ok(puzzle.rewardCoins > 0 && puzzle.rewardDust > 0);
+    assert.ok(puzzle.state.players.player.hand.length >= 3, `${puzzle.id} should include red herrings`);
   }
 
   // 1. First Strike
   let s1 = createPuzzleState('first-strike');
   s1 = applyAction(s1, { type: 'attach', side: PLAYER, bossUid: 1 });
-  s1 = applyAction(s1, { type: 'leaderPower', side: PLAYER });
-  s1 = applyAction(s1, { type: 'attack', side: PLAYER, attackIndex: 1 });
+  s1 = applyAction(s1, { type: 'spell', side: PLAYER, uid: 30 });
+  s1 = applyAction(s1, { type: 'attack', side: PLAYER, attackIndex: 0 });
   assert.equal(s1.winner, PLAYER);
 
   // 2. Cleave the Pack
@@ -408,7 +409,9 @@ test('all puzzle boards are solvable with the real engine', () => {
 
   // 4. Storm of the Betrayer
   let s4 = createPuzzleState('storm-of-the-betrayer');
+  s4 = applyAction(s4, { type: 'spell', side: PLAYER, uid: 30, targetUid: 2 });
   s4 = applyAction(s4, { type: 'leaderPower', side: PLAYER });
+  s4 = applyAction(s4, { type: 'attach', side: PLAYER, bossUid: 1 });
   s4 = applyAction(s4, { type: 'attack', side: PLAYER, attackIndex: 0 });
   assert.equal(s4.winner, PLAYER);
 
@@ -430,6 +433,7 @@ test('all puzzle boards are solvable with the real engine', () => {
   const dragon = s9.players.player.hand.find((c) => c.cardId === 'deathwing');
   assert.ok(dragon);
   s9 = applyAction(s9, { type: 'playBoss', side: PLAYER, uid: dragon.uid });
+  s9 = applyAction(s9, { type: 'spell', side: PLAYER, uid: 30 });
   s9 = applyAction(s9, { type: 'attach', side: PLAYER, bossUid: 1 });
   s9 = applyAction(s9, { type: 'attack', side: PLAYER, attackIndex: 0 });
   assert.equal(s9.winner, PLAYER);
@@ -441,6 +445,70 @@ test('all puzzle boards are solvable with the real engine', () => {
   s10 = applyAction(s10, { type: 'attach', side: PLAYER, bossUid: 1 });
   s10 = applyAction(s10, { type: 'attack', side: PLAYER, attackIndex: 0 });
   assert.equal(s10.winner, PLAYER);
+});
+
+test('puzzle red herrings and bad move orders do not win', () => {
+  // First Strike: Pyroblast is eaten by Spell Shield, leaving Sindragosa alive.
+  let a = createPuzzleState('first-strike');
+  a = applyAction(a, { type: 'spell', side: PLAYER, uid: 31, targetUid: 2 });
+  a = applyAction(a, { type: 'attach', side: PLAYER, bossUid: 1 });
+  a = applyAction(a, { type: 'attack', side: PLAYER, attackIndex: 0 });
+  assert.equal(a.winner, null);
+
+  // Overload Finish: Disarm + Jaina + Sulfuras is 43 damage vs 45 HP.
+  let b = createPuzzleState('overload-finish');
+  b = applyAction(b, { type: 'spell', side: PLAYER, uid: 31, targetUid: 2 });
+  b = applyAction(b, { type: 'leaderPower', side: PLAYER });
+  b = applyAction(b, { type: 'attach', side: PLAYER, bossUid: 1 });
+  b = applyAction(b, { type: 'attack', side: PLAYER, attackIndex: 0 });
+  assert.equal(b.winner, null);
+
+  // Silence the Undying: attacking before Molten Blast leaves 10 HP and ends the turn.
+  let c = createPuzzleState('silence-the-undying');
+  c = applyAction(c, { type: 'spell', side: PLAYER, uid: 30, targetUid: 2 });
+  c = applyAction(c, { type: 'attack', side: PLAYER, attackIndex: 1 });
+  assert.equal(c.winner, null);
+  assert.equal(c.activePlayer, AI);
+
+  // Storm of the Betrayer: Cleave + Barrage + Smash only reaches 59 of 79 HP.
+  let d = createPuzzleState('storm-of-the-betrayer');
+  d = applyAction(d, { type: 'spell', side: PLAYER, uid: 31, targetUid: 2 });
+  d = applyAction(d, { type: 'leaderPower', side: PLAYER });
+  d = applyAction(d, { type: 'attach', side: PLAYER, bossUid: 1 });
+  d = applyAction(d, { type: 'attack', side: PLAYER, attackIndex: 0 });
+  assert.equal(d.winner, null);
+
+  // Draw the Dragon: Shield Breaker falls 5 short of Sindragosa's 55 HP.
+  let e = createPuzzleState('draw-the-dragon');
+  e = applyAction(e, { type: 'leaderPower', side: PLAYER });
+  const dw = e.players.player.hand.find((c) => c.cardId === 'deathwing');
+  e = applyAction(e, { type: 'playBoss', side: PLAYER, uid: dw.uid });
+  e = applyAction(e, { type: 'spell', side: PLAYER, uid: 31, targetUid: 2 });
+  e = applyAction(e, { type: 'attach', side: PLAYER, bossUid: 1 });
+  e = applyAction(e, { type: 'attack', side: PLAYER, attackIndex: 0 });
+  assert.equal(e.winner, null);
+
+  // Betrayer's Barrage: killing Mannoroth before the guard leaves a pending promotion, not a win.
+  let f = createPuzzleState('betrayers-barrage');
+  f = applyAction(f, { type: 'spell', side: PLAYER, uid: 30, targetUid: 2 });
+  f = applyAction(f, { type: 'attach', side: PLAYER, bossUid: 1 });
+  f = applyAction(f, { type: 'attack', side: PLAYER, attackIndex: 0 });
+  assert.equal(f.winner, null);
+  assert.equal(f.pending?.type, 'promotion');
+
+  // Switchblade: Execute burns your only spell, and 0-Might Cenarius cannot attack.
+  let g = createPuzzleState('switchblade');
+  g = applyAction(g, { type: 'spell', side: PLAYER, uid: 31, targetUid: 2 });
+  assert.equal(g.winner, null);
+  assert.throws(
+    () => applyAction(g, { type: 'attack', side: PLAYER, attackIndex: 0 }),
+    /not enough might/i,
+  );
+  // Channel Might is already spent, so retreating a 0-Might Cenarius is impossible.
+  assert.throws(
+    () => applyAction(createPuzzleState('switchblade'), { type: 'attach', side: PLAYER, bossUid: 1 }),
+    /once per turn/i,
+  );
 });
 
 test('puzzle progress rewards first solve once and sanitizes in saves', () => {
