@@ -160,16 +160,27 @@ const MODE_GROUPS = [
   { id: 'more', label: 'Draft & Multiplayer' },
 ];
 
+function readPvpCode() {
+  try {
+    return new URLSearchParams(window.location.search).get('pvp');
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const [profile, setProfile] = useState(() => loadProfile());
   const [tab, setTab] = useState(() => {
     try {
-      return new URLSearchParams(window.location.search).get('deck') ? 'decks' : 'play';
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('deck')) return 'decks';
+      if (params.get('pvp')) return 'modes';
+      return 'play';
     } catch {
       return 'play';
     }
   });
-  const [modeTab, setModeTab] = useState('campaign');
+  const [modeTab, setModeTab] = useState(() => (readPvpCode() ? 'pvp' : 'campaign'));
   const [builderDeckId, setBuilderDeckId] = useState(null);
   const [match, setMatch] = useState(null);
   const [passPlay, setPassPlay] = useState(null);
@@ -947,7 +958,12 @@ export default function App() {
             )}
 
             {modeTab === 'pvp' && (
-              <PvpScreen profile={profile} setProfile={setProfile} cloudSync={cloudSync} />
+              <PvpScreen
+                profile={profile}
+                setProfile={setProfile}
+                cloudSync={cloudSync}
+                initialCode={readPvpCode()}
+              />
             )}
 
             {modeTab === 'sandbox' && (

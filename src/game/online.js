@@ -32,6 +32,13 @@ export const LEADERBOARD_MODES = [
     getScore: (profile) => profile?.stats?.brawlClears || 0,
     getDetail: (profile) => `${profile?.stats?.wins || 0} total wins`,
   },
+  {
+    id: 'pvp',
+    name: 'PvP Duel',
+    scoreLabel: 'PvP wins',
+    getScore: (profile) => profile?.stats?.pvpWins || 0,
+    getDetail: (profile) => `${profile?.stats?.pvpBestStreak || 0} best streak`,
+  },
 ];
 
 export async function fetchLeaderboard(mode, options = {}) {

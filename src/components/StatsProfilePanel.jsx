@@ -32,6 +32,7 @@ const MODE_LABELS = {
   brawl: 'Tavern Brawl',
   crawl: 'Raid Crawl',
   raidBoss: 'Raid Boss',
+  pvp: 'PvP Duel',
 };
 
 function exportSave(profile) {
@@ -263,6 +264,16 @@ export default function StatsProfilePanel({ profile, setProfile, setToast, cloud
           <span className="stat-box__value">
             {profile.login?.streak || 0} <small>days</small>
           </span>
+        </div>
+        <div className="stat-box">
+          <span className="stat-box__label">PvP record</span>
+          <span className="stat-box__value">
+            {stats.pvpWins || 0} <small>/ {stats.pvpLosses || 0}</small>
+          </span>
+        </div>
+        <div className="stat-box">
+          <span className="stat-box__label">PvP best streak</span>
+          <span className="stat-box__value">{stats.pvpBestStreak || 0}</span>
         </div>
       </section>
 

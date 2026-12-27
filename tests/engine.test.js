@@ -1026,8 +1026,8 @@ test('AI vs simple player finishes for every deck pairing', () => {
 // ---------------------------------------------------------------------------
 
 test('battle arena catalog covers every type with valid definitions', () => {
-  assert.equal(ARENAS.length, 22);
-  assert.equal(new Set(ARENAS.map((a) => a.id)).size, 22);
+  assert.equal(ARENAS.length, 24);
+  assert.equal(new Set(ARENAS.map((a) => a.id)).size, 24);
   for (const type of TYPE_ORDER) {
     assert.ok(ARENAS.filter((a) => a.type === type).length >= 2, type);
   }

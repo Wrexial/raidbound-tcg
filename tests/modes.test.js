@@ -612,5 +612,5 @@ test('save version 5 migrates v4 saves and sanitizes new fields', () => {
 // keep unused data imports referenced for completeness
 test('campaign arena lookup data is intact', () => {
   assert.ok(ARENA_BY_ID['molten-core']);
-  assert.ok(SPELL_IDS.length === 21);
+  assert.ok(SPELL_IDS.length === 24);
 });

@@ -3655,7 +3655,7 @@ const BOSSES = [
 BOSSES.push(...WORLD_BOSSES);
 
 // ---------------------------------------------------------------------------
-// Spells (20)
+// Spells (24)
 // ---------------------------------------------------------------------------
 
 const SPELLS = [
@@ -3912,6 +3912,42 @@ const SPELLS = [
     targeting: 'enemy',
     text: "Remove all keywords, passives and Spell Shield from an enemy boss.",
     flavor: 'Some words are better left unspoken.',
+  },
+  {
+    id: 'blizzard',
+    kind: 'spell',
+    name: 'Blizzard',
+    rarity: 'rare',
+    type: 'spell',
+    effect: 'sweep',
+    amount: 15,
+    targeting: null,
+    text: "Deal 15 damage to all of your opponent's bosses.",
+    flavor: 'Winter comes for everyone.',
+  },
+  {
+    id: 'meteor',
+    kind: 'spell',
+    name: 'Meteor',
+    rarity: 'epic',
+    type: 'spell',
+    effect: 'damage',
+    amount: 40,
+    targeting: 'enemy',
+    text: "Deal 40 damage to an enemy boss. (Ignores type.)",
+    flavor: 'A falling star with your name on it.',
+  },
+  {
+    id: 'soulrend',
+    kind: 'spell',
+    name: 'Soul Rend',
+    rarity: 'rare',
+    type: 'spell',
+    effect: 'drain',
+    amount: 25,
+    targeting: 'enemy',
+    text: "Deal 25 damage to an enemy boss. Heal your active boss 25 HP. (Ignores type.)",
+    flavor: 'Their essence becomes your second wind.',
   },
 ];
 

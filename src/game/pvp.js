@@ -96,6 +96,37 @@ export function toCanonicalAction(action, localSide) {
   return { ...action, side: swapSide(action.side) };
 }
 
+
+/** Build a shareable invite URL that opens PvP with the match code prefilled. */
+export function buildPvpInviteUrl(code, origin, pathname) {
+  const clean = String(code || '').trim().toUpperCase();
+  return `${origin}${pathname}?pvp=${encodeURIComponent(clean)}`;
+}
+
+/** Record a finished PvP match once per profile; returns { profile, recorded }. */
+export function recordPvpResult(profile, matchId, won) {
+  const pvp = profile?.pvp || {};
+  const recorded = Array.isArray(pvp.recorded) ? pvp.recorded : [];
+  if (!matchId || recorded.includes(matchId)) return { profile, recorded: false };
+  const stats = profile.stats || {};
+  const streak = won ? (stats.pvpStreak || 0) + 1 : 0;
+  const nextProfile = {
+    ...profile,
+    xp: (profile.xp || 0) + (won ? 50 : 20),
+    pvp: { ...pvp, recorded: [...recorded, matchId].slice(-80) },
+    stats: {
+      ...stats,
+      wins: (stats.wins || 0) + (won ? 1 : 0),
+      losses: (stats.losses || 0) + (won ? 0 : 1),
+      pvpWins: (stats.pvpWins || 0) + (won ? 1 : 0),
+      pvpLosses: (stats.pvpLosses || 0) + (won ? 0 : 1),
+      pvpStreak: streak,
+      pvpBestStreak: Math.max(stats.pvpBestStreak || 0, streak),
+    },
+  };
+  return { profile: nextProfile, recorded: true };
+}
+
 /* ------------------------------------------------------------------------- */
 /* Supabase RPC / table wrappers                                              */
 /* ------------------------------------------------------------------------- */

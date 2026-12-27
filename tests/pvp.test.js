@@ -12,6 +12,8 @@ import {
   localSideForMatch,
   opponentNameForMatch,
   pvpDeckList,
+  recordPvpResult,
+  buildPvpInviteUrl,
 } from '../src/game/pvp.js';
 
 function seededRng(seed = 1) {
@@ -107,4 +109,47 @@ test('PvP view swapping mirrors sides, leaders, terrains and actions', () => {
   );
   assert.ok(THEME_DECKS.length === 12);
   assert.ok([hostBoss, guestBoss, hostStarter].every(Boolean));
+});
+
+
+test('recordPvpResult records each match once and tracks PvP streaks and totals', () => {
+  let profile = {
+    xp: 0,
+    stats: { wins: 0, losses: 0, pvpWins: 0, pvpLosses: 0, pvpStreak: 0, pvpBestStreak: 0 },
+    pvp: { recorded: [] },
+  };
+  const first = recordPvpResult(profile, 'match-1', true);
+  assert.equal(first.recorded, true);
+  profile = first.profile;
+  assert.equal(profile.xp, 50);
+  assert.equal(profile.stats.pvpWins, 1);
+  assert.equal(profile.stats.wins, 1);
+  assert.equal(profile.stats.pvpStreak, 1);
+  assert.equal(profile.stats.pvpBestStreak, 1);
+  assert.deepEqual(profile.pvp.recorded, ['match-1']);
+
+  const duplicate = recordPvpResult(profile, 'match-1', true);
+  assert.equal(duplicate.recorded, false);
+  assert.equal(duplicate.profile, profile);
+
+  profile = recordPvpResult(profile, 'match-2', true).profile;
+  assert.equal(profile.stats.pvpWins, 2);
+  assert.equal(profile.stats.pvpStreak, 2);
+  assert.equal(profile.stats.pvpBestStreak, 2);
+  assert.equal(profile.xp, 100);
+
+  profile = recordPvpResult(profile, 'match-3', false).profile;
+  assert.equal(profile.stats.pvpWins, 2);
+  assert.equal(profile.stats.pvpLosses, 1);
+  assert.equal(profile.stats.losses, 1);
+  assert.equal(profile.stats.pvpStreak, 0);
+  assert.equal(profile.stats.pvpBestStreak, 2);
+  assert.equal(profile.xp, 120);
+});
+
+test('buildPvpInviteUrl normalizes the code into a shareable link', () => {
+  assert.equal(
+    buildPvpInviteUrl(' ab12cd ', 'https://raidbound-tcg.netlify.app', '/'),
+    'https://raidbound-tcg.netlify.app/?pvp=AB12CD',
+  );
 });

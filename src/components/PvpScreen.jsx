@@ -4,6 +4,8 @@ import { getLeader } from '../data/leaders.js';
 import {
   getValidDecks,
   deckToBattleDeck,
+  recordMatch,
+  recordQuestProgress,
 } from '../game/collection.js';
 import {
   createInitialPvpState,
@@ -17,6 +19,8 @@ import {
   subscribePvpMatch,
   localSideForMatch,
   opponentNameForMatch,
+  recordPvpResult,
+  buildPvpInviteUrl,
 } from '../game/pvp.js';
 import { Emblem } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
@@ -84,7 +88,7 @@ function DeckSummary({ deck, label = 'Deck' }) {
   );
 }
 
-export default function PvpScreen({ profile, setProfile, cloudSync }) {
+export default function PvpScreen({ profile, setProfile, cloudSync, initialCode = null }) {
   const [deckId, setDeckId] = useState(profile.activeDeckId || null);
   const [name, setName] = useState(profile.onlineName || '');
   const [activeMatch, setActiveMatch] = useState(null);
@@ -102,6 +106,7 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
   const [busy, setBusy] = useState(false);
   const [realtimeNote, setRealtimeNote] = useState(null);
   const [copied, setCopied] = useState(false);
+  const handledInitialCodeRef = useRef('');
 
   const userId = cloudSync?.user?.id || null;
   const configured = !!cloudSync?.configured;
@@ -170,6 +175,50 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedIn, userId]);
 
+  // Handle shareable ?pvp=CODE links once signed in.
+  useEffect(() => {
+    if (!signedIn || !initialCode) return;
+    const code = String(initialCode).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 6 || handledInitialCodeRef.current === code) return;
+    handledInitialCodeRef.current = code;
+    setJoinCode(code);
+    handleLookup(code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn, initialCode]);
+
+  // Record each finished PvP match once on the local profile.
+  useEffect(() => {
+    if (!signedIn || !userId) return;
+    const m = activeMatch;
+    if (!m || m.status !== 'finished' || !m.winner_id) return;
+    const matchId = m.id;
+    setProfile((prev) => {
+      if ((prev.pvp?.recorded || []).includes(matchId)) return prev;
+      const won = m.winner_id === userId;
+      const res = recordPvpResult(prev, matchId, won);
+      let updated = res.profile;
+      if (won) updated = recordQuestProgress(updated, 'wins', 1);
+      const myDeck = m.host_id === userId ? m.host_deck : m.guest_deck;
+      const theirDeck = m.host_id === userId ? m.guest_deck : m.host_deck;
+      const myType = myDeck?.bosses?.[0] ? getCard(myDeck.bosses[0]).type : '';
+      const theirType = theirDeck?.bosses?.[0] ? getCard(theirDeck.bosses[0]).type : '';
+      updated = recordMatch(updated, {
+        mode: 'pvp',
+        won,
+        turns: m.state?.turn || 0,
+        deckName: myDeck?.name || 'PvP Deck',
+        opponentName: opponentNameForMatch(m, userId),
+        maxHit: 0,
+        deckId: myDeck?.id || '',
+        playerType: myType,
+        opponentType: theirType,
+        log: [],
+      });
+      return updated;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeMatch?.id, activeMatch?.status, activeMatch?.winner_id, signedIn, userId]);
+
   // Realtime subscription + polling fallback for the open match.
   useEffect(() => {
     const matchId = activeMatch?.id;
@@ -224,10 +273,10 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
     }
   }
 
-  async function handleLookup() {
+  async function handleLookup(codeOverride = null) {
     setJoinError(null);
     setLookupRow(null);
-    const code = joinCode.trim().toUpperCase();
+    const code = String(codeOverride ?? joinCode).trim().toUpperCase();
     if (!/^[A-Z0-9]{6}$/.test(code)) {
       setJoinError('Enter a 6-character match code.');
       return;
@@ -360,6 +409,37 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
     }
   }
 
+  async function copyInviteLink(code) {
+    const url = buildPvpInviteUrl(code, window.location.origin, window.location.pathname);
+    try {
+      await navigator.clipboard?.writeText(url);
+      setToast('Invite link copied — it opens PvP with the code filled in!');
+      playSound('click');
+    } catch {
+      setToast(url);
+    }
+  }
+
+  async function handleRematch() {
+    const current = activeMatchRef.current;
+    if (!current) return;
+    const myDeck = current.host_id === userId ? current.host_deck : current.guest_deck;
+    if (!myDeck) {
+      setToast('No deck available for a rematch.');
+      return;
+    }
+    try {
+      const row = await createPvpMatch(myDeck, displayName);
+      setActiveMatch(row);
+      setMyMatches((prev) => [row, ...prev]);
+      setCopied(false);
+      setToast(`Rematch ready! Share the new code ${row.code} or invite link.`);
+      playSound('coin');
+    } catch (err) {
+      setToast(err?.message || 'Could not create a rematch.');
+    }
+  }
+
   // Active battle view (including finished board until player exits)
   if (signedIn && activeMatch && activeMatch.state && activeMatch.status !== 'abandoned') {
     return (
@@ -374,6 +454,7 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
         largeText={!!profile.settings?.largeText}
         onAction={handleAction}
         onForfeit={handleForfeit}
+        onRematch={handleRematch}
         onExit={() => {
           setActiveMatch(null);
           loadMatches(false);
@@ -396,6 +477,12 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
           <span className="reward-chip">Turn-based</span>
           <span className="reward-chip">Realtime sync</span>
           <span className="reward-chip">Resume anytime</span>
+          {signedIn && (
+            <span className="reward-chip">
+              PvP record: {profile.stats?.pvpWins || 0}W · {profile.stats?.pvpLosses || 0}L
+              {profile.stats?.pvpBestStreak ? ` · best streak ${profile.stats.pvpBestStreak}` : ''}
+            </span>
+          )}
           {signedIn && (
             <span className="reward-chip reward-chip--title">
               Signed in · {cloudSync?.user?.email || 'Raider'}
@@ -535,6 +622,13 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
                       }
                     >
                       {copied ? 'Copied ✓' : 'Copy Code'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => copyInviteLink(activeMatch.code)}
+                    >
+                      Copy Invite Link
                     </button>
                     <button type="button" className="btn" onClick={handleCancelWaiting}>
                       Cancel Match
@@ -696,6 +790,15 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
                         >
                           Copy Code
                         </button>
+                        {match.status === 'waiting' && (
+                          <button
+                            type="button"
+                            className="btn btn--ghost"
+                            onClick={() => copyInviteLink(match.code)}
+                          >
+                            Invite Link
+                          </button>
+                        )}
                       </div>
                       <div className="pvp-match-row__meta">
                         <span>

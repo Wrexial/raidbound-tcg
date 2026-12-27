@@ -291,6 +291,32 @@ export const ARENAS = [
     text: 'At the start of their turn, the active Nature boss heals 10 HP.',
     flavor: 'Lightning dances across the Lei Shen.',
   },
+  {
+    id: 'hallowfall',
+    name: 'Hallowfall',
+    raid: 'Hallowfall',
+    expansion: 'The War Within',
+    rarity: 'rare',
+    expansionId: 'tww',
+    type: 'holy',
+    effect: 'mightOnPlay',
+    amount: 1,
+    text: 'Holy bosses gain +1 Might when they enter play.',
+    flavor: 'The Sacred Flame watches over the dark.',
+  },
+  {
+    id: 'the-dreamrift',
+    name: 'The Dreamrift',
+    raid: 'The Dreamrift',
+    expansion: 'Midnight',
+    rarity: 'rare',
+    expansionId: 'midnight',
+    type: 'nature',
+    effect: 'mightStart',
+    amount: 1,
+    text: 'At the start of their turn, the active Nature boss gains +1 Might.',
+    flavor: 'Where dreams and nightmares bleed together.',
+  },
 ];
 
 export const ARENA_BY_ID = Object.fromEntries(ARENAS.map((arena) => [arena.id, arena]));

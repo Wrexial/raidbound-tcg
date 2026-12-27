@@ -261,6 +261,26 @@ export const ACHIEVEMENTS = [
     dust: 150,
     title: 'Raid Boss Legend',
   },
+  {
+    id: 'pvp-duelist',
+    name: 'Duelist',
+    desc: 'Win 1 PvP Duel.',
+    metric: 'pvpWins',
+    goal: 1,
+    coins: 250,
+    dust: 25,
+    title: 'Duelist',
+  },
+  {
+    id: 'pvp-champion',
+    name: 'Gladiator',
+    desc: 'Win 10 PvP Duels.',
+    metric: 'pvpWins',
+    goal: 10,
+    coins: 600,
+    dust: 100,
+    title: 'Gladiator',
+  },
 ];
 
 export const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));

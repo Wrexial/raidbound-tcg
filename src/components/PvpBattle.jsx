@@ -31,6 +31,7 @@ export default function PvpBattle({
   largeText = false,
   onAction,
   onForfeit,
+  onRematch = null,
   onExit,
 }) {
   const game = viewStateForSide(canonicalState, localSide);
@@ -910,7 +911,16 @@ export default function PvpBattle({
               Match {matchCode || '—'} · {game.turn} turns
             </p>
             <div className="overlay__actions">
-              <button type="button" className="btn btn--primary" onClick={onExit}>
+              {onRematch && (
+                <button type="button" className="btn btn--primary" onClick={onRematch}>
+                  Rematch
+                </button>
+              )}
+              <button
+                type="button"
+                className={`btn ${onRematch ? 'btn--ghost' : 'btn--primary'}`}
+                onClick={onExit}
+              >
                 Back to PvP Lobby
               </button>
             </div>

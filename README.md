@@ -66,16 +66,17 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   Gallery**. Share decks with **RB2 codes that include the deck's Raid Leader** (legacy RB1
   codes still import). Progress is saved automatically in `localStorage` — no account needed.
 - **5 preset raid decks** (12 cards each: 6 bosses + 5 spells + 1 terrain) are used by the AI opponent.
-- **21 spells** — Healing Potion, Arcane Intellect, Shadow Bolt, Bloodlust, Shadowstep,
+- **24 spells** — Healing Potion, Arcane Intellect, Shadow Bolt, Bloodlust, Shadowstep,
   Prayer of Healing, Frost Nova, Innervate, Rallying Cry, Disarm, Cleave, Drain Life,
-  Sprint, Resurrection, **Pyroblast, Shield Breaker, Execute, Mend, Warhorn, Overload and Silence**.
+  Sprint, Resurrection, **Pyroblast, Shield Breaker, Execute, Mend, Warhorn, Overload, Silence,
+  Blizzard, Meteor and Soul Rend**.
 - **12 expansion packs** — choose any expansion from Classic through **Midnight**. Each
   50-coin pack contains 6 boss cards: 5 from your chosen expansion + 1 wildcard boss (Rare or
   better) from any expansion. **Spells and terrain cards are crafted only** and no longer
   appear in packs.
-- **22 collectible Terrain cards** — a third card kind alongside bosses and spells. Every
+- **24 collectible Terrain cards** — a third card kind alongside bosses and spells. Every
   deck has **1 terrain slot**; both decks' terrain cards apply their location modifier to the
-  whole battle. Browse all **1,179 cards** with type, expansion, keyword and rarity filters
+  whole battle. Browse all **1,184 cards** with type, expansion, keyword and rarity filters
   plus sorting and search in the Collection tab; extra copies beyond 2 can be dusted for
   **Arcane Dust** and spent to craft missing cards, spells and terrains.
 - **Arena Draft mode** — pay 100 coins to draft 6 bosses, 5 spells and 1 terrain from scratch
@@ -120,7 +121,8 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **PvP Duel (online friend-code battles)** — sign in with Supabase, pick a valid deck,
   create a 6-character match code, and a friend joins with their own deck. Turn-based matches
   sync live through Supabase Realtime (with polling fallback), are saved for resume later,
-  and support forfeit/cancel. Host is engine side `player`, guest is swapped for display.
+  and support forfeit/cancel, invite links (`?pvp=CODE`), rematches and win/loss/best-streak
+  tracking. Host is engine side `player`, guest is swapped for display.
 - **Boss mastery & collection QOL** — win tracking per boss upgrades portraits with gold mastery
   frames at 10 wins; mark wishlist cards and see their total crafting dust cost on the Battle
   screen; claim one-time expansion completion rewards (coins, dust, extra Legendary + the
@@ -268,7 +270,7 @@ loses.
 > [`docs/wow-boss-catalog.json`](docs/wow-boss-catalog.json)) — 1,081 raid / lair / dungeon
 > boss entries plus 70 world bosses from Classic through Midnight. **The catalog is now
 > implemented in-game** as **1,136 boss cards** (the original 156 + 911 raid/dungeon bosses
-> + 69 world bosses), **21 spells** and **22 terrain cards**, for **1,179 cards** total.
+> + 69 world bosses), **24 spells** and **24 terrain cards**, for **1,184 cards** total.
 > 1,132 bosses have local portrait art; four world bosses currently use the SVG emblem fallback.
 
 ### Bosses (1,136 — 8 types)
@@ -352,8 +354,11 @@ Iconic bosses carry an extra signature passive on top of keywords:
 | **Warhorn** | Rare | Attach 1 Might to one of your bosses and draw 1 card. |
 | **Overload** | Rare | Deal 10 damage to an enemy boss and remove up to 2 of its Might. |
 | **Silence** | Rare | Remove all keywords, passives and Spell Shield from an enemy boss. |
+| **Blizzard** | Rare | Deal 15 damage to all of your opponent's bosses. |
+| **Meteor** | Epic | Deal 40 damage to an enemy boss. (Ignores type.) |
+| **Soul Rend** | Rare | Deal 25 damage to an enemy boss. Heal your active boss 25 HP. (Ignores type.) |
 
-### Terrain cards — Battle Arenas (22 locations)
+### Terrain cards — Battle Arenas (24 locations)
 
 Terrain is the **third card kind** alongside bosses and spells. Every deck has exactly **1
 terrain slot**, and both decks' terrain cards are active for the whole fight — their
@@ -383,10 +388,12 @@ modifiers apply to **both sides**.
 | Tomb of Sargeras | Fel | Fel bosses' attacks deal +15 damage. | Epic |
 | Naxxramas | Shadow | Active bosses with a keyword deal +5 attack damage. | Rare |
 | Throne of Thunder | Nature | At the start of their turn, the active Nature boss heals 10 HP. | Rare |
+| Hallowfall | Holy | Holy bosses gain +1 Might when they enter play. | Rare |
+| The Dreamrift | Nature | At the start of their turn, the active Nature boss gains +1 Might. | Rare |
 
 - Terrain cards are **crafted only** (no packs). The starter collection includes 2 copies of
-  all 8 Common terrains; the 8 original Rare terrains, 2 new Rare and 2 Epic terrains can be
-  crafted with Arcane Dust.
+  all 8 Common terrains; the Rare terrains and 2 Epic terrains can be crafted with Arcane
+  Dust.
 - Both decks' terrains appear as banners at the top of the battlefield ("Your Terrain" /
   "Enemy Terrain"). Effects stack if both terrains match (e.g., two Fire damage terrains give
   +20). The attack-damage bonus is added before weakness doubling (like Bloodlust).
@@ -444,7 +451,7 @@ own show a Craft button; cards with extra copies show a Dust button.
 | Legendary | 150 | 600 |
 
 The Collection tab includes a **Dust all extras** shortcut, per-card dust/craft buttons,
-and a searchable, filterable grid of all 1,136 bosses, 21 spells and 22 terrain cards with a card preview.
+and a searchable, filterable grid of all 1,136 bosses, 24 spells and 24 terrain cards with a card preview.
 Spells and terrain cards are crafted only (apart from the starter collection), so dusting
 duplicate bosses is the main way to build your spell and terrain collection.
 
@@ -499,15 +506,15 @@ the selection is remembered.
 - Packs are added to your collection automatically when opened; the reveal is just the
   celebration.
 
-### Rarity breakdown (1,179 cards)
+### Rarity breakdown (1,184 cards)
 
 | Rarity | Bosses | Spells | Terrains | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Common | 430 | 7 | 8 | 445 |
-| Rare | 353 | 12 | 12 | 377 |
-| Epic | 230 | 2 | 2 | 234 |
+| Rare | 353 | 14 | 14 | 381 |
+| Epic | 230 | 3 | 2 | 235 |
 | Legendary | 123 | 0 | 0 | 123 |
-| **Total** | **1,136** | **21** | **22** | **1,179** |
+| **Total** | **1,136** | **24** | **24** | **1,184** |
 
 See [`docs/wow-boss-catalog.md`](docs/wow-boss-catalog.md) for the full boss list with
 proposed types and instance names.
@@ -622,7 +629,7 @@ The **Rush** tab is a no-entry-fee, eight-wave survival gauntlet:
 | Garr | Physical | 260 | 50 / 95 | Enrage, Lifesteal | Blackrock Foundry | Shattered Mountain: +5 attack damage, summons an Iron Grunt |
 
 - Raid bosses are synthetic battle-only cards: they never drop from packs, are not
-  collectible and do not count toward the 1,179-card collection.
+  collectible and do not count toward the 1,184-card collection.
 - The AI starts with a one-card deck (the boss) and no bench/spells. When damage first drops
   the boss to 50% HP or below and it survives, it enters **Phase 2** once: the effect on the
   table triggers (Might gain, healing, Spell Shield restore, attack damage bonus, direct
@@ -644,11 +651,12 @@ The **Rush** tab is a no-entry-fee, eight-wave survival gauntlet:
 
 ### Achievements & titles
 
-The **Awards** tab tracks 28 achievements, including First Blood, Raid Veteran, Pack Rat,
+The **Awards** tab tracks 30 achievements, including First Blood, Raid Veteran, Pack Rat,
 Collector, Legend Hunter, Spellbook, World Tour, Arena Champion, Arena Veteran, Campaign
 Trail, Chapter Master, Raidbound Champion, Gauntlet Champion, Endless Conqueror, Master
 Crafter, Dust Buster, Daily Devotee, Rising Raid Leader, Veteran Commander, Dedicated Raider,
-Brawl Champion, Puzzle Master, Crawl Conqueror, Raid Boss Slayer and Raid Boss Legend. Progress is
+Brawl Champion, Puzzle Master, Crawl Conqueror, Raid Boss Slayer, Raid Boss Legend,
+Duelist and Gladiator. Progress is
 derived from your save automatically; completed achievements can be claimed once for
 coins/dust and, for some, a cosmetic title. Claimed titles can be equipped from the Awards
 tab and appear as a chip on the Battle screen.
@@ -779,7 +787,8 @@ server). Without config the feature stays hidden/disabled and the game remains l
 ### Cloud Leaderboard
 
 A Netlify Function (`netlify/functions/leaderboard.mjs` using **Netlify Blobs**) stores optional
-online top-25 leaderboards for Boss Rush, Raid Crawl, Daily Challenge and Tavern Brawl. Open
+online top-25 leaderboards for Boss Rush, Raid Crawl, Daily Challenge, Tavern Brawl and PvP
+Duel. Open
 **Awards → Stats, Cosmetics & Save → Cloud Leaderboard** to pick a mode, set a display name,
 submit your score and refresh rankings. If the function isn't reachable (offline/static
 preview), the panel shows an unavailable notice and local play is unaffected.
@@ -802,7 +811,8 @@ preview), the panel shows an unavailable notice and local play is unaffected.
 - **Requires sign-in** (email magic link or Discord via **Awards → Stats, Cosmetics & Save →
   Cloud Sync**).
 - **Host flow**: choose a battle-ready deck → **Create Match Code** → share the 6-character
-  code (`ABC123`). The host waits in a live waiting room until the guest joins.
+  code (`ABC123`) or **Copy Invite Link** (`?pvp=ABC123` opens PvP with the code prefilled and
+  looked up automatically). The host waits in a live waiting room until the guest joins.
 - **Guest flow**: enter the code → preview the host's deck → choose your deck → **Join & Start
   Battle**. The canonical match state is created from both decks/leaders/terrains and stored
   in `pvp_matches`.
@@ -810,9 +820,13 @@ preview), the panel shows an unavailable notice and local play is unaffected.
   `pvp_apply_state` RPC (row-level security + version/turn checks); the opponent receives it
   through Supabase Realtime, with a 5-second polling fallback. Both clients display their own
   side at the bottom (guest view swaps player/ai roles, logs and turn indicator).
-- **Resume/forfeit**: active matches are listed in **Your Matches** so either player can
+- **Resume/forfeit/rematch**: active matches are listed in **Your Matches** so either player can
   return later. A player can forfeit an active match (opponent wins) or cancel a waiting
-  host match.
+  host match. The result screen has a **Rematch** button that creates a fresh waiting match
+  with the same deck snapshot and a new shareable code.
+- **Records**: finished duels are recorded once per profile with PvP wins/losses and best
+  streak (plus XP, general win/loss totals, history and daily quest wins), feeding the
+  **Duelist** and **Gladiator** achievements/titles and the **PvP Duel** cloud leaderboard.
 - **Caveat**: like local saves, the engine state is client-authoritative; the database
   enforces participant/turn/version ordering but not move legality against a modified client.
   The engine is pure JS, so server-side validation can be added later if needed.
@@ -883,7 +897,7 @@ battles.
 │  ├─ styles.css              # Full visual design (fantasy TCG theme, responsive)
 │  ├─ styles-improvements.css # UX/visual polish layer (layout, icons, cards, trading UI)
 │  ├─ data/
-│  │  ├─ cards.js             # 8-type wheel, 1,136 bosses, 21 spells, 22 terrains, elite variants, lookup
+│  │  ├─ cards.js             # 8-type wheel, 1,136 bosses, 24 spells, 24 terrains, elite variants, lookup
 │  │  ├─ keywords.js          # Boss keyword definitions (incl. Summon/Momentum), glyphs, Battlecry text
 │  │  ├─ passives.js          # Boss passive definitions (Ferocious/Thorns/Undying/Spell Power/Giant Slayer)
 │  │  ├─ tokens.js            # Summoned token minion cards (not collectible)
@@ -891,12 +905,12 @@ battles.
 │  │  ├─ raidBosses.js        # 8 synthetic Raid Boss cards + definitions (not collectible)
 │  │  ├─ leaders.js           # 8 Raid Leaders + once-per-game commander powers (per deck)
 │  │  ├─ worldBosses.js       # 69 generated open-world bosses (from the catalog)
-│  │  ├─ achievements.js      # 28 achievement definitions, rewards and titles
+│  │  ├─ achievements.js      # 30 achievement definitions, rewards and titles
 │  │  ├─ cosmetics.js         # Card backs (incl. Raid Breaker) + menu themes unlocked by level/rewards
 │  │  ├─ campaign.js          # 12 expansion chapters, 48 deterministic preset missions
 │  │  ├─ decks.js             # 5 preset AI decks
 │  │  ├─ themeDecks.js        # 12 starter expansion theme decks (6 bosses + 5 spells + terrain)
-│  │  ├─ arenas.js            # 22 terrain / Battle Arena location cards
+│  │  ├─ arenas.js            # 24 terrain / Battle Arena location cards
 │  │  ├─ expansions.js        # 12 expansions, raid/dungeon maps, expansion pack pools
 │  │  └─ missingPortraits.js  # IDs without local art (currently none; fallback skips 404s)
 │  ├─ game/
@@ -1039,9 +1053,9 @@ battles.
 npm test
 ```
 
-The suite (168 tests) covers:
+The suite (170 tests) covers:
 
-- card/deck data integrity (1,136 bosses including 69 world bosses, 21 spells, 22 terrain cards, rarities, 5 AI raid decks)
+- card/deck data integrity (1,136 bosses including 69 world bosses, 24 spells, 24 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
 - opening hands always contain a boss (mulligan), setup and first-turn draw
 - Might attachment limits, bench limits, retreat cost, one-spell-per-turn
@@ -1055,7 +1069,7 @@ The suite (168 tests) covers:
 - deck tools: Auto-Build/Smart Fill legality and ownership, deck filters/search/sort/unfinished
   toggle, and normal AI mixing preset + expansion theme decks
 - PvP Duel: canonical host/guest state creation, side-swap view mapping, action side mapping,
-  participant/opponent naming
+  participant/opponent naming, invite links and once-per-match PvP record/streak tracking
 - `canAddCard` limit explanations and all deck CRUD helpers (create/rename/delete/active)
 - expansion packs: 6 bosses (5 from the selected expansion + 1 Rare+ wildcard), no spells or terrain,
   deterministic seeds, duplicate-softening, unknown-expansion rejection and the 20-pack
@@ -1070,7 +1084,7 @@ The suite (168 tests) covers:
   all four rarities, correct expansion pools, every boss mapped to an expansion
 - 8-type wheel (strong/weak links form a complete 8-type cycle), 8 types represented, and
   every boss has valid HP (90–150), two attacks, Might cost 1–3 and damage 20–90
-- Terrain / Battle Arenas: 22 terrain cards covering every type, both decks' terrains applied
+- Terrain / Battle Arenas: 24 terrain cards covering every type, both decks' terrains applied
   at `createGame`, and all four modifiers (+10 attack damage by type, +1 Might on enter, +1
   Might at start of turn, 10 HP heal at start of turn) — including weakness stacking and
   no-op cases for non-matching bosses

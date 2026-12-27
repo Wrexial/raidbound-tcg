@@ -35,6 +35,10 @@ export function metricValue(profile, metric) {
       return stats.crawlWins || 0;
     case 'raidBossClears':
       return stats.raidBossClears || 0;
+    case 'pvpWins':
+      return stats.pvpWins || 0;
+    case 'pvpBestStreak':
+      return stats.pvpBestStreak || 0;
     case 'loginBest':
       return profile?.login?.best || 0;
     case 'puzzlesSolved':

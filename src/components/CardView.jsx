@@ -39,6 +39,9 @@ export const SPELL_VISUALS = {
   warhorn: { emblem: 'storm', label: 'Shout' },
   overload: { emblem: 'void', label: 'Elemental' },
   silence: { emblem: 'void', label: 'Priest' },
+  blizzard: { emblem: 'snowflake', label: 'Frost' },
+  meteor: { emblem: 'flame', label: 'Fire' },
+  soulrend: { emblem: 'blood', label: 'Shadow' },
 };
 
 function nameClassName(name) {

@@ -216,6 +216,10 @@ export function createStarterProfile() {
       crawlWins: 0,
       raidBossClears: 0,
       tradesCompleted: 0,
+      pvpWins: 0,
+      pvpLosses: 0,
+      pvpStreak: 0,
+      pvpBestStreak: 0,
     },
     collection: starterCollection(),
     decks: [deck, ...starterThemeDecks()],
@@ -241,6 +245,7 @@ export function createStarterProfile() {
     weeklyBrawl: { clearedWeek: '', history: {} },
     raidBosses: { cleared: {} },
     trades: { created: [], history: [], caravan: null },
+    pvp: { recorded: [] },
     puzzles: { solved: {} },
     login: { lastDate: '', streak: 0, best: 0 },
     mastery: {},
@@ -1266,6 +1271,10 @@ export function normalizeProfile(raw) {
     crawlWins: statNum(rawStats.crawlWins),
     raidBossClears: statNum(rawStats.raidBossClears),
     tradesCompleted: statNum(rawStats.tradesCompleted),
+    pvpWins: statNum(rawStats.pvpWins),
+    pvpLosses: statNum(rawStats.pvpLosses),
+    pvpStreak: statNum(rawStats.pvpStreak),
+    pvpBestStreak: statNum(rawStats.pvpBestStreak),
   };
   const xp = statNum(raw.xp);
   const level = levelInfo(xp).level;
@@ -1363,6 +1372,15 @@ export function normalizeProfile(raw) {
     cleared: raidBossCleared,
     allClearClaimed: !!rawRaidBosses.allClearClaimed || hasAllRaidClears,
   };
+  const rawPvp = raw.pvp && typeof raw.pvp === 'object' ? raw.pvp : {};
+  const pvpRecorded = Array.isArray(rawPvp.recorded)
+    ? [...new Set(
+        rawPvp.recorded.filter(
+          (id) => typeof id === 'string' && id.length > 0 && id.length <= 64,
+        ),
+      )].slice(-80)
+    : [];
+  const pvp = { recorded: pvpRecorded };
   const puzzleIds = new Set(PUZZLES.map((p) => p.id));
   const rawPuzzleSolved =
     raw.puzzles && raw.puzzles.solved && typeof raw.puzzles.solved === 'object'
@@ -1476,6 +1494,7 @@ export function normalizeProfile(raw) {
     weeklyBrawl,
     raidBosses,
     trades: normalizeTrades(raw.trades),
+    pvp,
     puzzles: { solved: solvedPuzzles, weeklyClearedWeek },
     login,
     mastery,

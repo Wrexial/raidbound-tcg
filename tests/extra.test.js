@@ -380,8 +380,8 @@ test('world bosses and new terrains are integrated into the catalog', () => {
   const world = BOSS_LIST.filter((b) => b.raid === 'World Bosses');
   assert.equal(world.length, 69);
   assert.equal(BOSS_LIST.length, 1067 + 69);
-  assert.equal(SPELL_LIST.length, 21);
-  assert.equal(TERRAIN_LIST.length, 22);
+  assert.equal(SPELL_LIST.length, 24);
+  assert.equal(TERRAIN_LIST.length, 24);
   for (const boss of world) {
     assert.ok(boss.name && boss.hp >= 90 && boss.hp <= 150);
     assert.equal(boss.attacks.length, 2);
@@ -653,8 +653,8 @@ test('typeMatchup helper still works with new boss roster', () => {
 test('data invariants for expanded catalog', () => {
   assert.equal(KEYWORD_IDS.length, 8);
   assert.equal(BOSS_LIST.every((b) => b.raid || b.dungeon), true);
-  assert.equal(TERRAIN_LIST.length, 22);
-  assert.equal(SPELL_LIST.length, 21);
+  assert.equal(TERRAIN_LIST.length, 24);
+  assert.equal(SPELL_LIST.length, 24);
   // no missing card definitions
   for (const boss of BOSS_LIST) {
     const card = getCard(boss.id);

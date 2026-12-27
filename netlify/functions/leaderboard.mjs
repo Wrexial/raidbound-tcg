@@ -1,6 +1,6 @@
 import { connectLambda, getStore } from '@netlify/blobs';
 
-const MODES = new Set(['rush', 'crawl', 'daily', 'brawl']);
+const MODES = new Set(['rush', 'crawl', 'daily', 'brawl', 'pvp']);
 const CORS = {
   'content-type': 'application/json',
   'cache-control': 'no-store',
