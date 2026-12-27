@@ -227,10 +227,10 @@ export default function CloudSyncPanel({ sync }) {
               <button
                 type="button"
                 className="btn"
-                onClick={() => handleOAuth('github')}
+                onClick={() => handleOAuth('discord')}
                 disabled={busy}
               >
-                Continue with GitHub
+                Continue with Discord
               </button>
             </div>
           </div>
