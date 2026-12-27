@@ -2,6 +2,7 @@ import { connectLambda, getStore } from '@netlify/blobs';
 import { randomBytes, randomUUID } from 'node:crypto';
 
 const STORE_NAME = 'raidbound';
+const READ_OPTS = { type: 'json' };
 const KEY_PREFIX = 'trade-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_CARDS = 3;
@@ -84,7 +85,7 @@ function generateCode() {
 }
 
 async function loadOffer(store, code) {
-  const record = await store.get(`${KEY_PREFIX}${code}`, { type: 'json' });
+  const record = await store.get(`${KEY_PREFIX}${code}`, READ_OPTS);
   if (!record || typeof record !== 'object') return null;
   if (record.status === 'open' && record.expiresAt && Date.now() > record.expiresAt) {
     record.status = 'expired';
@@ -146,7 +147,7 @@ export async function handler(event) {
 
       let code = generateCode();
       for (let attempt = 0; attempt < 5; attempt += 1) {
-        const existing = await store.get(`${KEY_PREFIX}${code}`, { type: 'json' });
+        const existing = await store.get(`${KEY_PREFIX}${code}`, READ_OPTS);
         if (!existing) break;
         code = generateCode();
       }
