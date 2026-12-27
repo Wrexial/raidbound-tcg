@@ -810,6 +810,7 @@
     transparent 68%
   );
   animation: holo-sheen 3.2s ease-in-out infinite;
+  mix-blend-mode: normal;
 }
 
 /* --------------------------------------------------------------------------
@@ -2826,6 +2827,7 @@
   border-radius: inherit;
   pointer-events: none;
   overflow: hidden;
+  clip-path: inset(0 round 12px);
   z-index: 4;
 }
 .card__foil::before {
@@ -2833,35 +2835,35 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1.5px;
-  background: conic-gradient(from 0deg, #ffd98a, #ff9a6b, #b48aff, #7cd9ff, #86e06a, #ffd98a);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
+  border: 1.5px solid rgba(255, 222, 160, 0.85);
+  box-shadow: inset 0 0 10px rgba(180, 140, 255, 0.2);
   opacity: 0.9;
   animation: foilHue 7s linear infinite;
 }
 .card__foil::after {
   content: '';
   position: absolute;
-  inset: 0;
+  top: -20%;
+  bottom: -20%;
+  left: -70%;
+  width: 44%;
+  border-radius: inherit;
   background: linear-gradient(
-    115deg,
-    transparent 20%,
-    rgba(255, 244, 204, 0.16) 36%,
-    rgba(190, 150, 255, 0.22) 47%,
-    rgba(130, 225, 255, 0.18) 55%,
-    transparent 70%
+    90deg,
+    transparent 0%,
+    rgba(255, 244, 204, 0.1) 28%,
+    rgba(255, 244, 204, 0.26) 48%,
+    rgba(190, 150, 255, 0.16) 64%,
+    transparent 100%
   );
-  background-size: 260% 260%;
-  animation: foilSweep 4.2s linear infinite;
-  mix-blend-mode: screen;
-  opacity: 0.85;
+  transform: skewX(-18deg);
+  animation: foilBand 4.8s ease-in-out infinite;
+  opacity: 0;
 }
-@keyframes foilSweep {
-  0% { background-position: 130% 130%; }
-  100% { background-position: -130% -130%; }
+@keyframes foilBand {
+  0%, 32% { transform: translateX(0) skewX(-18deg); opacity: 0; }
+  42% { opacity: 0.85; }
+  100% { transform: translateX(430%) skewX(-18deg); opacity: 0; }
 }
 @keyframes foilHue {
   to { filter: hue-rotate(360deg); }
@@ -2883,20 +2885,24 @@
 .col-card.is-legendary::before {
   content: '';
   position: absolute;
-  inset: 0;
+  top: -30%;
+  bottom: -30%;
+  left: -70%;
+  width: 42%;
   z-index: 2;
+  border-radius: inherit;
   pointer-events: none;
   background: linear-gradient(
-    115deg,
-    transparent 25%,
-    rgba(255, 240, 200, 0.16) 40%,
-    rgba(190, 150, 255, 0.2) 50%,
-    rgba(130, 225, 255, 0.14) 58%,
-    transparent 72%
+    90deg,
+    transparent 0%,
+    rgba(255, 240, 200, 0.09) 28%,
+    rgba(255, 240, 200, 0.22) 48%,
+    rgba(190, 150, 255, 0.12) 64%,
+    transparent 100%
   );
-  background-size: 260% 260%;
-  animation: foilSweep 5s linear infinite;
-  mix-blend-mode: screen;
+  transform: skewX(-18deg);
+  animation: foilBand 5.6s ease-in-out infinite;
+  opacity: 0;
 }
 .col-card.is-legendary.is-locked::before {
   opacity: 0.25;
@@ -2926,18 +2932,22 @@
 .deck-item.is-legendary .deck-item__art::after {
   content: '';
   position: absolute;
-  inset: -40%;
+  top: -30%;
+  bottom: -30%;
+  left: -70%;
+  width: 60%;
+  border-radius: inherit;
   pointer-events: none;
   background: linear-gradient(
-    115deg,
-    transparent 30%,
-    rgba(255, 244, 204, 0.35) 46%,
-    rgba(190, 150, 255, 0.4) 52%,
-    transparent 68%
+    90deg,
+    transparent 0%,
+    rgba(255, 244, 204, 0.16) 30%,
+    rgba(190, 150, 255, 0.22) 52%,
+    transparent 100%
   );
-  background-size: 220% 220%;
-  animation: foilSweep 4.6s linear infinite;
-  mix-blend-mode: screen;
+  transform: skewX(-18deg);
+  animation: foilBand 5s ease-in-out infinite;
+  opacity: 0;
 }
 
 /* Legendary units on the battlefield */
@@ -2951,20 +2961,23 @@
 .unit--legendary .unit__art::after {
   content: '';
   position: absolute;
-  inset: 0;
+  top: -20%;
+  bottom: -20%;
+  left: -75%;
+  width: 40%;
   z-index: 2;
   pointer-events: none;
   background: linear-gradient(
-    115deg,
-    transparent 25%,
-    rgba(255, 244, 204, 0.18) 42%,
-    rgba(190, 150, 255, 0.24) 50%,
-    rgba(130, 225, 255, 0.16) 56%,
-    transparent 72%
+    90deg,
+    transparent 0%,
+    rgba(255, 244, 204, 0.1) 28%,
+    rgba(255, 244, 204, 0.24) 48%,
+    rgba(190, 150, 255, 0.14) 64%,
+    transparent 100%
   );
-  background-size: 260% 260%;
-  animation: foilSweep 4.8s linear infinite;
-  mix-blend-mode: screen;
+  transform: skewX(-18deg);
+  animation: foilBand 5.2s ease-in-out infinite;
+  opacity: 0;
 }
 .unit--legendary .unit__name {
   color: #ffe3a8;
