@@ -444,49 +444,51 @@ export default function PvpScreen({ profile, setProfile, cloudSync }) {
         </>
       ) : (
         <>
-          <section className="rush-panel pvp-lobby-bar">
-            <div className="pvp-account">
-              <span className="pvp-avatar" aria-hidden="true">
-                {(displayName || 'R').slice(0, 1).toUpperCase()}
-              </span>
-              <div>
-                <span className="pvp-account__label">Signed in</span>
-                <b>{cloudSync?.user?.email || 'Raider'}</b>
+          <section className="rush-panel pvp-setup-card">
+            <div className="pvp-setup-card__fields">
+              <div className="pvp-account">
+                <span className="pvp-account__status" aria-hidden="true" />
+                <div>
+                  <span className="pvp-account__label">Signed in</span>
+                  <b>{cloudSync?.user?.email || 'Raider'}</b>
+                </div>
+              </div>
+              <div className="pvp-lobby-bar__name">
+                <label htmlFor="pvp-name">Raider name</label>
+                <input
+                  id="pvp-name"
+                  type="text"
+                  className="collection-search"
+                  maxLength={20}
+                  placeholder="Raider"
+                  value={name}
+                  onChange={(e) => updateName(e.target.value)}
+                />
+              </div>
+              <div className="pvp-lobby-bar__deck">
+                <label htmlFor="pvp-deck">Your battle deck</label>
+                {validDecks.length === 0 ? (
+                  <span className="arena-error">No battle-ready deck yet — finish one in Decks.</span>
+                ) : (
+                  <select
+                    id="pvp-deck"
+                    className="collection-select"
+                    value={selectedDeck?.id || ''}
+                    onChange={(e) => setDeckId(e.target.value)}
+                  >
+                    {validDecks.map((deck) => (
+                      <option key={deck.id} value={deck.id}>
+                        {deck.name || 'Untitled Deck'}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
             </div>
-            <div className="pvp-lobby-bar__name">
-              <label htmlFor="pvp-name">Raider name</label>
-              <input
-                id="pvp-name"
-                type="text"
-                className="collection-search"
-                maxLength={20}
-                placeholder="Raider"
-                value={name}
-                onChange={(e) => updateName(e.target.value)}
-              />
-            </div>
-            <div className="pvp-lobby-bar__deck">
-              <label htmlFor="pvp-deck">Your battle deck</label>
-              {validDecks.length === 0 ? (
-                <span className="arena-error">No battle-ready deck yet — finish one in Decks.</span>
-              ) : (
-                <select
-                  id="pvp-deck"
-                  className="collection-select"
-                  value={selectedDeck?.id || ''}
-                  onChange={(e) => setDeckId(e.target.value)}
-                >
-                  {validDecks.map((deck) => (
-                    <option key={deck.id} value={deck.id}>
-                      {deck.name || 'Untitled Deck'}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
             {selectedDeck && (
-              <DeckSummary deck={deckToBattleDeck(selectedDeck)} label="Ready to duel" />
+              <div className="pvp-setup-card__deck">
+                <DeckSummary deck={deckToBattleDeck(selectedDeck)} label="Your duel deck" />
+              </div>
             )}
           </section>
 
