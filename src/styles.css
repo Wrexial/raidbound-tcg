@@ -9237,6 +9237,34 @@ button {
   color: var(--gold-bright);
 }
 
+.brawl-schedule,
+.brawl-history {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.brawl-schedule .section-label,
+.brawl-history .section-label {
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+}
+
+.brawl-schedule span,
+.brawl-history span {
+  display: block;
+}
+
+.brawl-schedule .is-current,
+.brawl-history b {
+  color: var(--gold-bright);
+}
+
 /* Weekly Puzzle Rush */
 .weekly-rush-banner {
   display: flex;

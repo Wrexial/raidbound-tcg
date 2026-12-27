@@ -190,7 +190,7 @@ export function createStarterProfile() {
     bonusCardBacks: [],
     history: [],
     dailyChallenge: { clearedDate: '' },
-    weeklyBrawl: { clearedWeek: '' },
+    weeklyBrawl: { clearedWeek: '', history: {} },
     puzzles: { solved: {} },
     login: { lastDate: '', streak: 0, best: 0 },
     mastery: {},
@@ -1274,11 +1274,22 @@ export function normalizeProfile(raw) {
         ? raw.dailyChallenge.clearedDate
         : '',
   };
+  const rawBrawl = raw.weeklyBrawl && typeof raw.weeklyBrawl === 'object' ? raw.weeklyBrawl : {};
+  const brawlHistory = {};
+  if (rawBrawl.history && typeof rawBrawl.history === 'object') {
+    for (const [weekKey, modifierId] of Object.entries(rawBrawl.history)) {
+      if (
+        /^\d{4}-W\d{2}$/.test(weekKey) &&
+        typeof modifierId === 'string' &&
+        /^[a-z0-9-]{1,40}$/.test(modifierId)
+      ) {
+        brawlHistory[weekKey] = modifierId;
+      }
+    }
+  }
   const weeklyBrawl = {
-    clearedWeek:
-      raw.weeklyBrawl && typeof raw.weeklyBrawl.clearedWeek === 'string'
-        ? raw.weeklyBrawl.clearedWeek
-        : '',
+    clearedWeek: typeof rawBrawl.clearedWeek === 'string' ? rawBrawl.clearedWeek : '',
+    history: brawlHistory,
   };
   const puzzleIds = new Set(PUZZLES.map((p) => p.id));
   const rawPuzzleSolved =

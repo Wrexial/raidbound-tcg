@@ -55,7 +55,26 @@ export const BRAWL_MODIFIERS = [
     blurb: 'Enemy bosses have +20 HP and +5 attack; your bosses have +10 HP.',
     rules: { playerHpBonus: 10, aiHpBonus: 20, aiAttackBonus: 5 },
   },
+  {
+    id: 'ashen-siege',
+    name: 'Ashen Siege',
+    blurb: 'Enemy bosses have +30 HP, but your attacks deal +10 damage.',
+    rules: { playerAttackBonus: 10, aiHpBonus: 30 },
+  },
+  {
+    id: 'twin-fury',
+    name: 'Twin Fury',
+    blurb: 'Both sides start with +1 Might and +10 HP.',
+    rules: {
+      playerHpBonus: 10,
+      aiHpBonus: 10,
+      playerStartMight: 1,
+      aiStartMight: 1,
+    },
+  },
 ];
+
+const BRAWL_MODIFIER_BY_ID = Object.fromEntries(BRAWL_MODIFIERS.map((m) => [m.id, m]));
 
 const BRAWL_PATTERN = [
   ['common', 1],
@@ -173,6 +192,43 @@ export function isBrawlCleared(profile, date = new Date()) {
   return profile?.weeklyBrawl?.clearedWeek === brawlWeekKey(date);
 }
 
+/** Cleared brawls recorded on the profile, newest week first. */
+export function getBrawlHistory(profile) {
+  const history = profile?.weeklyBrawl?.history;
+  if (!history || typeof history !== 'object') return [];
+  return Object.entries(history)
+    .filter(([weekKey, modifierId]) => {
+      return (
+        /^\d{4}-W\d{2}$/.test(weekKey) &&
+        typeof modifierId === 'string' &&
+        !!BRAWL_MODIFIER_BY_ID[modifierId]
+      );
+    })
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([weekKey, modifierId]) => {
+      const mod = BRAWL_MODIFIER_BY_ID[modifierId];
+      return { weekKey, modifierId, modifierName: mod.name, blurb: mod.blurb };
+    });
+}
+
+/** Upcoming rotation starting with the current week. */
+export function getBrawlSchedule(date = new Date(), weeks = 3) {
+  const src = date instanceof Date ? date : new Date(date);
+  const out = [];
+  for (let i = 0; i < weeks; i += 1) {
+    const brawl = getWeeklyBrawl(new Date(src.getTime() + i * 7 * 86400000));
+    out.push({
+      weekKey: brawl.weekKey,
+      modifierId: brawl.modifierId,
+      modifierName: brawl.modifierName,
+      blurb: brawl.blurb,
+      expansionName: brawl.expansionName,
+      isCurrent: i === 0,
+    });
+  }
+  return out;
+}
+
 export function recordBrawlResult(profile, winner, date = new Date()) {
   const key = brawlWeekKey(date);
   const won = winner === 'player';
@@ -201,7 +257,14 @@ export function recordBrawlResult(profile, winner, date = new Date()) {
       ...updated,
       coins: (updated.coins || 0) + rewards.coins,
       dust: (updated.dust || 0) + rewards.dust,
-      weeklyBrawl: { ...(profile.weeklyBrawl || {}), clearedWeek: key },
+      weeklyBrawl: {
+        ...(profile.weeklyBrawl || {}),
+        clearedWeek: key,
+        history: {
+          ...((profile.weeklyBrawl && profile.weeklyBrawl.history) || {}),
+          [key]: getWeeklyBrawl(date).modifierId,
+        },
+      },
       stats: {
         ...updated.stats,
         brawlClears: (updated.stats.brawlClears || 0) + 1,

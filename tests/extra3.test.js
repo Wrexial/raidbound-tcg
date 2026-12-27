@@ -262,7 +262,7 @@ test('AI opponent decks scale by difficulty', () => {
 // ---------------------------------------------------------------------------
 
 test('new puzzles: Silence the Undying & Overload Finish are solvable', () => {
-  assert.equal(PUZZLES.length, 6);
+  assert.equal(PUZZLES.length, 10);
 
   // Silence the Undying: silence -> leader damage -> Wrath
   let a = createPuzzleState('silence-the-undying');

@@ -3,6 +3,8 @@ import { getCard, TYPES } from '../data/cards.js';
 import { deckToBattleDeck, getValidDecks } from '../game/collection.js';
 import {
   getWeeklyBrawl,
+  getBrawlHistory,
+  getBrawlSchedule,
   isBrawlCleared,
   BRAWL_REWARD_COINS,
   BRAWL_REWARD_DUST,
@@ -21,7 +23,9 @@ export default function BrawlScreen({ profile, onStartBattle, onGoDecks }) {
   const brawl = getWeeklyBrawl(today);
   const lastWeek = getWeeklyBrawl(new Date(today.getTime() - 7 * 86400000));
   const nextWeek = getWeeklyBrawl(new Date(today.getTime() + 7 * 86400000));
-  const cleared = isBrawlCleared(profile);
+  const schedule = getBrawlSchedule(today, 3);
+  const history = getBrawlHistory(profile).slice(0, 8);
+  const cleared = isBrawlCleared(profile, today);
   const validDecks = getValidDecks(profile);
   const selectedDeck =
     validDecks.find((d) => d.id === deckId) ||
@@ -147,6 +151,26 @@ export default function BrawlScreen({ profile, onStartBattle, onGoDecks }) {
             <span>
               <b>Next week:</b> {nextWeek.modifierName}
             </span>
+          </div>
+          <div className="brawl-schedule">
+            <div className="section-label">Rotation Schedule</div>
+            {schedule.map((week) => (
+              <span key={week.weekKey} className={week.isCurrent ? 'is-current' : ''}>
+                <b>{week.weekKey}</b> · {week.modifierName} · {week.expansionName}
+              </span>
+            ))}
+          </div>
+          <div className="brawl-history">
+            <div className="section-label">Cleared Brawls</div>
+            {history.length === 0 ? (
+              <span>No brawls cleared yet — win this week's brawl to start your record.</span>
+            ) : (
+              history.map((entry) => (
+                <span key={entry.weekKey}>
+                  <b>{entry.weekKey}</b> · {entry.modifierName}
+                </span>
+              ))
+            )}
           </div>
         </section>
       </div>

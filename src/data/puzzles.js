@@ -35,6 +35,8 @@ function makeState({
   playerMight = 0,
   playerBench = [],
   playerHand = [],
+  playerDeck = [],
+  playerDiscard = [],
   playerLeader = 'anduin',
   aiActive,
   aiDamage = 0,
@@ -72,6 +74,8 @@ function makeState({
           }),
         ),
         hand: playerHand.map((id, i) => ({ uid: 30 + i, cardId: id })),
+        deck: playerDeck.map((id, i) => ({ uid: 60 + i, cardId: id })),
+        discard: playerDiscard.map((id, i) => ({ uid: 80 + i, cardId: id })),
       }),
       ai: player({
         active: aiActive ? boss(2, aiActive.cardId, { damage: aiDamage, might: aiMight }) : null,
@@ -193,6 +197,76 @@ export const PUZZLES = [
         { cardId: 'onyxia', damage: 106 }, // 110 HP -> 4 left
         { cardId: 'mannoroth', damage: 106 }, // 110 HP -> 4 left
       ],
+    }),
+  },
+  {
+    id: 'bloodlust-gambit',
+    name: 'Bloodlust Gambit',
+    difficulty: 'Easy',
+    description:
+      'Sapphiron is at full health and Onyxia only has 1 Might to work with. Make this attack count.',
+    hint: "Bloodlust adds +20 to your next attack; Tail Swipe then deals (25 + 5 Ferocious + 20) × 2 weakness = 100 damage.",
+    rewardCoins: 90,
+    rewardDust: 16,
+    state: makeState({
+      playerActive: { cardId: 'onyxia' },
+      playerMight: 1,
+      playerLeader: 'malfurion',
+      playerHand: ['bloodlust'],
+      aiActive: { cardId: 'sapphiron' },
+    }),
+  },
+  {
+    id: 'switchblade',
+    name: 'Switchblade',
+    difficulty: 'Medium',
+    description:
+      'Cenarius is out of Might, but Ragnaros is waiting on the bench with 2 Might ready. Bring him in.',
+    hint: 'Shadowstep ignores the retreat cost — swap in Ragnaros and use Wrath of Ragnaros (60 + 5 Ferocious = 65).',
+    rewardCoins: 105,
+    rewardDust: 21,
+    state: makeState({
+      playerActive: { cardId: 'cenarius' },
+      playerLeader: 'malfurion',
+      playerBench: [{ cardId: 'ragnaros', might: 2 }],
+      playerHand: ['shadowstep'],
+      aiActive: { cardId: 'onyxia' },
+      aiDamage: 45, // 110 HP -> 65 left
+    }),
+  },
+  {
+    id: 'draw-the-dragon',
+    name: 'Draw the Dragon',
+    difficulty: 'Hard',
+    description:
+      'Your hand is empty and Sindragosa clings to 35 HP. Medivh has one card in the deck for you.',
+    hint: "Use Medivh's Arcane Insight to draw Deathwing, play him for his 15-damage Battlecry, channel Might and attack with Cenarius's Thorns (20). 15 + 20 = 35.",
+    rewardCoins: 125,
+    rewardDust: 26,
+    state: makeState({
+      playerActive: { cardId: 'cenarius' },
+      playerLeader: 'medivh',
+      playerDeck: ['deathwing'],
+      aiActive: { cardId: 'sindragosa' },
+      aiDamage: 75, // 110 HP -> 35 left
+    }),
+  },
+  {
+    id: 'betrayers-barrage',
+    name: "Betrayer's Barrage",
+    difficulty: 'Hard',
+    description:
+      'Mannoroth has a wounded guard on his bench. Clear the guard first, then finish the demon with Ragnaros.',
+    hint: "Execute hits the damaged Mannoroth for 40, Illidan's Fel Barrage kills the 4-HP guard and chunks Mannoroth, then channel Might and Sulfuras Smash for 35.",
+    rewardCoins: 135,
+    rewardDust: 28,
+    state: makeState({
+      playerActive: { cardId: 'ragnaros' },
+      playerLeader: 'illidan',
+      playerHand: ['execute'],
+      aiActive: { cardId: 'mannoroth' },
+      aiDamage: 60, // 110 HP -> 50 left
+      aiBench: [{ cardId: 'onyxia', damage: 106 }], // 110 HP -> 4 left
     }),
   },
 ];

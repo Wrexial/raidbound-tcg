@@ -45,6 +45,9 @@ import {
   getWeeklyBrawl,
   isBrawlCleared,
   recordBrawlResult,
+  getBrawlHistory,
+  getBrawlSchedule,
+  BRAWL_MODIFIERS,
   BRAWL_REWARD_COINS,
   BRAWL_REWARD_DUST,
 } from '../src/game/brawl.js';
@@ -324,6 +327,10 @@ test('tavern brawl is deterministic weekly, rewards first clear once and records
   assert.equal(win.profile.dust, start.dust + BRAWL_REWARD_DUST);
   assert.equal(win.profile.stats.brawlClears, 1);
   assert.equal(isBrawlCleared(win.profile, day1), true);
+  const hist = getBrawlHistory(win.profile);
+  assert.equal(hist.length, 1);
+  assert.equal(hist[0].weekKey, a.weekKey);
+  assert.equal(hist[0].modifierId, a.modifierId);
 
   const replay = recordBrawlResult(win.profile, PLAYER, day1);
   assert.equal(replay.firstClear, false);
@@ -337,12 +344,45 @@ test('tavern brawl is deterministic weekly, rewards first clear once and records
   assert.equal(lost.profile.coins, start.coins);
 });
 
+test('brawl rotation schedule and cleared history track modifiers', () => {
+  const day = new Date('2026-07-06T12:00:00');
+  const later = new Date('2026-07-20T12:00:00');
+  const schedule = getBrawlSchedule(day, 3);
+  assert.equal(schedule.length, 3);
+  assert.equal(schedule[0].isCurrent, true);
+  assert.equal(schedule[0].weekKey, brawlWeekKey(day));
+  assert.equal(schedule[1].weekKey, brawlWeekKey(new Date(day.getTime() + 7 * 86400000)));
+  assert.ok(BRAWL_MODIFIERS.length >= 8);
+  assert.equal(new Set(BRAWL_MODIFIERS.map((m) => m.id)).size, BRAWL_MODIFIERS.length);
+
+  const start = createStarterProfile();
+  const win1 = recordBrawlResult(start, PLAYER, day);
+  const win2 = recordBrawlResult(win1.profile, PLAYER, later);
+  const history = getBrawlHistory(win2.profile);
+  assert.equal(history.length, 2);
+  assert.equal(history[0].weekKey, brawlWeekKey(later));
+  assert.ok(history.every((h) => h.modifierName.length > 0));
+
+  const normalized = normalizeProfile({
+    ...win2.profile,
+    weeklyBrawl: {
+      clearedWeek: '',
+      history: {
+        [brawlWeekKey(day)]: 'reinforced',
+        oops: 'reinforced',
+        [brawlWeekKey(later)]: 5,
+      },
+    },
+  });
+  assert.deepEqual(normalized.weeklyBrawl.history, { [brawlWeekKey(day)]: 'reinforced' });
+});
+
 // ---------------------------------------------------------------------------
 // Puzzles & tutorial battle
 // ---------------------------------------------------------------------------
 
 test('all puzzle boards are solvable with the real engine', () => {
-  assert.equal(PUZZLES.length, 6);
+  assert.equal(PUZZLES.length, 10);
   for (const puzzle of PUZZLES) {
     assert.ok(PUZZLE_BY_ID[puzzle.id]);
     assert.ok(puzzle.rewardCoins > 0 && puzzle.rewardDust > 0);
@@ -371,6 +411,36 @@ test('all puzzle boards are solvable with the real engine', () => {
   s4 = applyAction(s4, { type: 'leaderPower', side: PLAYER });
   s4 = applyAction(s4, { type: 'attack', side: PLAYER, attackIndex: 0 });
   assert.equal(s4.winner, PLAYER);
+
+  // 7. Bloodlust Gambit
+  let s7 = createPuzzleState('bloodlust-gambit');
+  s7 = applyAction(s7, { type: 'spell', side: PLAYER, uid: 30 });
+  s7 = applyAction(s7, { type: 'attack', side: PLAYER, attackIndex: 0 });
+  assert.equal(s7.winner, PLAYER);
+
+  // 8. Switchblade
+  let s8 = createPuzzleState('switchblade');
+  s8 = applyAction(s8, { type: 'spell', side: PLAYER, uid: 30, targetUid: 10 });
+  s8 = applyAction(s8, { type: 'attack', side: PLAYER, attackIndex: 1 });
+  assert.equal(s8.winner, PLAYER);
+
+  // 9. Draw the Dragon
+  let s9 = createPuzzleState('draw-the-dragon');
+  s9 = applyAction(s9, { type: 'leaderPower', side: PLAYER });
+  const dragon = s9.players.player.hand.find((c) => c.cardId === 'deathwing');
+  assert.ok(dragon);
+  s9 = applyAction(s9, { type: 'playBoss', side: PLAYER, uid: dragon.uid });
+  s9 = applyAction(s9, { type: 'attach', side: PLAYER, bossUid: 1 });
+  s9 = applyAction(s9, { type: 'attack', side: PLAYER, attackIndex: 0 });
+  assert.equal(s9.winner, PLAYER);
+
+  // 10. Betrayer's Barrage
+  let s10 = createPuzzleState('betrayers-barrage');
+  s10 = applyAction(s10, { type: 'spell', side: PLAYER, uid: 30, targetUid: 2 });
+  s10 = applyAction(s10, { type: 'leaderPower', side: PLAYER });
+  s10 = applyAction(s10, { type: 'attach', side: PLAYER, bossUid: 1 });
+  s10 = applyAction(s10, { type: 'attack', side: PLAYER, attackIndex: 0 });
+  assert.equal(s10.winner, PLAYER);
 });
 
 test('puzzle progress rewards first solve once and sanitizes in saves', () => {

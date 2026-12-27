@@ -95,8 +95,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   for everyone) with shareable daily seed. First clear pays 150 coins + 20 dust + 60 XP.
 - **Weekly Tavern Brawl** — a rotating rules modifier every week (Reinforced Ranks, Might
   Surge, Glass Cannon, …) applied to both players against a seeded expansion deck. First
-  clear pays 200 coins + 25 dust + 80 XP.
-- **Puzzle Boards** — six hand-crafted "Win this turn" puzzles using the real engine, with hints,
+  clear pays 200 coins + 25 dust + 80 XP. The screen shows the current rotation schedule
+  (this week + next two) and your cleared-brawl history per week.
+- **Puzzle Boards** — ten hand-crafted "Win this turn" puzzles using the real engine, with hints,
   first-solve rewards and a weekly **Puzzle Rush** featured puzzle with bonus coins/dust.
 - **Guided Tutorial Battle** — a scripted interactive first fight (channel Might, play a
   boss, use your leader power, land a 2-Might weakness attack) accessible from the Battle
@@ -144,7 +145,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   backups in Awards → Stats, Cosmetics & Save.
 - **PWA / offline support** — installable web app manifest with icons, a service worker caching
   the app shell/assets, and an in-app **new version available** reload prompt.
-- **144 unit tests** covering the battle engine, boss keywords (including Summon tokens and
+- **145 unit tests** covering the battle engine, boss keywords (including Summon tokens and
   Lifesteal), boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
   difficulties, expansion packs, Campaign, Boss Rush, Daily Challenge, Tavern Brawl,
   Raid Crawl, Sandbox, guided tutorial, deck analysis, RB2 share codes, Achievements,
@@ -292,7 +293,7 @@ Iconic bosses carry an extra signature passive on top of keywords:
 | **Undying** | The first time this boss would be defeated, it survives with 10 HP instead. | The Lich King |
 | **Spell Power** | While this boss is active, your damaging spells deal +10 damage. | Kel'Thuzad, Gul'dan, Kil'jaeden, Xal'atath |
 
-### Spells (20)
+### Spells (21)
 
 | Spell | Rarity | Effect |
 | --- | --- | --- |
@@ -579,15 +580,19 @@ each local day:
 - **Reinforced Ranks** — all bosses have +20 HP
 - **Molten Mayhem** — all attacks deal +10 damage
 - **Might Surge** — both starting bosses begin with +2 Might
+- **Opening Volley** — start with +1 Might and all attacks deal +5 damage
 - **Glass Cannon** — all attacks deal +15 damage
 - **Unyielding Horde** — enemy +20 HP / +5 attack, your bosses +10 HP
+- **Ashen Siege** — enemy bosses have +30 HP, but your attacks deal +10 damage
+- **Twin Fury** — both sides start with +1 Might and +10 HP
 
 Enemy decks are generated deterministically for the week from a random expansion. First
-clear each week pays **200 coins + 25 dust + 80 XP**.
+clear each week pays **200 coins + 25 dust + 80 XP**. The screen also shows the upcoming
+rotation schedule and a history of every brawl week you've cleared.
 
 ### Puzzle Boards
 
-**Modes → Puzzles** has four fixed "Win this turn" boards that use the real engine and all
+**Modes → Puzzles** has ten fixed "Win this turn" boards that use the real engine and all
 its rules (leader powers, keywords, passives, spells, type matchups, turn-1 rule):
 
 | Puzzle | Difficulty | First-solve reward | Solution theme |
@@ -595,7 +600,13 @@ its rules (leader powers, keywords, passives, spells, type matchups, turn-1 rule
 | First Strike | Easy | 60 coins, 10 dust | Channel Might + Anduin + 2-Might weakness hit |
 | Cleave the Pack | Easy | 80 coins, 15 dust | One Cleave clears active + two weakened bench bosses |
 | Break the Ward | Medium | 100 coins, 20 dust | Shield Breaker strips Spell Shield, Thorns finishes |
+| Silence the Undying | Medium | 110 coins, 22 dust | Silence strips Undying, then leader power + Wrath finishes |
+| Overload Finish | Medium | 110 coins, 22 dust | Overload strips Might, Sulfuras Smash finishes |
 | Storm of the Betrayer | Hard | 120 coins, 25 dust | Fel Barrage clears the bench, Sulfuras Smash finishes |
+| Bloodlust Gambit | Easy | 90 coins, 16 dust | Bloodlust + Tail Swipe doubles through Sapphiron's weakness |
+| Switchblade | Medium | 105 coins, 21 dust | Shadowstep brings in a powered-up Ragnaros for a 65-damage Wrath |
+| Draw the Dragon | Hard | 125 coins, 26 dust | Medivh draws Deathwing; Battlecry + channeled Thorns finish |
+| Betrayer's Barrage | Hard | 135 coins, 28 dust | Execute + Fel Barrage clears the guard, channeled Sulfuras finishes |
 
 Each puzzle shows a description, optional hint, and tracks solved status in your save.
 
@@ -711,7 +722,7 @@ battles.
 │  │  ├─ keywords.js          # Boss keyword definitions (incl. Summon), glyphs, Battlecry text
 │  │  ├─ passives.js          # Boss passive definitions (Ferocious/Thorns/Undying/Spell Power)
 │  │  ├─ tokens.js            # Summoned token minion cards (not collectible)
-│  │  ├─ puzzles.js           # 6 canned "Win this turn" board states
+│  │  ├─ puzzles.js           # 10 canned "Win this turn" board states
 │  │  ├─ leaders.js           # 8 Raid Leaders + once-per-game commander powers (per deck)
 │  │  ├─ worldBosses.js       # 69 generated open-world bosses (from the catalog)
 │  │  ├─ cosmetics.js         # Card backs + menu themes unlocked by level
@@ -844,7 +855,7 @@ battles.
 npm test
 ```
 
-The suite (144 tests) covers:
+The suite (145 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 21 spells, 22 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -911,8 +922,9 @@ The suite (144 tests) covers:
 - Summon keyword tokens (bench room checks, 50 HP tokens), boss passives (Ferocious, Thorns,
   Undying, Spell Power), and deck analyzer metrics/warnings
 - RB2 deck share codes with Raid Leader + legacy RB1 compatibility
-- Weekly Tavern Brawl determinism/first-clear rewards; all 6 puzzle boards solved through
-  the real engine; weekly Puzzle Rush bonus; guided tutorial steps
+- Weekly Tavern Brawl determinism/first-clear rewards, rotation schedule and cleared-brawl
+  history; all 10 puzzle boards solved through the real engine; weekly Puzzle Rush bonus;
+  guided tutorial steps
 - Daily login streak/gap behavior, daily quest pool rerolls, new achievement metrics, and
   history metadata sanitization
 
@@ -969,5 +981,5 @@ instructions (Netlify offers free `*.netlify.app` HTTPS out of the box).
 - Future raids/dungeons from patches beyond Midnight 12.2.0 (and the Forever expansion)
 - Online asynchronous or real-time multiplayer (Netlify Functions + database/WebSockets)
 - Holographic legendary cards, alternative card arts and animated battle boards
-- More keyword/passive combos, more puzzle sets and rotating Brawl history
+- More keyword/passive combos and additional puzzle sets
 - GitHub repository link for automatic Netlify deploys on push
