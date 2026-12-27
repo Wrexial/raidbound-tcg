@@ -43,6 +43,7 @@ import { CAMPAIGN_CHAPTERS, CAMPAIGN_CHAPTER_BY_ID } from './data/campaign.js';
 import { getCard } from './data/cards.js';
 import { LEADERS } from './data/leaders.js';
 import { playSound, ensureMusicStarted } from './audio.js';
+import { useCloudSync } from './game/useCloudSync.js';
 
 const Game = lazy(() => import('./components/Game.jsx'));
 const PlayScreen = lazy(() => import('./components/PlayScreen.jsx'));
@@ -184,6 +185,7 @@ export default function App() {
   const [rush, setRush] = useState(() => readStored(RUSH_KEY));
   const [crawl, setCrawl] = useState(() => readStored(CRAWL_KEY));
   const [campaignChapterId, setCampaignChapterId] = useState(readChapter);
+  const cloudSync = useCloudSync(profile, setProfile);
 
   useEffect(() => {
     saveProfile(profile);
@@ -1020,7 +1022,11 @@ export default function App() {
         )}
 
         {tab === 'achievements' && (
-          <AchievementsScreen profile={profile} setProfile={setProfile} />
+          <AchievementsScreen
+            profile={profile}
+            setProfile={setProfile}
+            cloudSync={cloudSync}
+          />
         )}
       </Suspense>
 

@@ -159,7 +159,11 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Trading Post & Daily Trade Caravan** — a real TCG trading layer: create async trade offers
   backed by a Netlify Function + Blobs (shareable `RBX-XXXXXX` codes, escrowed cards, cancel/
   claim flows), plus offline daily barter deals that swap duplicate cards for new ones.
-- **157 unit tests** covering the battle engine, boss keywords (including Summon tokens,
+- **Optional cloud save sync (Supabase)** — sign in with an email magic link or Google/GitHub
+  OAuth to sync your save across devices (Awards → Stats, Cosmetics & Save → Cloud Sync).
+  Local-first: disconnected/offline play is unchanged; conflicts are resolved with clear
+  “Use Cloud Save” / “Upload This Device” choices.
+- **160 unit tests** covering the battle engine, boss keywords (including Summon tokens,
   Lifesteal and Momentum), boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
   difficulties, expansion packs, Campaign, Boss Rush, Daily Challenge, Tavern Brawl,
   Raid Crawl, Sandbox, guided tutorial, deck analysis, RB2 share codes, Achievements,
@@ -724,6 +728,37 @@ modal.
 - Choose AI difficulty (which also controls AI deck rarity in casual battles).
 - Sandbox battles pay no rewards and don't affect quests.
 
+### Optional Cloud Sync (Supabase)
+
+Cloud save sync is optional and uses **Supabase** free-tier Auth + Postgres (no custom auth
+server). Without config the feature stays hidden/disabled and the game remains local-only.
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. In the Supabase SQL editor run **`supabase/schema.sql`** (creates the `user_saves` table
+   with row-level security so users can only read/write their own row, plus an `updated_at`
+   trigger).
+3. Under **Authentication → URL Configuration**, set the Site URL to
+   `https://raidbound-tcg.netlify.app` and add Redirect URLs for
+   `https://raidbound-tcg.netlify.app/**` and `http://localhost:5173/**`.
+4. **Email magic links** work out of the box (configure the email template if you like).
+   For **Google/GitHub** buttons, enable those providers under **Authentication → Providers**.
+5. In Netlify → Site configuration → Environment variables add:
+   - `VITE_SUPABASE_URL` — project URL from Supabase → Project Settings → API
+   - `VITE_SUPABASE_ANON_KEY` — the public anon key (safe in the browser; RLS protects rows)
+   Then redeploy.
+6. Open **Awards → Stats, Cosmetics & Save → Cloud Sync** to sign in, send a magic link,
+   or use Google/GitHub OAuth.
+
+**How syncing works**
+- Local `localStorage` remains the primary save; while signed in, changes are pushed to
+  `user_saves` automatically (debounced).
+- On sign-in the app compares local vs cloud: if only one changed it syncs automatically;
+  if both changed (or it is a fresh device with an existing cloud save), it asks you to pick
+  **Use Cloud Save** or **Upload This Device**.
+- Signing out keeps your local save and clears sync metadata.
+- The synced save also includes trade-offer tokens, so open Trade Post offers can be managed
+  across devices.
+
 ### Cloud Leaderboard
 
 A Netlify Function (`netlify/functions/leaderboard.mjs` using **Netlify Blobs**) stores optional
@@ -792,6 +827,7 @@ battles.
 ├─ index.html                 # Vite entry, fonts, meta
 ├─ netlify.toml               # Netlify build + SPA redirect config
 ├─ netlify/functions/         # leaderboard.mjs (cloud leaderboard) + trade.mjs (async trading Blobs)
+├─ supabase/schema.sql         # Optional cloud save table + RLS policies + updated_at trigger
 ├─ public/
 │  ├─ favicon.svg
 │  ├─ portraits/              # 1,132 boss portrait images
@@ -832,6 +868,8 @@ battles.
 │  │  ├─ brawl.js             # Weekly Tavern Brawl generation, modifiers, rewards
 │  │  ├─ raidBosses.js        # Raid Boss deck helper, first-clear rewards, progress
 │  │  ├─ trading.js           # Trade Post API client, escrow helpers, Daily Trade Caravan
+│  │  ├─ sync.js              # Optional Supabase client/config + sync decision helpers
+│  │  ├─ useCloudSync.js      # Local-first cloud sync hook (auth, pull/push, conflicts)
 │  │  ├─ crawl.js             # Raid Crawl roguelike run, rewards, boons, payouts
 │  │  ├─ aiDecks.js           # Easy/normal/hard AI opponent deck builder
 │  │  ├─ online.js            # Optional cloud leaderboard client
@@ -871,6 +909,7 @@ battles.
 │     ├─ DeckBuilder.jsx      # Decks tab: edit decks, share/import codes
 │     ├─ CollectionScreen.jsx # Collection tab: browse, craft and dust cards
 │     ├─ TradeScreen.jsx      # Trade Post: create/redeem offers, caravan, my trades, history
+│     ├─ CloudSyncPanel.jsx   # Optional cloud sync sign-in, magic link/OAuth, sync controls
 │     ├─ PacksScreen.jsx      # Packs tab: daily reward/quests, buy packs + flip reveal
 │     ├─ Game.jsx             # Battle screen, AI speed, turn driver, overlays, log, rewards
 │     ├─ CardView.jsx         # Full card rendering (bosses + spells)
@@ -890,6 +929,7 @@ battles.
 │  ├─ extra3.test.js          # Lifesteal, Silence, mulligan, elites, AI decks, new puzzles, shop, mastery, crawl
 │  ├─ raidboss.test.js        # Raid Boss roster, single-boss battle, first-clear rewards and save sanitation
 │  ├─ trading.test.js         # Trade escrow/accept/claim/cancel, caravan generation, save sanitation
+│  ├─ sync.test.js            # Cloud sync config detection, decisions and local metadata sanitation
 │  └─ expansions.test.js      # Expansion mapping, pack pools and roster balance
 ```
 
@@ -950,7 +990,7 @@ battles.
 npm test
 ```
 
-The suite (157 tests) covers:
+The suite (160 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 21 spells, 22 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -1028,6 +1068,9 @@ The suite (157 tests) covers:
   history metadata sanitization
 - Trading Post: escrow/cancel/accept/claim state transitions, server-success-only escrow,
   daily Trade Caravan generation/claims, and trade save normalization
+- Cloud sync: disabled-without-config, push/pull/none/conflict decisions and sync metadata
+  persistence
+
 
 
 ---

@@ -18,7 +18,7 @@ function rewardParts(achievement) {
   return parts;
 }
 
-export default function AchievementsScreen({ profile, setProfile }) {
+export default function AchievementsScreen({ profile, setProfile, cloudSync }) {
   const [toast, setToast] = useState(null);
   const [section, setSection] = useState('achievements');
 
@@ -118,7 +118,12 @@ export default function AchievementsScreen({ profile, setProfile }) {
       </nav>
 
       {section === 'stats' ? (
-        <StatsProfilePanel profile={profile} setProfile={setProfile} setToast={setToast} />
+        <StatsProfilePanel
+          profile={profile}
+          setProfile={setProfile}
+          setToast={setToast}
+          cloudSync={cloudSync}
+        />
       ) : (
       <>
       <div className="awards-stats">

@@ -16,6 +16,7 @@ import {
 } from '../game/collection.js';
 import { playSound } from '../audio.js';
 import ReplayViewer from './ReplayViewer.jsx';
+import CloudSyncPanel from './CloudSyncPanel.jsx';
 import {
   LEADERBOARD_MODES,
   fetchLeaderboard,
@@ -52,7 +53,7 @@ function exportSave(profile) {
   }
 }
 
-export default function StatsProfilePanel({ profile, setProfile, setToast }) {
+export default function StatsProfilePanel({ profile, setProfile, setToast, cloudSync }) {
   const fileRef = useRef(null);
   const [openHistory, setOpenHistory] = useState(null);
   const [showReplay, setShowReplay] = useState(false);
@@ -506,6 +507,8 @@ export default function StatsProfilePanel({ profile, setProfile, setToast }) {
           </div>
         </div>
       </section>
+
+      <CloudSyncPanel sync={cloudSync} />
 
       <section className="awards-titles save-panel">
         <div className="awards-titles__head">
