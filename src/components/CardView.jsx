@@ -1,4 +1,4 @@
-import { TYPES } from '../data/cards.js';
+import { TYPES, RARITIES } from '../data/cards.js';
 import { KEYWORDS, bossKeywords, battlecryText, keywordTextList } from '../data/keywords.js';
 import { typeMatchup } from '../game/engine.js';
 import { passiveOf } from '../data/passives.js';
@@ -48,6 +48,17 @@ function nameClassName(name) {
   return tight ? 'card__name card__name--tight' : 'card__name';
 }
 
+function RarityGem({ rarity }) {
+  const label = RARITIES[rarity]?.name || rarity || 'Common';
+  return (
+    <span
+      className={`card__gem card__gem--${rarity || 'common'}`}
+      title={`${label} rarity`}
+      aria-hidden="true"
+    />
+  );
+}
+
 /**
  * Full card view used in hand, deck previews and overlay prompts.
  */
@@ -66,7 +77,7 @@ export function HandCard({
   const className = [
     'card',
     isBoss ? 'card--boss' : isTerrain ? 'card--terrain' : 'card--spell',
-    card.rarity === 'legendary' ? 'card--legendary' : '',
+    card.rarity ? `card--${card.rarity}` : '',
     playable ? 'card--playable' : '',
     selected ? 'card--selected' : '',
     dimmed ? 'card--dimmed' : '',
@@ -92,8 +103,11 @@ export function HandCard({
         title={`${card.name} — ${card.text} (Terrain · 1 per deck)`}
       >
         <div className="card__head">
-          <div>
-            <div className={nameClassName(card.name)}>{card.name}</div>
+          <div className="card__names">
+            <div className="card__name-row">
+              <RarityGem rarity={card.rarity} />
+              <div className={nameClassName(card.name)}>{card.name}</div>
+            </div>
             <div className="card__title">Terrain · {t.name}</div>
           </div>
           <span className="card__kind">Terrain</span>
@@ -125,8 +139,11 @@ export function HandCard({
         title={`${card.name} — ${card.text}`}
       >
         <div className="card__head">
-          <div>
-            <div className={nameClassName(card.name)}>{card.name}</div>
+          <div className="card__names">
+            <div className="card__name-row">
+              <RarityGem rarity={card.rarity} />
+              <div className={nameClassName(card.name)}>{card.name}</div>
+            </div>
             <div className="card__title">{visual.label}</div>
           </div>
           <span className="card__kind">Spell</span>
@@ -190,7 +207,10 @@ export function HandCard({
     >
       <div className="card__head">
         <div className="card__names">
-          <div className={nameClassName(card.name)}>{card.name}</div>
+          <div className="card__name-row">
+            <RarityGem rarity={card.rarity} />
+            <div className={nameClassName(card.name)}>{card.name}</div>
+          </div>
           <div className="card__title">{card.title}</div>
         </div>
         <div className="card__hp">

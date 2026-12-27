@@ -608,8 +608,9 @@ export default function Game({
   const ambientB = game.terrain?.ai ? TYPES[game.terrain.ai.type].glow : 'transparent';
   return (
     <div
-      className={`game ${highContrast ? 'high-contrast' : ''} ${largeText ? 'large-text' : ''}`.trim()}
+      className={`game game--v2 ${highContrast ? 'high-contrast' : ''} ${largeText ? 'large-text' : ''}`.trim()}
       data-card-back={cardBack}
+      data-layout="v2"
       style={{ '--amb-a': ambientA, '--amb-b': ambientB }}
     >
       {vs && (
@@ -640,15 +641,17 @@ export default function Game({
           </div>
         </div>
       )}
-      <header className="topbar">
+      <header className="topbar topbar--v2">
         <div className="topbar__brand">
           <span className="topbar__logo">Raidbound</span>
           <span className="topbar__tag">TCG</span>
+          {modeInfo?.label && (
+            <span className="turn-pill turn-pill--mode topbar__mode">{modeInfo.label}</span>
+          )}
         </div>
         <div className="topbar__status">
           <span className="turn-pill">Turn {game.turn}</span>
           <span className={`turn-pill ${statusClass}`} aria-live="polite">{statusLabel}</span>
-          {modeInfo?.label && <span className="turn-pill turn-pill--mode">{modeInfo.label}</span>}
           {raidEnrageStatus && (
             <span
               className={`turn-pill raid-enrage-pill ${ai.active?.enraged ? 'is-enraged' : ''}`}
@@ -659,39 +662,45 @@ export default function Game({
           )}
         </div>
         <div className="topbar__actions">
-          {coins != null && (
-            <span className="coin-chip" title="Coins — win battles to earn more">
-              <CoinIcon size={14} /> {coins}
-            </span>
-          )}
-          <SoundToggle />
-          <button
-            type="button"
-            className="btn btn--ghost speed-toggle"
-            onClick={toggleSpeed}
-            title={`AI speed: ${speedOption.name} — click to change`}
-            aria-label={`AI speed: ${speedOption.name}`}
-          >
-            {speedOption.label}
-          </button>
-          <button
-            type="button"
-            className="btn btn--ghost log-toggle"
-            onClick={() => setLogOpen((v) => !v)}
-            aria-expanded={logOpen}
-            title="Show or hide the battle log"
-          >
-            {logOpen ? 'Hide Log' : 'Log'}
-          </button>
-          <button type="button" className="btn btn--ghost" onClick={() => setShowRules(true)}>
-            How to Play
-          </button>
-          <button type="button" className="btn btn--ghost" onClick={restart}>
-            Restart
-          </button>
-          <button type="button" className="btn btn--ghost" onClick={onExit}>
-            Menu
-          </button>
+          <div className="topbar__group topbar__group--resources">
+            {coins != null && (
+              <span className="coin-chip" title="Coins — win battles to earn more">
+                <CoinIcon size={14} /> {coins}
+              </span>
+            )}
+            <SoundToggle />
+          </div>
+          <div className="topbar__group topbar__group--battle">
+            <button
+              type="button"
+              className="btn btn--ghost speed-toggle"
+              onClick={toggleSpeed}
+              title={`AI speed: ${speedOption.name} — click to change`}
+              aria-label={`AI speed: ${speedOption.name}`}
+            >
+              {speedOption.label}
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost log-toggle"
+              onClick={() => setLogOpen((v) => !v)}
+              aria-expanded={logOpen}
+              title="Show or hide the battle log"
+            >
+              {logOpen ? 'Hide Log' : 'Log'}
+            </button>
+            <button type="button" className="btn btn--ghost" onClick={() => setShowRules(true)}>
+              How to Play
+            </button>
+          </div>
+          <div className="topbar__group topbar__group--nav">
+            <button type="button" className="btn btn--ghost" onClick={restart}>
+              Restart
+            </button>
+            <button type="button" className="btn btn--ghost topbar__menu-btn" onClick={onExit}>
+              Menu
+            </button>
+          </div>
         </div>
       </header>
 
@@ -861,64 +870,55 @@ export default function Game({
         </aside>
       </div>
 
-      {/* ------------------------------ Action bar ------------------------------ */}
-      <footer className="bottom">
-        <div className="bottom__inner">
-          <div className="action-bar">
-            {playerLeader && (
+      {/* ------------------------------ Command dock ------------------------------ */}
+      <footer className="bottom command-dock">
+        <div className="command-dock__hint" aria-live="polite">{hint}</div>
+        <div className="command-dock__grid">
+          <div className="command-dock__controls">
+            <div className="command-dock__action-group">
+              {playerLeader && (
+                <button
+                  type="button"
+                  className={`btn action-btn leader-btn ${player.leaderUsed ? 'is-used' : ''}`}
+                  onClick={() => {
+                    if (tryRun({ type: 'leaderPower', side: PLAYER })) setMode(null);
+                  }}
+                  disabled={!isMyTurn || player.leaderUsed}
+                  title={`${playerLeader.name} — ${playerLeader.power.name}: ${playerLeader.power.text} (once per game) — shortcut L`}
+                >
+                  ✦ {playerLeader.power.name}
+                  {player.leaderUsed ? ' ✓' : ''}
+                </button>
+              )}
               <button
                 type="button"
-                className={`btn action-btn leader-btn ${player.leaderUsed ? 'is-used' : ''}`}
-                onClick={() => {
-                  if (tryRun({ type: 'leaderPower', side: PLAYER })) setMode(null);
-                }}
-                disabled={!isMyTurn || player.leaderUsed}
-                title={`${playerLeader.name} — ${playerLeader.power.name}: ${playerLeader.power.text} (once per game) — shortcut L`}
+                className={`btn action-btn ${mode?.kind === 'attach' ? 'btn--active' : ''}`}
+                onClick={toggleAttach}
+                disabled={!isMyTurn || (player.mightAttached && mode?.kind !== 'attach')}
+                title="Once per turn, attach 1 Might to one of your bosses. (Shortcut: M)"
               >
-                ✦ {playerLeader.power.name}
-                {player.leaderUsed ? ' ✓' : ''}
+                <MightIcon size={12} /> Channel Might
+                {player.mightAttached ? ' ✓' : ''}
               </button>
-            )}
-            <button
-              type="button"
-              className={`btn action-btn ${mode?.kind === 'attach' ? 'btn--active' : ''}`}
-              onClick={toggleAttach}
-              disabled={!isMyTurn || (player.mightAttached && mode?.kind !== 'attach')}
-              title="Once per turn, attach 1 Might to one of your bosses. (Shortcut: M)"
-            >
-              <MightIcon size={12} /> Channel Might
-              {player.mightAttached ? ' ✓' : ''}
-            </button>
-            <button
-              type="button"
-              className={`btn action-btn ${mode?.kind === 'retreat' ? 'btn--active' : ''}`}
-              onClick={toggleRetreat}
-              disabled={!canRetreat && mode?.kind !== 'retreat'}
-              title="Discard 1 Might from your active boss to swap it with a benched boss. (Shortcut: R)"
-            >
-              Retreat <small>(1 Might)</small>
-            </button>
-            <button
-              type="button"
-              className="btn action-btn"
-              onClick={handleEndTurn}
-              disabled={!isMyTurn}
-              title="End your turn. (Shortcut: E)"
-            >
-              End Turn
-            </button>
-            {mode && (
-              <button type="button" className="btn btn--ghost" onClick={() => setMode(null)}>
-                Cancel
+              <button
+                type="button"
+                className={`btn action-btn ${mode?.kind === 'retreat' ? 'btn--active' : ''}`}
+                onClick={toggleRetreat}
+                disabled={!canRetreat && mode?.kind !== 'retreat'}
+                title="Discard 1 Might from your active boss to swap it with a benched boss. (Shortcut: R)"
+              >
+                Retreat <small>(1 Might)</small>
               </button>
-            )}
-
-            <span className="action-bar__hint" aria-live="polite">{hint}</span>
-
-            <span className="piles">
+              {mode && (
+                <button type="button" className="btn btn--ghost" onClick={() => setMode(null)}>
+                  Cancel
+                </button>
+              )}
+            </div>
+            <div className="piles command-dock__piles">
               <span className="meta-chip">Deck {player.deck.length}</span>
               <span className="meta-chip">Discard {player.discard.length}</span>
-            </span>
+            </div>
           </div>
 
           <div className="hand" aria-label="Your hand">
@@ -941,6 +941,22 @@ export default function Game({
             {player.hand.length === 0 && (
               <div className="hand-empty">Your hand is empty — end your turn to draw.</div>
             )}
+          </div>
+
+          <div className="command-dock__end">
+            <button
+              type="button"
+              className="btn btn--primary end-turn-btn"
+              onClick={handleEndTurn}
+              disabled={!isMyTurn}
+              title="End your turn. (Shortcut: E)"
+            >
+              <span>End Turn</span>
+              <kbd>E</kbd>
+            </button>
+            <span className="command-dock__end-hint">
+              {isMyTurn ? 'Attacking also ends your turn' : 'Waiting for enemy…'}
+            </span>
           </div>
         </div>
       </footer>

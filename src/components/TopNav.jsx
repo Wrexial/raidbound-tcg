@@ -20,6 +20,70 @@ const SHORT = {
   achievements: 'Awards',
 };
 
+function TabIcon({ id }) {
+  const common = {
+    width: 15,
+    height: 15,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 2,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': true,
+  };
+  switch (id) {
+    case 'play':
+      return (
+        <svg {...common}>
+          <path d="M14.5 17.5 3 6V3h3l11.5 11.5" />
+          <path d="M13 19l6-6M16 16l4 4M19 21l2-2" />
+          <path d="M9.5 17.5 21 6V3h-3L6.5 14.5" />
+          <path d="M11 19l-6-6M8 16l-4 4M5 21l-2-2" />
+        </svg>
+      );
+    case 'modes':
+      return (
+        <svg {...common}>
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      );
+    case 'decks':
+      return (
+        <svg {...common}>
+          <rect x="4" y="5" width="12" height="16" rx="2" />
+          <path d="M8 5V3h10a2 2 0 0 1 2 2v12h-2" />
+        </svg>
+      );
+    case 'collection':
+      return (
+        <svg {...common}>
+          <path d="M4 5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1-2-2V5z" />
+          <path d="M8 7h8M8 11h8" />
+        </svg>
+      );
+    case 'packs':
+      return (
+        <svg {...common}>
+          <path d="M3 8l9-4 9 4-9 4-9-4z" />
+          <path d="M3 8v8l9 4 9-4V8" />
+        </svg>
+      );
+    case 'achievements':
+      return (
+        <svg {...common}>
+          <path d="M8 4h8v5a4 4 0 0 1-8 0V4z" />
+          <path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M8 21h8M10 17h4" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
 export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {} }) {
   function go(id) {
     playSound('click');
@@ -43,7 +107,8 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {} }
             onClick={() => go(t.id)}
             aria-current={tab === t.id ? 'page' : undefined}
           >
-            {t.label}
+            <TabIcon id={t.id} />
+            <span>{t.label}</span>
             {badges[t.id] && (
               <span className="nav__badge" aria-label="Notification" title="Something to claim!" />
             )}
@@ -72,7 +137,10 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {} }
             onRules();
           }}
         >
-          How to Play
+          <span className="nav__rules-label">How to Play</span>
+          <span className="nav__rules-compact" aria-hidden="true">
+            ?
+          </span>
         </button>
       </div>
     </header>
@@ -85,6 +153,7 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {} }
           onClick={() => go(t.id)}
           aria-current={tab === t.id ? 'page' : undefined}
         >
+          <TabIcon id={t.id} />
           <span>{SHORT[t.id] || t.label}</span>
           {badges[t.id] && <span className="nav__badge" aria-hidden="true" />}
         </button>

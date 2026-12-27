@@ -256,6 +256,11 @@ export default function PlayScreen({
                 </button>
               )}
             </div>
+            {selected && (
+              <button type="button" className="btn btn--primary play-quick-start" onClick={start}>
+                Enter the Raid →
+              </button>
+            )}
           </div>
 
           <div className="deck-grid">

@@ -138,16 +138,22 @@ function leadTypeOf(deck) {
 }
 
 const MODE_TABS = [
-  { id: 'campaign', label: 'Campaign' },
-  { id: 'rush', label: 'Boss Rush' },
-  { id: 'arena', label: 'Arena Draft' },
-  { id: 'daily', label: 'Daily Challenge' },
-  { id: 'brawl', label: 'Tavern Brawl' },
-  { id: 'raidboss', label: 'Raid Boss' },
-  { id: 'crawl', label: 'Raid Crawl' },
-  { id: 'puzzles', label: 'Puzzles' },
-  { id: 'sandbox', label: 'Sandbox' },
-  { id: 'pass', label: 'Pass & Play' },
+  { id: 'campaign', label: 'Campaign', blurb: '12 chapters · 48 missions', group: 'raids' },
+  { id: 'rush', label: 'Boss Rush', blurb: '8-wave escalating gauntlet', group: 'raids' },
+  { id: 'raidboss', label: 'Raid Boss', blurb: 'One giant boss vs your deck', group: 'raids' },
+  { id: 'crawl', label: 'Raid Crawl', blurb: '7-fight roguelike run', group: 'raids' },
+  { id: 'daily', label: 'Daily Challenge', blurb: 'One seeded fight per day', group: 'challenges' },
+  { id: 'brawl', label: 'Tavern Brawl', blurb: 'Weekly rotating ruleset', group: 'challenges' },
+  { id: 'puzzles', label: 'Puzzles', blurb: 'Win this turn challenges', group: 'challenges' },
+  { id: 'arena', label: 'Arena Draft', blurb: 'Draft a deck · 3 wins', group: 'more' },
+  { id: 'pass', label: 'Pass & Play', blurb: 'Local 2-player hotseat', group: 'more' },
+  { id: 'sandbox', label: 'Sandbox', blurb: 'Custom game lab', group: 'more' },
+];
+
+const MODE_GROUPS = [
+  { id: 'raids', label: 'Campaigns & Runs' },
+  { id: 'challenges', label: 'Daily & Challenges' },
+  { id: 'more', label: 'Draft & Multiplayer' },
 ];
 
 export default function App() {
@@ -863,21 +869,32 @@ export default function App() {
         {tab === 'modes' && (
           <div className="modes-hub">
             <nav className="modes-tabs" aria-label="Game modes">
-              {MODE_TABS.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  className={`modes-tab ${modeTab === m.id ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setModeTab(m.id);
-                    playSound('click');
-                  }}
-                >
-                  {m.label}
-                  {m.id === 'daily' && badges.modes && (
-                    <span className="nav__badge" aria-hidden="true" />
-                  )}
-                </button>
+              {MODE_GROUPS.map((group) => (
+                <div className="modes-group" key={group.id}>
+                  <div className="modes-group__label">{group.label}</div>
+                  <div className="modes-group__items">
+                    {MODE_TABS.filter((m) => m.group === group.id).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className={`modes-tab ${modeTab === m.id ? 'is-active' : ''}`}
+                        aria-current={modeTab === m.id ? 'page' : undefined}
+                        onClick={() => {
+                          setModeTab(m.id);
+                          playSound('click');
+                        }}
+                      >
+                        <span className="modes-tab__text">
+                          <b>{m.label}</b>
+                          <small>{m.blurb}</small>
+                        </span>
+                        {m.id === 'daily' && badges.modes && (
+                          <span className="nav__badge" aria-hidden="true" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               ))}
             </nav>
 
