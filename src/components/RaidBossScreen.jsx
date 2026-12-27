@@ -10,6 +10,8 @@ import {
   isRaidBossCleared,
   getRaidBossClearedCount,
   RAID_BOSS_COUNT,
+  RAID_BOSS_ALL_CLEAR_COINS,
+  RAID_BOSS_ALL_CLEAR_DUST,
 } from '../game/raidBosses.js';
 import { keywordTextList } from '../data/keywords.js';
 import { passiveOf } from '../data/passives.js';
@@ -76,6 +78,22 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
           <span className="reward-chip">Single boss · Phase 2 at 50% HP · Enrage timer</span>
         </div>
       </header>
+
+      <div className="raidboss-progress">
+        <div className="raidboss-progress__bar" role="progressbar" aria-valuemin={0} aria-valuemax={RAID_BOSS_COUNT} aria-valuenow={clearedCount}>
+          <span style={{ width: `${(clearedCount / RAID_BOSS_COUNT) * 100}%` }} />
+        </div>
+        <div className="raidboss-progress__text">
+          <b>
+            {clearedCount} / {RAID_BOSS_COUNT} Raid Bosses defeated
+          </b>
+          <span>
+            {clearedCount >= RAID_BOSS_COUNT
+              ? 'All-clear bonus claimed — Raid Breaker card back unlocked!'
+              : `Clear all ${RAID_BOSS_COUNT} for an all-clear bonus: +${RAID_BOSS_ALL_CLEAR_COINS} coins, +${RAID_BOSS_ALL_CLEAR_DUST} dust and the Raid Breaker card back.`}
+          </span>
+        </div>
+      </div>
 
       <div className="raidboss-layout">
         <section className="raidboss-list">

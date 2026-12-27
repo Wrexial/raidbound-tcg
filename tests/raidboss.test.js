@@ -22,8 +22,11 @@ import {
   getRaidBossClearedCount,
   recordRaidBossResult,
   RAID_BOSS_COUNT,
+  RAID_BOSS_ALL_CLEAR_COINS,
+  RAID_BOSS_ALL_CLEAR_DUST,
+  RAID_BOSS_ALL_CLEAR_CARD_BACK,
 } from '../src/game/raidBosses.js';
-import { createStarterProfile, normalizeProfile } from '../src/game/collection.js';
+import { createStarterProfile, normalizeProfile, setCardBack } from '../src/game/collection.js';
 import { metricValue, getAchievementsState } from '../src/game/achievements.js';
 
 function seededRng(seed = 1) {
@@ -263,4 +266,47 @@ test('raid boss first clear pays once, records progress and sanitizes saves', ()
   });
   assert.deepEqual(normalized.raidBosses.cleared, { [raid.id]: true });
   assert.equal(normalized.stats.raidBossClears, 0);
+});
+
+
+test('clearing all raid bosses grants the all-clear bonus and Raid Breaker card back once', () => {
+  let p = createStarterProfile();
+  for (const raid of RAID_BOSSES.slice(0, -1)) {
+    p = recordRaidBossResult(p, raid.id, PLAYER, new Date('2026-11-01T12:00:00')).profile;
+  }
+  const last = RAID_BOSSES[RAID_BOSSES.length - 1];
+  const before = p;
+  const final = recordRaidBossResult(p, last.id, PLAYER, new Date('2026-11-01T12:00:00'));
+  assert.equal(final.firstClear, true);
+  assert.equal(final.rewards.allClear, true);
+  assert.equal(final.rewards.allClearCoins, RAID_BOSS_ALL_CLEAR_COINS);
+  assert.equal(final.rewards.allClearDust, RAID_BOSS_ALL_CLEAR_DUST);
+  assert.equal(final.rewards.cardBack, RAID_BOSS_ALL_CLEAR_CARD_BACK);
+  assert.equal(
+    final.profile.coins,
+    before.coins + last.rewardCoins + RAID_BOSS_ALL_CLEAR_COINS,
+  );
+  assert.equal(
+    final.profile.dust,
+    before.dust + last.rewardDust + RAID_BOSS_ALL_CLEAR_DUST,
+  );
+  assert.equal(final.profile.raidBosses.allClearClaimed, true);
+  assert.ok(final.profile.bonusCardBacks.includes(RAID_BOSS_ALL_CLEAR_CARD_BACK));
+  assert.equal(setCardBack(final.profile, RAID_BOSS_ALL_CLEAR_CARD_BACK).cardBack, RAID_BOSS_ALL_CLEAR_CARD_BACK);
+
+  const replay = recordRaidBossResult(final.profile, last.id, PLAYER);
+  assert.equal(replay.rewards.allClear, false);
+  assert.equal(replay.profile.coins, final.profile.coins);
+
+  const equipped = setCardBack(final.profile, RAID_BOSS_ALL_CLEAR_CARD_BACK);
+  const norm = normalizeProfile(equipped);
+  assert.equal(norm.cardBack, RAID_BOSS_ALL_CLEAR_CARD_BACK);
+  assert.ok(norm.bonusCardBacks.includes(RAID_BOSS_ALL_CLEAR_CARD_BACK));
+
+  const partial = normalizeProfile({
+    ...equipped,
+    raidBosses: { cleared: { ragnaros: true } },
+  });
+  assert.equal(partial.cardBack, 'default');
+  assert.equal(partial.bonusCardBacks.includes(RAID_BOSS_ALL_CLEAR_CARD_BACK), false);
 });

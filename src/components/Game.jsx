@@ -31,6 +31,17 @@ import {
   aiActionDelay,
 } from '../game/speed.js';
 
+const BACK_LABELS = {
+  arena: 'Back to Arena',
+  campaign: 'Back to Campaign',
+  rush: 'Back to Rush',
+  crawl: 'Back to Raid Crawl',
+  daily: 'Back to Daily Challenge',
+  brawl: 'Back to Tavern Brawl',
+  raidBoss: 'Back to Raid Boss',
+  sandbox: 'Back to Sandbox',
+};
+
 function buildGame(playerDeck, aiDeck, options = {}) {
   const { rules = null, playerLeaderId = null, aiLeaderId = null } = options;
   return createGame({
@@ -75,6 +86,7 @@ export default function Game({
   const [vs, setVs] = useState(null);
   const [mode, setMode] = useState(null);
   const [toast, setToast] = useState(null);
+  const [raidBanner, setRaidBanner] = useState(null);
   const [showRules, setShowRules] = useState(false);
   const [reward, setReward] = useState(null);
   const [speed, setSpeed] = useState(() => getStoredSpeed());
@@ -89,6 +101,21 @@ export default function Game({
   const ai = game.players[AI];
   const playerLeader = game.leaders?.player ? getLeader(game.leaders.player) : null;
   const aiLeader = game.leaders?.ai ? getLeader(game.leaders.ai) : null;
+  const raidCard = ai.active ? getCard(ai.active.cardId) : null;
+  const raidEnrageCfg = raidCard?.enrage || null;
+  const raidEnrageLeft = raidEnrageCfg
+    ? Math.max(0, raidEnrageCfg.turnLimit - game.turn)
+    : null;
+  const raidEnrageStatus = raidEnrageCfg
+    ? ai.active.enraged
+      ? '☠ Enraged'
+      : raidEnrageLeft <= 0
+        ? 'Enrage imminent'
+        : `Enrage in ${raidEnrageLeft} turn${raidEnrageLeft === 1 ? '' : 's'}`
+    : null;
+  const raidEnrageTitle = raidEnrageCfg
+    ? `Raid Enrage triggers at ${Math.round((raidEnrageCfg.hpThreshold || 0.2) * 100)}% HP or at the start of turn ${raidEnrageCfg.turnLimit} (${Math.ceil(raidEnrageCfg.turnLimit / 2)} full rounds).`
+    : '';
 
   const choosingStarter = game.phase === 'setup' && !player.active;
   const isMyTurn =
@@ -106,6 +133,12 @@ export default function Game({
     const timer = setTimeout(() => setToast(null), 2800);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => {
+    if (!raidBanner) return undefined;
+    const timer = setTimeout(() => setRaidBanner(null), 3800);
+    return () => clearTimeout(timer);
+  }, [raidBanner]);
 
   // Keyboard shortcuts: Esc cancels targeting, M Might, E End Turn, L Leader.
   useEffect(() => {
@@ -151,9 +184,19 @@ export default function Game({
     const prevLog = prev.logSeq;
     const newLogs = (game.logSeq || 0) > prevLog ? game.log.filter((l) => l.id > prevLog) : [];
     const kinds = new Set(newLogs.map((l) => l.kind));
+    const phaseEntry = newLogs.find((l) => /enters Phase 2/.test(l.text));
+    const enrageEntry = newLogs.find((l) => /is ENRAGED/.test(l.text));
     if (kinds.has('attack')) playSound('attack');
     if (kinds.has('spell')) playSound('spell');
-    if (kinds.has('leader')) playSound('leader');
+    if (kinds.has('leader') && !phaseEntry && !enrageEntry) playSound('leader');
+    if (phaseEntry) {
+      setRaidBanner({ kind: 'phase', title: 'PHASE 2', text: phaseEntry.text });
+      playSound('phase');
+    }
+    if (enrageEntry) {
+      setRaidBanner({ kind: 'enrage', title: 'ENRAGED', text: enrageEntry.text });
+      playSound('enrage');
+    }
     if (kinds.has('heal')) setTimeout(() => playSound('heal'), kinds.has('spell') ? 120 : 0);
     if (game.hitSeq > prev.hitSeq && game.lastHit) {
       const delay = kinds.has('attack') ? 70 : 0;
@@ -291,6 +334,7 @@ export default function Game({
     maxHitRef.current = 0;
     vsShownRef.current = false;
     actionsRef.current = [];
+    sndRef.current = { logSeq: 0, hitSeq: 0 };
     const nextGame = buildGame(playerDeck, aiDeck, buildOpts);
     initialGameRef.current = structuredClone(nextGame);
     setReward(null);
@@ -298,6 +342,7 @@ export default function Game({
     setMode(null);
     setToast(null);
     setVs(null);
+    setRaidBanner(null);
   }
 
   // -------------------------------------------------------------------------
@@ -519,6 +564,9 @@ export default function Game({
     statusLabel = 'Enemy Choosing';
   }
 
+  const backLabel = modeInfo?.exitLabel || BACK_LABELS[gameMode] || 'Back to Battle Menu';
+  const isWin = game.winner === PLAYER;
+
   let hint;
   if (choosingStarter) {
     hint = 'Choose your starting boss from your hand.';
@@ -581,6 +629,17 @@ export default function Game({
           </div>
         </div>
       )}
+      {raidBanner && (
+        <div className={`raid-banner raid-banner--${raidBanner.kind}`} role="status">
+          <span className="raid-banner__icon" aria-hidden="true">
+            {raidBanner.kind === 'phase' ? '◆' : '☠'}
+          </span>
+          <div className="raid-banner__text">
+            <b>{raidBanner.title}</b>
+            <span>{raidBanner.text}</span>
+          </div>
+        </div>
+      )}
       <header className="topbar">
         <div className="topbar__brand">
           <span className="topbar__logo">Raidbound</span>
@@ -590,6 +649,14 @@ export default function Game({
           <span className="turn-pill">Turn {game.turn}</span>
           <span className={`turn-pill ${statusClass}`} aria-live="polite">{statusLabel}</span>
           {modeInfo?.label && <span className="turn-pill turn-pill--mode">{modeInfo.label}</span>}
+          {raidEnrageStatus && (
+            <span
+              className={`turn-pill raid-enrage-pill ${ai.active?.enraged ? 'is-enraged' : ''}`}
+              title={raidEnrageTitle}
+            >
+              {raidEnrageStatus}
+            </span>
+          )}
         </div>
         <div className="topbar__actions">
           {coins != null && (
@@ -961,22 +1028,22 @@ export default function Game({
         <div className="overlay">
           <div className="overlay__panel">
             <div className={`outcome outcome--${game.winner}`}>
-              {game.winner === PLAYER ? 'Victory' : 'Defeat'}
+              {isWin ? 'Victory' : 'Defeat'}
             </div>
             <p className="overlay__sub">
               {gameMode === 'arena'
-                ? game.winner === PLAYER
+                ? isWin
                   ? 'Arena battle won! Return to the Arena for your next fight.'
                   : 'Arena battle lost. Return to the Arena.'
                 : gameMode === 'campaign'
-                  ? game.winner === PLAYER
+                  ? isWin
                     ? modeInfo?.winSubtitle || 'Mission complete — the chapter remembers your name.'
                     : modeInfo?.loseSubtitle || 'Mission failed — regroup and try again.'
                   : gameMode === 'rush'
-                    ? game.winner === PLAYER
+                    ? isWin
                       ? modeInfo?.winSubtitle || 'Wave cleared!'
                       : modeInfo?.loseSubtitle || 'The gauntlet ends here.'
-                    : game.winner === PLAYER
+                    : isWin
                       ? modeInfo?.winSubtitle || 'The enemy raid has been crushed. Your legend grows.'
                       : modeInfo?.loseSubtitle || 'Your raid has been wiped. Regroup and challenge them again.'}
             </p>
@@ -985,14 +1052,12 @@ export default function Game({
                 <CoinIcon size={17} /> +{reward} coins
               </div>
             )}
-            {gameMode !== 'rush' && game.winner === PLAYER && modeInfo?.rewardNote && (
+            {isWin && modeInfo?.rewardNote && (
               <p className="pack-note outcome-note">{modeInfo.rewardNote}</p>
             )}
-            {gameMode === 'rush' && (
+            {(isWin ? modeInfo?.winNote : modeInfo?.loseNote) && (
               <p className="pack-note outcome-note">
-                {game.winner === PLAYER
-                  ? modeInfo?.winNote || 'Return to Boss Rush for the next wave.'
-                  : modeInfo?.loseNote || 'Return to Boss Rush to collect your payout.'}
+                {isWin ? modeInfo.winNote : modeInfo.loseNote}
               </p>
             )}
             {gameMode === 'arena' && (
@@ -1000,18 +1065,11 @@ export default function Game({
             )}
             <div className="overlay__actions">
               {gameMode === 'arena' ? (
-                <>
-                  <button type="button" className="btn btn--primary" onClick={onExit}>
-                    Continue
-                  </button>
-                  {onOpenPacks && (
-                    <button type="button" className="btn" onClick={onOpenPacks}>
-                      Open Packs
-                    </button>
-                  )}
-                </>
+                <button type="button" className="btn btn--primary" onClick={onExit}>
+                  Back to Arena
+                </button>
               ) : gameMode === 'campaign' ? (
-                game.winner === PLAYER ? (
+                isWin ? (
                   <>
                     {onNext && modeInfo?.nextLabel ? (
                       <button type="button" className="btn btn--primary" onClick={onNext}>
@@ -1019,15 +1077,17 @@ export default function Game({
                       </button>
                     ) : (
                       <button type="button" className="btn btn--primary" onClick={onExit}>
-                        Continue
+                        Back to Campaign
                       </button>
                     )}
-                    <button type="button" className="btn" onClick={onExit}>
-                      Back to Campaign
-                    </button>
                     {onOpenPacks && (
                       <button type="button" className="btn" onClick={onOpenPacks}>
                         Open Packs
+                      </button>
+                    )}
+                    {onNext && modeInfo?.nextLabel && (
+                      <button type="button" className="btn btn--ghost" onClick={onExit}>
+                        Back to Campaign
                       </button>
                     )}
                   </>
@@ -1043,26 +1103,71 @@ export default function Game({
                 )
               ) : gameMode === 'rush' ? (
                 <>
-                  {game.winner === PLAYER && onNext && modeInfo?.nextLabel ? (
-                    <button type="button" className="btn btn--primary" onClick={onNext}>
-                      {modeInfo.nextLabel}
-                    </button>
+                  {isWin && onNext && modeInfo?.nextLabel ? (
+                    <>
+                      <button type="button" className="btn btn--primary" onClick={onNext}>
+                        {modeInfo.nextLabel}
+                      </button>
+                      <button type="button" className="btn" onClick={onExit}>
+                        Back to Rush
+                      </button>
+                    </>
                   ) : (
                     <button type="button" className="btn btn--primary" onClick={onExit}>
-                      Continue
-                    </button>
-                  )}
-                  {game.winner === PLAYER && onNext && modeInfo?.nextLabel && (
-                    <button type="button" className="btn" onClick={onExit}>
                       Back to Rush
                     </button>
                   )}
                   {onOpenPacks && (
-                    <button type="button" className="btn" onClick={onOpenPacks}>
+                    <button type="button" className="btn btn--ghost" onClick={onOpenPacks}>
                       Open Packs
                     </button>
                   )}
                 </>
+              ) : gameMode === 'crawl' ? (
+                <>
+                  <button type="button" className="btn btn--primary" onClick={onExit}>
+                    {modeInfo?.nextLabel || 'Back to Raid Crawl'}
+                  </button>
+                  {onOpenPacks && (
+                    <button type="button" className="btn btn--ghost" onClick={onOpenPacks}>
+                      Open Packs
+                    </button>
+                  )}
+                </>
+              ) : gameMode === 'sandbox' ? (
+                <>
+                  <button type="button" className="btn btn--primary" onClick={restart}>
+                    Play Again
+                  </button>
+                  <button type="button" className="btn btn--ghost" onClick={onExit}>
+                    Back to Sandbox
+                  </button>
+                </>
+              ) : ['daily', 'brawl', 'raidBoss'].includes(gameMode) ? (
+                isWin ? (
+                  <>
+                    <button type="button" className="btn btn--primary" onClick={onExit}>
+                      {backLabel}
+                    </button>
+                    <button type="button" className="btn" onClick={restart}>
+                      Play Again
+                    </button>
+                    {onOpenPacks && (
+                      <button type="button" className="btn btn--ghost" onClick={onOpenPacks}>
+                        Open Packs
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="btn btn--primary" onClick={restart}>
+                      Try Again
+                    </button>
+                    <button type="button" className="btn btn--ghost" onClick={onExit}>
+                      {backLabel}
+                    </button>
+                  </>
+                )
               ) : (
                 <>
                   <button type="button" className="btn btn--primary" onClick={restart}>
@@ -1074,7 +1179,7 @@ export default function Game({
                     </button>
                   )}
                   <button type="button" className="btn btn--ghost" onClick={onExit}>
-                    Change Deck
+                    {backLabel}
                   </button>
                 </>
               )}

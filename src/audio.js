@@ -257,6 +257,13 @@ export function playSound(name) {
         n(392, 0, 0.12, 'triangle', 0.05);
         n(587, 0.08, 0.18, 'sine', 0.055);
         break;
+      case 'phase':
+        [392, 523, 659, 784].forEach((f, i) => n(f, i * 0.08, 0.22, 'sine', 0.055));
+        break;
+      case 'enrage':
+        n(180, 0, 0.35, 'sawtooth', 0.07, 60);
+        n(240, 0.05, 0.3, 'square', 0.04, 80);
+        break;
       case 'heal':
         n(523, 0, 0.16, 'sine', 0.045);
         n(659, 0.1, 0.2, 'sine', 0.045);

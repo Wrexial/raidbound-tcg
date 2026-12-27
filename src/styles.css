@@ -10033,3 +10033,181 @@ html.large-text .deck-item__meta {
 .raidboss-enrage span {
   line-height: 1.35;
 }
+
+/* Raid Boss battle telegraphing */
+.hpbar__mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  z-index: 2;
+  pointer-events: auto;
+  cursor: help;
+}
+
+.hpbar__mark--phase {
+  background: rgba(255, 190, 100, 0.95);
+  box-shadow: 0 0 4px rgba(255, 170, 80, 0.8);
+}
+
+.hpbar__mark--enrage {
+  background: rgba(255, 110, 95, 0.98);
+  box-shadow: 0 0 5px rgba(255, 90, 75, 0.9);
+}
+
+.raid-enrage-pill {
+  border-color: rgba(255, 130, 100, 0.55);
+  background: rgba(90, 30, 22, 0.65);
+  color: #ffc2b5;
+}
+
+.raid-enrage-pill.is-enraged {
+  border-color: rgba(255, 110, 95, 0.85);
+  background: rgba(130, 30, 22, 0.85);
+  color: #fff0ec;
+  font-weight: 800;
+}
+
+.raid-banner {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(620px, calc(100vw - 28px));
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(18, 12, 28, 0.94);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+  animation: raidBannerIn 0.28s ease-out, raidBannerPulse 1.4s ease-in-out 0.28s 2;
+  pointer-events: none;
+}
+
+.raid-banner--phase {
+  border-color: rgba(255, 185, 95, 0.7);
+  background: linear-gradient(180deg, rgba(74, 40, 18, 0.95), rgba(20, 12, 26, 0.96));
+}
+
+.raid-banner--enrage {
+  border-color: rgba(255, 105, 90, 0.8);
+  background: linear-gradient(180deg, rgba(85, 22, 18, 0.95), rgba(20, 10, 16, 0.96));
+}
+
+.raid-banner__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 999px;
+  font-size: 18px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffcf8a;
+}
+
+.raid-banner--enrage .raid-banner__icon {
+  color: #ff9c8f;
+}
+
+.raid-banner__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.raid-banner__text b {
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  color: var(--gold-bright, #ffe4a3);
+}
+
+.raid-banner--enrage .raid-banner__text b {
+  color: #ffb2a1;
+}
+
+.raid-banner__text span {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted, #c7bdd6);
+}
+
+@keyframes raidBannerIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes raidBannerPulse {
+  0%,
+  100% {
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+  }
+  50% {
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), 0 0 26px rgba(255, 130, 90, 0.55);
+  }
+}
+
+/* Raid Boss all-clear reward & progress */
+.raidboss-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.raidboss-progress__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.raidboss-progress__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b98123, #ffe4a3);
+  transition: width 0.3s ease;
+}
+
+.raidboss-progress__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--muted, #c7bdd6);
+}
+
+.raidboss-progress__text b {
+  color: var(--gold-bright, #e9c877);
+}
+
+.cosmetic-swatch--raid-breaker {
+  background: linear-gradient(135deg, #2a0f18, #ff6a4d 55%, #ffd28a);
+}
+
+.pack-card__back--raid-breaker {
+  background: radial-gradient(120% 120% at 50% 0%, #5a1414, #2a0a10 58%, #100407 100%) !important;
+  border-color: rgba(255, 130, 90, 0.7) !important;
+}
+
+.game[data-card-back='raid-breaker'] .mini-back {
+  filter: hue-rotate(-35deg) saturate(1.5);
+}

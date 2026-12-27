@@ -98,7 +98,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   a unique **Phase 2** at 50% HP (Might surges, heals, Spell Shield restoration, AoE strikes
   or summoned adds), and an **Enrage** timer at 20% HP or turn 12 (+20 attack damage and +1
   Might). Defeat the boss (and any adds) to end the raid; first clear of each boss pays
-  300–340 coins, 35–45 dust and 120–150 XP, with two new achievements/titles.
+  300–340 coins, 35–45 dust and 120–150 XP, and clearing all 8 pays a one-time all-clear
+  bonus (+500 coins, +75 dust) plus the **Raid Breaker** card back. Two new achievements/
+  titles are included.
 - **Daily Challenge** — one seeded encounter per day (same enemy deck, terrain and modifier
   for everyone) with shareable daily seed. First clear pays 150 coins + 20 dust + 60 XP.
 - **Weekly Tavern Brawl** — a rotating rules modifier every week (Reinforced Ranks, Might
@@ -154,7 +156,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   backups in Awards → Stats, Cosmetics & Save.
 - **PWA / offline support** — installable web app manifest with icons, a service worker caching
   the app shell/assets, and an in-app **new version available** reload prompt.
-- **152 unit tests** covering the battle engine, boss keywords (including Summon tokens,
+- **153 unit tests** covering the battle engine, boss keywords (including Summon tokens,
   Lifesteal and Momentum), boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
   difficulties, expansion packs, Campaign, Boss Rush, Daily Challenge, Tavern Brawl,
   Raid Crawl, Sandbox, guided tutorial, deck analysis, RB2 share codes, Achievements,
@@ -581,7 +583,13 @@ The **Rush** tab is a no-entry-fee, eight-wave survival gauntlet:
 - **Raid Enrage** is a separate berserk timer: the first time a raid boss is at **20% HP or
   lower** or reaches **turn 12** (whichever comes first; G'huun has a turn-14 timer), it is
   ENRAGED once for **+20 attack damage and +1 Might** (shown as a ☠ Enraged chip and included
-  in damage previews). First clear of each boss pays coins + dust + XP once; replays pay
+  in damage previews).
+- **Battle telegraphing**: boss HP bars show threshold notches at 50% (Phase 2) and 20%
+  (Enrage), an Enrage countdown pill sits in the battle topbar, and Phase 2 / Enrage triggers
+  pop a banner with sound instead of only adding a log line.
+- **All-clear reward**: clearing all 8 raid bosses once pays **+500 coins, +75 dust** and
+  unlocks the **Raid Breaker** card back; the Raid Boss screen shows a progress bar and
+  all-clear reward status. First clear of each boss pays coins + dust + XP once; replays pay
   practice XP only. Progress is sanitized in the save and tracked per boss.
 - Defeating your first Raid Boss and clearing all eight unlock the **Raid Boss Slayer**
   and **Raid Boss Legend** achievements/titles.
@@ -774,8 +782,8 @@ battles.
 │  │  ├─ raidBosses.js        # 8 synthetic Raid Boss cards + definitions (not collectible)
 │  │  ├─ leaders.js           # 8 Raid Leaders + once-per-game commander powers (per deck)
 │  │  ├─ worldBosses.js       # 69 generated open-world bosses (from the catalog)
-│  │  ├─ cosmetics.js         # Card backs + menu themes unlocked by level
 │  │  ├─ achievements.js      # 28 achievement definitions, rewards and titles
+│  │  ├─ cosmetics.js         # Card backs (incl. Raid Breaker) + menu themes unlocked by level/rewards
 │  │  ├─ campaign.js          # 12 expansion chapters, 48 deterministic preset missions
 │  │  ├─ decks.js             # 5 preset decks
 │  │  ├─ arenas.js            # 22 terrain / Battle Arena location cards
@@ -907,7 +915,7 @@ battles.
 npm test
 ```
 
-The suite (152 tests) covers:
+The suite (153 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 21 spells, 22 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -961,7 +969,7 @@ The suite (152 tests) covers:
 - Raid Boss: 8 synthetic card roster/type coverage, single-boss deck shape, engine KO victory,
   AI turn handling, Phase 2 triggers (Might/heal/Spell Shield/attack bonus/damage/adds),
   Enrage triggers (20% HP, turn timer, no double-stack), one-time first-clear rewards,
-  achievements and save sanitation
+  all-clear bonus and Raid Breaker card back, achievements and save sanitation
 - Achievements: completion metrics, one-time claims, title unlocks/equipping and rewards
 - save version 5 migration from v4 with campaign/achievement/title sanitization
 - Raid Leaders: 8 leaders / 8 types, per-deck leader resolution, every power effect,

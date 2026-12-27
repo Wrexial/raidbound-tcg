@@ -8,6 +8,9 @@ import { RAID_BOSSES, RAID_BOSS_BY_ID } from '../data/raidBosses.js';
 import { recordQuestProgress } from './collection.js';
 
 export const RAID_BOSS_COUNT = RAID_BOSSES.length;
+export const RAID_BOSS_ALL_CLEAR_COINS = 500;
+export const RAID_BOSS_ALL_CLEAR_DUST = 75;
+export const RAID_BOSS_ALL_CLEAR_CARD_BACK = 'raid-breaker';
 
 export function getRaidBoss(id) {
   return RAID_BOSS_BY_ID[id] || null;
@@ -61,22 +64,49 @@ export function recordRaidBossResult(profile, raidId, winner, date = new Date())
     dust: firstClear ? raid.rewardDust : 0,
     xp: firstClear ? raid.rewardXp : won ? Math.round(raid.rewardXp * 0.25) : 20,
     firstClear,
+    allClear: false,
+    allClearCoins: 0,
+    allClearDust: 0,
+    cardBack: null,
   };
 
   if (firstClear) {
+    const cleared = {
+      ...((profile.raidBosses && profile.raidBosses.cleared) || {}),
+      [raidId]: true,
+    };
+    const allCleared = RAID_BOSSES.every((r) => cleared[r.id]);
+    const allClear = allCleared && !profile?.raidBosses?.allClearClaimed;
     updated = {
       ...updated,
       coins: (updated.coins || 0) + rewards.coins,
       dust: (updated.dust || 0) + rewards.dust,
       raidBosses: {
         ...(profile.raidBosses || {}),
-        cleared: { ...((profile.raidBosses && profile.raidBosses.cleared) || {}), [raidId]: true },
+        cleared,
+        allClearClaimed: !!(profile.raidBosses && profile.raidBosses.allClearClaimed) || allClear,
       },
       stats: {
         ...updated.stats,
         raidBossClears: (updated.stats.raidBossClears || 0) + 1,
       },
     };
+    if (allClear) {
+      rewards.allClear = true;
+      rewards.allClearCoins = RAID_BOSS_ALL_CLEAR_COINS;
+      rewards.allClearDust = RAID_BOSS_ALL_CLEAR_DUST;
+      rewards.cardBack = RAID_BOSS_ALL_CLEAR_CARD_BACK;
+      rewards.coins += RAID_BOSS_ALL_CLEAR_COINS;
+      rewards.dust += RAID_BOSS_ALL_CLEAR_DUST;
+      updated = {
+        ...updated,
+        coins: updated.coins + RAID_BOSS_ALL_CLEAR_COINS,
+        dust: updated.dust + RAID_BOSS_ALL_CLEAR_DUST,
+        bonusCardBacks: [
+          ...new Set([...(updated.bonusCardBacks || []), RAID_BOSS_ALL_CLEAR_CARD_BACK]),
+        ],
+      };
+    }
   }
   updated = { ...updated, xp: (updated.xp || 0) + rewards.xp };
   return { profile: updated, rewards, firstClear };

@@ -40,6 +40,12 @@ export const CARD_BACKS = [
     minLevel: 999,
     description: 'Reward for completing an entire expansion set.',
   },
+  {
+    id: 'raid-breaker',
+    name: 'Raid Breaker',
+    minLevel: 999,
+    description: 'Reward for defeating all 8 Raid Bosses.',
+  },
 ];
 
 export const THEMES = [

@@ -25,7 +25,7 @@ import {
 } from '../data/cosmetics.js';
 import { normalizeAiDifficulty } from './ai.js';
 import { PUZZLES } from '../data/puzzles.js';
-import { RAID_BOSS_BY_ID } from '../data/raidBosses.js';
+import { RAID_BOSSES, RAID_BOSS_BY_ID } from '../data/raidBosses.js';
 import { levelInfo } from './level.js';
 
 export const DECK_BOSSES = 6;
@@ -1238,9 +1238,17 @@ export function normalizeProfile(raw) {
     }
   }
   const hasRewardExpansion = Object.keys(rewardExpansions).length > 0;
-  const bonusCardBacks = hasRewardExpansion
-    ? [...new Set(rawBonusBacks.filter((id) => id === 'collector'))]
-    : [];
+  const rawRaidClearsEarly =
+    raw.raidBosses && raw.raidBosses.cleared && typeof raw.raidBosses.cleared === 'object'
+      ? raw.raidBosses.cleared
+      : {};
+  const hasAllRaidClears = RAID_BOSSES.every((r) => rawRaidClearsEarly[r.id]);
+  const bonusCardBacks = [
+    ...new Set([
+      ...(hasRewardExpansion ? rawBonusBacks.filter((id) => id === 'collector') : []),
+      ...(hasAllRaidClears ? rawBonusBacks.filter((id) => id === 'raid-breaker') : []),
+    ]),
+  ];
   const leaderId = normalizeLeaderId(raw.leaderId);
   const requestedBack = normalizeCardBack(raw.cardBack);
   const cardBack =
@@ -1303,7 +1311,10 @@ export function normalizeProfile(raw) {
       if (RAID_BOSS_BY_ID[id] && done) raidBossCleared[id] = true;
     }
   }
-  const raidBosses = { cleared: raidBossCleared };
+  const raidBosses = {
+    cleared: raidBossCleared,
+    allClearClaimed: !!rawRaidBosses.allClearClaimed || hasAllRaidClears,
+  };
   const puzzleIds = new Set(PUZZLES.map((p) => p.id));
   const rawPuzzleSolved =
     raw.puzzles && raw.puzzles.solved && typeof raw.puzzles.solved === 'object'

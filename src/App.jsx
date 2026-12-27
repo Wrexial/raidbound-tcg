@@ -27,7 +27,14 @@ import {
 } from './game/rush.js';
 import { recordDailyChallengeResult, isDailyCleared } from './game/daily.js';
 import { recordBrawlResult, isBrawlCleared } from './game/brawl.js';
-import { recordRaidBossResult, isRaidBossCleared } from './game/raidBosses.js';
+import {
+  recordRaidBossResult,
+  isRaidBossCleared,
+  getRaidBossClearedCount,
+  RAID_BOSS_COUNT,
+  RAID_BOSS_ALL_CLEAR_COINS,
+  RAID_BOSS_ALL_CLEAR_DUST,
+} from './game/raidBosses.js';
 import { recordPuzzleSolve, getSolvedCount } from './game/puzzles.js';
 import { CRAWL_FIGHTS, advanceCrawlRun, settleCrawlRun } from './game/crawl.js';
 import { PUZZLES } from './data/puzzles.js';
@@ -369,6 +376,7 @@ export default function App() {
   function startRaidBossBattle(payload) {
     const raid = payload.raidBoss;
     const firstClear = !isRaidBossCleared(profile, raid.id);
+    const completesAll = firstClear && getRaidBossClearedCount(profile) === RAID_BOSS_COUNT - 1;
     const playerLeaderId = payload.playerDeck?.leaderId || profile.leaderId || 'ragnaros';
     setMatch({
       playerDeck: payload.playerDeck,
@@ -387,7 +395,11 @@ export default function App() {
           : `${raid.name} defeated again — practice makes perfect.`,
         loseSubtitle: `${raid.name} still stands. Adjust your deck and challenge them again.`,
         rewardNote: firstClear
-          ? `First clear rewards: +${raid.rewardCoins} coins · +${raid.rewardDust} dust · +${raid.rewardXp} XP`
+          ? `First clear rewards: +${raid.rewardCoins} coins · +${raid.rewardDust} dust · +${raid.rewardXp} XP${
+              completesAll
+                ? ` · ALL-CLEAR BONUS: +${RAID_BOSS_ALL_CLEAR_COINS} coins · +${RAID_BOSS_ALL_CLEAR_DUST} dust · Raid Breaker card back`
+                : ''
+            }`
           : 'Already defeated — replay for practice XP only.',
         nextLabel: null,
       },

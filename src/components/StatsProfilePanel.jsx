@@ -460,11 +460,17 @@ export default function StatsProfilePanel({ profile, setProfile, setToast }) {
                       setProfile((prev) => setCardBack(prev, cb.id));
                       playSound('click');
                     }}
-                    title={unlocked ? cb.description : `Unlocks at Level ${cb.minLevel}`}
+                    title={
+                      unlocked
+                        ? cb.description
+                        : cb.minLevel >= 999
+                          ? cb.description
+                          : `Unlocks at Level ${cb.minLevel}`
+                    }
                   >
                     <span className={`cosmetic-swatch cosmetic-swatch--${cb.id}`} />
                     {cb.name}
-                    {!unlocked ? ` · Lv ${cb.minLevel}` : active ? ' ✓' : ''}
+                    {!unlocked ? (cb.minLevel >= 999 ? ' · Locked' : ` · Lv ${cb.minLevel}`) : active ? ' ✓' : ''}
                   </button>
                 );
               })}

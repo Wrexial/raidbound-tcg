@@ -24,7 +24,7 @@ function HitPop({ hit }) {
   );
 }
 
-function HpBar({ hp, max }) {
+function HpBar({ hp, max, thresholds = [] }) {
   const pct = Math.max(0, Math.min(100, (hp / max) * 100));
   const tone = pct > 50 ? 'good' : pct > 25 ? 'warn' : 'bad';
   return (
@@ -37,6 +37,15 @@ function HpBar({ hp, max }) {
       aria-label={`${hp} of ${max} HP`}
     >
       <div className="hpbar__fill" style={{ width: `${pct}%` }} />
+      {thresholds.map((th) => (
+        <span
+          key={th.kind}
+          className={`hpbar__mark hpbar__mark--${th.kind}`}
+          style={{ left: `${th.pct * 100}%` }}
+          title={th.label}
+          aria-hidden="true"
+        />
+      ))}
       <span className="hpbar__label">
         {hp}
         <small>/{max}</small>
@@ -92,6 +101,21 @@ export function BossUnit({
   const keywords = isSilenced ? [] : bossKeywords(card);
   const keywordInfo = isSilenced ? ['Silenced: keywords and passives disabled.'] : keywordTextList(card);
   const passive = isSilenced ? null : passiveOf(card);
+  const thresholds = [];
+  if (card.phase) {
+    thresholds.push({
+      kind: 'phase',
+      pct: card.phase.threshold || 0.5,
+      label: `Phase 2 at ${Math.round((card.phase.threshold || 0.5) * 100)}% HP`,
+    });
+  }
+  if (card.enrage) {
+    thresholds.push({
+      kind: 'enrage',
+      pct: card.enrage.hpThreshold || 0.2,
+      label: `Enrage at ${Math.round((card.enrage.hpThreshold || 0.2) * 100)}% HP`,
+    });
+  }
   const style = {
     '--tc': type.color,
     '--tc2': type.color2,
@@ -218,7 +242,7 @@ export function BossUnit({
           </span>
         </div>
         <div className="unit__bench-hp">
-          <HpBar hp={hp} max={max} />
+          <HpBar hp={hp} max={max} thresholds={thresholds} />
         </div>
         <div className="unit__bench-attacks">
           {card.attacks.map((atk) => {
@@ -272,7 +296,7 @@ export function BossUnit({
           </span>
         </div>
 
-        <HpBar hp={hp} max={max} />
+        <HpBar hp={hp} max={max} thresholds={thresholds} />
 
         {(keywords.length > 0 || passive || isSilenced || boss.phase2 || boss.enraged) && (
           <div className="unit__keywords">
