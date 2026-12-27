@@ -11,6 +11,11 @@ import {
 import { CAMPAIGN_CHAPTERS, CAMPAIGN_MISSION_IDS } from '../data/campaign.js';
 import { levelInfo } from './level.js';
 
+const LEGENDARY_BOSS_IDS = BOSS_LIST.filter((b) => b.rarity === 'legendary').map((b) => b.id);
+const ALL_CARD_VALUES = Object.values(CARDS);
+const SPELL_IDS = ALL_CARD_VALUES.filter((c) => c.kind === 'spell').map((c) => c.id);
+const TERRAIN_IDS = ALL_CARD_VALUES.filter((c) => c.kind === 'terrain').map((c) => c.id);
+
 function claimedSet(profile) {
   const claimed = profile?.achievements?.claimed;
   return new Set(Array.isArray(claimed) ? claimed : []);
@@ -50,17 +55,11 @@ export function metricValue(profile, metric) {
     case 'uniqueCards':
       return Object.keys(collection).filter((id) => CARDS[id] && collection[id] > 0).length;
     case 'legendaryBosses':
-      return BOSS_LIST.filter(
-        (b) => b.rarity === 'legendary' && (collection[b.id] || 0) > 0,
-      ).length;
+      return LEGENDARY_BOSS_IDS.filter((id) => (collection[id] || 0) > 0).length;
     case 'spellsOwned':
-      return Object.values(CARDS).filter(
-        (c) => c.kind === 'spell' && (collection[c.id] || 0) > 0,
-      ).length;
+      return SPELL_IDS.filter((id) => (collection[id] || 0) > 0).length;
     case 'terrainsOwned':
-      return Object.values(CARDS).filter(
-        (c) => c.kind === 'terrain' && (collection[c.id] || 0) > 0,
-      ).length;
+      return TERRAIN_IDS.filter((id) => (collection[id] || 0) > 0).length;
     case 'arenaChampions':
       return stats.arenaChampions || 0;
     case 'campaignMissions':

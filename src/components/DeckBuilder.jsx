@@ -96,6 +96,7 @@ export default function DeckBuilder({
   const [matchupOpponent, setMatchupOpponent] = useState(DECKS[0].id);
   const [matchupResult, setMatchupResult] = useState(null);
   const [matchupRunning, setMatchupRunning] = useState(false);
+  const [visibleCardLimit, setVisibleCardLimit] = useState(48);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -162,6 +163,10 @@ export default function DeckBuilder({
 
   const previewCardId = previewId && CARDS[previewId] ? previewId : deck.cards[0] || null;
   const previewCard = previewCardId ? getCard(previewCardId) : null;
+  useEffect(() => {
+    setVisibleCardLimit(48);
+  }, [cardQuery, filter, expansionFilter, keywordFilter, rarityFilter, sortBy]);
+
   const cardSearch = cardQuery.trim().toLowerCase();
   const cardMatches = (card) => {
     if (!cardSearch) return true;
@@ -196,6 +201,7 @@ export default function DeckBuilder({
       );
     return list;
   })();
+  const displayedBosses = visibleBosses.slice(0, visibleCardLimit);
   const deckCounts = {};
   for (const id of deck.cards) deckCounts[id] = (deckCounts[id] || 0) + 1;
   const missingCards = Object.entries(deckCounts)
@@ -906,7 +912,7 @@ export default function DeckBuilder({
             <div className="builder-section-head__title">
               <h3>Bosses</h3>
               <span className="builder-section-note">
-                Owned only · {visibleBosses.length} shown
+                Owned only · {Math.min(displayedBosses.length, visibleBosses.length)} of {visibleBosses.length} shown
               </span>
             </div>
             <div className="filter-chips" role="group" aria-label="Filter bosses by type">
@@ -1011,7 +1017,7 @@ export default function DeckBuilder({
           )}
 
           <div className="collection-grid">
-            {visibleBosses.map((card) => {
+            {displayedBosses.map((card) => {
               const t = TYPES[card.type];
               const rarity = RARITIES[card.rarity];
               const owned = profile.collection[card.id] || 0;
@@ -1105,6 +1111,20 @@ export default function DeckBuilder({
               );
             })}
           </div>
+          {displayedBosses.length < visibleBosses.length && (
+            <div className="collection-more">
+              <span>
+                Showing {displayedBosses.length} of {visibleBosses.length} bosses
+              </span>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setVisibleCardLimit((n) => n + 48)}
+              >
+                Load {Math.min(48, visibleBosses.length - displayedBosses.length)} more
+              </button>
+            </div>
+          )}
 
           <div className="builder-section-head builder-section-head--spells">
             <h3>Spells</h3>

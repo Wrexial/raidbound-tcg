@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BOSS_LIST,
   SPELL_LIST,
@@ -50,6 +50,7 @@ const TERRAINS_SORTED = [...TERRAIN_LIST].sort(
   (a, b) => RARITIES[a.rarity].rank - RARITIES[b.rarity].rank || a.name.localeCompare(b.name),
 );
 const TOTAL_CARDS = BOSS_LIST.length + SPELL_LIST.length + TERRAIN_LIST.length;
+const PAGE_SIZE = 48;
 
 export default function CollectionScreen({ profile, setProfile }) {
   const [filter, setFilter] = useState('all');
@@ -63,6 +64,7 @@ export default function CollectionScreen({ profile, setProfile }) {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [toast, setToast] = useState(null);
+  const [visibleBossLimit, setVisibleBossLimit] = useState(PAGE_SIZE);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -70,17 +72,28 @@ export default function CollectionScreen({ profile, setProfile }) {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const collection = profile.collection || {};
-  const wishlist = new Set(profile.wishlist || []);
-  const mastered = new Set(masteredBossIds(profile));
+  useEffect(() => {
+    setVisibleBossLimit(PAGE_SIZE);
+  }, [filter, expansionFilter, keywordFilter, rarityFilter, sortBy, wishlistOnly, ownedFilter, query]);
+
+  const collection = useMemo(() => profile.collection || {}, [profile.collection]);
+  const wishlist = useMemo(() => new Set(profile.wishlist || []), [profile.wishlist]);
+  const mastered = useMemo(() => new Set(masteredBossIds(profile)), [profile.mastery]);
   const dust = profile.dust || 0;
-  const extrasSummary = getExtrasSummary(profile);
-  const wishSummary = getWishlistCraftSummary(profile);
-  const rarityProgress = getCollectionRarityProgress(profile);
-  const uniqueOwned = Object.keys(CARDS).filter((id) => (collection[id] || 0) > 0).length;
-  const playsetProgress = Object.entries(collection).reduce(
-    (sum, [id, n]) => (CARDS[id] ? sum + Math.min(n, MAX_COPIES) : sum),
-    0,
+  const extrasSummary = useMemo(() => getExtrasSummary(profile), [profile]);
+  const wishSummary = useMemo(() => getWishlistCraftSummary(profile), [profile]);
+  const rarityProgress = useMemo(() => getCollectionRarityProgress(profile), [profile]);
+  const uniqueOwned = useMemo(
+    () => Object.keys(CARDS).filter((id) => (collection[id] || 0) > 0).length,
+    [collection],
+  );
+  const playsetProgress = useMemo(
+    () =>
+      Object.entries(collection).reduce(
+        (sum, [id, n]) => (CARDS[id] ? sum + Math.min(n, MAX_COPIES) : sum),
+        0,
+      ),
+    [collection],
   );
 
   const q = query.trim().toLowerCase();
@@ -116,7 +129,7 @@ export default function CollectionScreen({ profile, setProfile }) {
     if (keywordFilter !== 'all' && !bossKeywords(card).includes(keywordFilter)) return false;
     return matches(card);
   };
-  const sortedBosses = (() => {
+  const sortedBosses = useMemo(() => {
     const list = BOSSES_SORTED.filter(bossMatches);
     if (sortBy === 'name') return [...list].sort((a, b) => a.name.localeCompare(b.name));
     if (sortBy === 'nameDesc') return [...list].sort((a, b) => b.name.localeCompare(a.name));
@@ -146,30 +159,70 @@ export default function CollectionScreen({ profile, setProfile }) {
         (a, b) => (collection[a.id] || 0) - (collection[b.id] || 0) || a.name.localeCompare(b.name),
       );
     return list;
-  })();
+  }, [
+    collection,
+    mastered,
+    wishlist,
+    filter,
+    expansionFilter,
+    keywordFilter,
+    rarityFilter,
+    sortBy,
+    wishlistOnly,
+    ownedFilter,
+    query,
+  ]);
   const visibleBosses = sortedBosses;
-  const visibleSpells =
-    keywordFilter === 'all' && expansionFilter === 'all'
-      ? SPELLS_SORTED.filter(
-          (card) =>
-            ownedOk(card) &&
-            (!wishlistOnly || wishlist.has(card.id)) &&
-            passesCommon(card) &&
-            matches(card),
-        )
-      : [];
-  const visibleTerrains =
-    keywordFilter === 'all'
-      ? TERRAINS_SORTED.filter(
-          (card) =>
-            ownedOk(card) &&
-            (!wishlistOnly || wishlist.has(card.id)) &&
-            (filter === 'all' || card.type === filter) &&
-            (expansionFilter === 'all' || card.expansion === expansionFilter) &&
-            (rarityFilter === 'all' || card.rarity === rarityFilter) &&
-            matches(card),
-        )
-      : [];
+  const displayedBosses = sortedBosses.slice(0, visibleBossLimit);
+  const visibleSpells = useMemo(
+    () =>
+      keywordFilter === 'all' && expansionFilter === 'all'
+        ? SPELLS_SORTED.filter(
+            (card) =>
+              ownedOk(card) &&
+              (!wishlistOnly || wishlist.has(card.id)) &&
+              passesCommon(card) &&
+              matches(card),
+          )
+        : [],
+    [
+      collection,
+      mastered,
+      wishlist,
+      keywordFilter,
+      expansionFilter,
+      rarityFilter,
+      wishlistOnly,
+      ownedFilter,
+      query,
+    ],
+  );
+  const visibleTerrains = useMemo(
+    () =>
+      keywordFilter === 'all'
+        ? TERRAINS_SORTED.filter(
+            (card) =>
+              ownedOk(card) &&
+              (!wishlistOnly || wishlist.has(card.id)) &&
+              (filter === 'all' || card.type === filter) &&
+              (expansionFilter === 'all' || card.expansion === expansionFilter) &&
+              (rarityFilter === 'all' || card.rarity === rarityFilter) &&
+              matches(card),
+          )
+        : [],
+    [
+      collection,
+      mastered,
+      wishlist,
+      keywordFilter,
+      filter,
+      expansionFilter,
+      rarityFilter,
+      wishlistOnly,
+      ownedFilter,
+      query,
+    ],
+  );
 
   const previewCard = selectedId && CARDS[selectedId] ? getCard(selectedId) : null;
   const previewMastery =
@@ -523,14 +576,14 @@ export default function CollectionScreen({ profile, setProfile }) {
           <div className="builder-section-head">
             <h3>Bosses</h3>
             <span className="builder-section-note">
-              {visibleBosses.length} shown · click a card to inspect
+              {displayedBosses.length} of {sortedBosses.length} shown · click a card to inspect
             </span>
           </div>
-          {visibleBosses.length === 0 ? (
+          {sortedBosses.length === 0 ? (
             <p className="collection-empty">No bosses match your filters.</p>
           ) : (
             <div className="collection-grid">
-              {visibleBosses.map((card) => {
+              {displayedBosses.map((card) => {
                 const t = TYPES[card.type];
                 const rarity = RARITIES[card.rarity];
                 const owned = collection[card.id] || 0;
@@ -662,6 +715,20 @@ export default function CollectionScreen({ profile, setProfile }) {
                   </div>
                 );
               })}
+            </div>
+          )}
+          {displayedBosses.length < sortedBosses.length && (
+            <div className="collection-more">
+              <span>
+                Showing {displayedBosses.length} of {sortedBosses.length} bosses
+              </span>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setVisibleBossLimit((n) => n + PAGE_SIZE)}
+              >
+                Load {Math.min(PAGE_SIZE, sortedBosses.length - displayedBosses.length)} more
+              </button>
             </div>
           )}
 

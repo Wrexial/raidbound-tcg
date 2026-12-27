@@ -240,12 +240,14 @@ async function main() {
 
     const collectionExtras = await cdp.evaluate(`(() => {
       const rarityRows = document.querySelectorAll('.collection-rarity__row').length;
+      const initialBossCards = document.querySelectorAll('.collection-grid .col-card').length;
+      const hasLoadMore = !!document.querySelector('.collection-more');
       const kindButtons = [...document.querySelectorAll('.kind-filter button')];
       const spellsBtn = kindButtons.find((b) => b.textContent.trim() === 'Spells');
       if (spellsBtn) spellsBtn.click();
       const hasMastered = [...document.querySelectorAll('.collection-toolbar .filter-chip')].some((b) => b.textContent.includes('Mastered'));
       const hasSort = [...document.querySelectorAll('.collection-select')].some((s) => [...s.options].some((o) => o.value === 'rarity'));
-      return { rarityRows, hasKindFilter: kindButtons.length >= 4, hasMastered, hasSort };
+      return { rarityRows, hasKindFilter: kindButtons.length >= 4, hasMastered, hasSort, initialBossCards, hasLoadMore };
     })()`);
     await sleep(250);
     const spellsOnly = await cdp.evaluate(`(() => {
@@ -257,7 +259,7 @@ async function main() {
     await sleep(200);
     check(
       'Collection rarity breakdown + card-kind filter work',
-      collectionExtras.rarityRows === 4 && collectionExtras.hasKindFilter && collectionExtras.hasMastered && collectionExtras.hasSort && spellsOnly,
+      collectionExtras.rarityRows === 4 && collectionExtras.hasKindFilter && collectionExtras.hasMastered && collectionExtras.hasSort && collectionExtras.initialBossCards > 0 && collectionExtras.initialBossCards <= 60 && collectionExtras.hasLoadMore && spellsOnly,
     );
 
     // Legendary foil treatment check in Collection.
