@@ -23,14 +23,16 @@ import {
   setActiveDeck,
   setDeckCards,
   encodeDeckCode,
-  decodeDeckCode,
+  decodeDeckShare,
   setDeckLeader,
+  deckToBattleDeck,
 } from '../game/collection.js';
 import { HandCard, SPELL_VISUALS } from './CardView.jsx';
 import { Emblem, TypeIcon, MightIcon, RarityGem } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { SpellIcon } from './SpellIcon.jsx';
 import { playSound } from '../audio.js';
+import { analyzeDeck } from '../game/analyzer.js';
 import { EXPANSIONS, expansionForBoss } from '../data/expansions.js';
 import { KEYWORDS, KEYWORD_IDS, bossKeywords } from '../data/keywords.js';
 import { LEADERS, DEFAULT_LEADER_ID, normalizeLeaderId, getLeader } from '../data/leaders.js';
@@ -50,6 +52,7 @@ const TERRAINS_SORTED = [...TERRAIN_LIST].sort(
 );
 
 export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPlay }) {
+  const [viewMode, setViewMode] = useState('builder');
   const [selectedId, setSelectedId] = useState(() => {
     if (initialDeckId && profile.decks.some((d) => d.id === initialDeckId)) return initialDeckId;
     return profile.activeDeckId || profile.decks[0]?.id || null;
@@ -90,6 +93,7 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
   const validation = validateDeck(deck.cards, profile.collection);
   const isActive = profile.activeDeckId === deck.id;
   const deckLeaderId = normalizeLeaderId(deck.leaderId);
+  const analysis = analyzeDeck(deck.cards);
   const deckLeader = getLeader(deckLeaderId);
 
   function handleDeckLeader(leaderId) {
@@ -157,7 +161,7 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
     removeCard(id);
     playSound('click');
   }
-  const shareCode = modal === 'share' ? encodeDeckCode(deck.cards) : '';
+  const shareCode = modal === 'share' ? encodeDeckCode(deck.cards, deckLeaderId) : '';
 
   // -------------------------------------------------------------------------
   // Deck operations
@@ -291,14 +295,16 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
 
   function handleImport() {
     try {
-      const cards = decodeDeckCode(importCode);
+      const share = decodeDeckShare(importCode);
+      const cards = share.cards;
       if (profile.decks.length >= MAX_DECKS) {
         throw new Error(`You can keep up to ${MAX_DECKS} decks.`);
       }
       const base = createDeck(profile, 'Imported Deck');
       const newDeck = base.decks.find((d) => !profile.decks.some((old) => old.id === d.id));
       if (!newDeck) throw new Error('Could not create a new deck.');
-      const next = setDeckCards(base, newDeck.id, cards);
+      let next = setDeckLeader(base, newDeck.id, share.leaderId || DEFAULT_LEADER_ID);
+      next = setDeckCards(next, newDeck.id, cards);
       setProfile(next);
       setSelectedId(newDeck.id);
       setPreviewId(null);
@@ -329,6 +335,40 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
         </p>
       </header>
 
+      <div className="deck-view-bar">
+        <div className="deck-view-tabs" role="tablist" aria-label="Deck view">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'builder'}
+            className={`profile-tab ${viewMode === 'builder' ? 'is-active' : ''}`}
+            onClick={() => {
+              setViewMode('builder');
+              playSound('click');
+            }}
+          >
+            🛠 Builder
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'gallery'}
+            className={`profile-tab ${viewMode === 'gallery' ? 'is-active' : ''}`}
+            onClick={() => {
+              setViewMode('gallery');
+              playSound('click');
+            }}
+          >
+            🖼 Deck Gallery
+          </button>
+        </div>
+        <span className="builder-section-note">
+          {viewMode === 'gallery'
+            ? `${profile.decks.length} deck${profile.decks.length === 1 ? '' : 's'} — visual overview of bosses, leader, spells and terrain`
+            : 'Hover any card to preview it; the side panel tracks your current deck and analysis'}
+        </span>
+      </div>
+
       <div className="deck-strip" aria-label="Your decks">
         {profile.decks.map((d) => {
           const v = validateDeck(d.cards, profile.collection);
@@ -355,6 +395,113 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
         </button>
       </div>
 
+      {viewMode === 'gallery' ? (
+        <div className="deck-gallery">
+          {profile.decks.map((d) => {
+            const battle = deckToBattleDeck(d);
+            const leader = getLeader(battle.leaderId);
+            const v = validateDeck(d.cards, profile.collection);
+            const isActive = d.id === profile.activeDeckId;
+            const terrain = battle.terrain ? getCard(battle.terrain) : null;
+            const spellCounts = {};
+            for (const id of battle.spells) spellCounts[id] = (spellCounts[id] || 0) + 1;
+            const lt = TYPES[leader.type];
+            return (
+              <article
+                key={d.id}
+                className={`gallery-card ${v.valid ? '' : 'is-unfinished'} ${isActive ? 'is-active' : ''}`}
+              >
+                <div className="gallery-card__head">
+                  <div>
+                    <h3>{d.name || 'Untitled Deck'}</h3>
+                    <span className={`gallery-card__status ${v.valid ? 'is-ok' : ''}`}>
+                      {v.valid
+                        ? 'Battle ready'
+                        : `${v.bossCount}/6 bosses · ${v.spellCount}/5 spells · ${v.terrainCount}/1 terrain`}
+                    </span>
+                  </div>
+                  {isActive && <span className="gallery-card__active">Active</span>}
+                </div>
+                <div
+                  className="gallery-leader"
+                  style={{ '--tc': lt.color, '--tc2': lt.color2 }}
+                >
+                  <span className="gallery-leader__label">Raid Leader</span>
+                  <b>
+                    {leader.name} — {leader.power.name}
+                  </b>
+                  <small>{leader.power.text}</small>
+                </div>
+                <div className="gallery-bosses">
+                  {battle.bosses.map((id, idx) => {
+                    const card = getCard(id);
+                    const t = TYPES[card.type];
+                    return (
+                      <div
+                        key={`${id}-${idx}`}
+                        className="gallery-boss"
+                        style={{ '--tc': t.color, '--tc2': t.color2 }}
+                        title={`${card.name} — ${t.name}, ${card.hp} HP`}
+                      >
+                        <span className="gallery-boss__art">
+                          <Emblem name={card.emblem} />
+                          <Portrait id={id} />
+                        </span>
+                        <span className="gallery-boss__name">{card.name}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="gallery-extra">
+                  <div className="gallery-spells">
+                    {Object.entries(spellCounts).map(([id, count]) => {
+                      const spell = getCard(id);
+                      return (
+                        <span className="spell-chip" key={id} title={spell.text}>
+                          <b>{spell.name}</b>
+                          <span>×{count}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                  {terrain && (
+                    <span className="gallery-terrain" title={terrain.text}>
+                      <Emblem name={terrain.emblem} /> Terrain · {terrain.name}
+                    </span>
+                  )}
+                </div>
+                <div className="gallery-card__actions">
+                  <button
+                    type="button"
+                    className="btn btn--primary"
+                    onClick={() => {
+                      setSelectedId(d.id);
+                      setPreviewId(null);
+                      setViewMode('builder');
+                      playSound('click');
+                    }}
+                  >
+                    Edit Deck
+                  </button>
+                  {v.valid && !isActive && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        setProfile((prev) => setActiveDeck(prev, d.id));
+                        playSound('click');
+                      }}
+                    >
+                      Set Active
+                    </button>
+                  )}
+                  <span className="gallery-card__count">{d.cards.length} cards</span>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
       <div className="builder">
         <section className="builder__main">
           <div className="builder-bar">
@@ -888,6 +1035,15 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
                           onMouseEnter={() => setPreviewId(card.id)}
                           onFocus={() => setPreviewId(card.id)}
                           onClick={() => setPreviewId(card.id)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setPreviewId(card.id);
+                            }
+                          }}
+                          aria-label={`${card.name} — click to preview`}
                           title={`${card.name} — click to preview`}
                         >
                           <span className={`deck-item__art deck-item__art--${card.kind}`}>
@@ -938,8 +1094,80 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
               ))}
             </div>
           </div>
+
+          <div className="builder-analysis">
+            <div className="builder-deck-panel__head">
+              <div className="detail-label">Deck Analysis</div>
+              <span className="builder-deck-panel__total">
+                {analysis.coveredTypes.length}/8 types
+              </span>
+            </div>
+            <div className="analysis-stats">
+              <div className="analysis-stat">
+                <span>Avg HP</span>
+                <b>{analysis.avgHp || '—'}</b>
+              </div>
+              <div className="analysis-stat">
+                <span>Avg Attack</span>
+                <b>{analysis.avgDamage || '—'}</b>
+              </div>
+              <div className="analysis-stat">
+                <span>Avg Top Cost</span>
+                <b>{analysis.avgCost || '—'}</b>
+              </div>
+            </div>
+            <div className="analysis-might">
+              <div className="analysis-subhead">Attack Might Curve</div>
+              {[1, 2, 3].map((cost) => {
+                const count = analysis.mightCurve[cost] || 0;
+                const max = Math.max(1, ...Object.values(analysis.mightCurve));
+                return (
+                  <div className="analysis-bar-row" key={cost}>
+                    <span>{cost} Might</span>
+                    <div className="analysis-bar">
+                      <i style={{ width: `${Math.round((count / max) * 100)}%` }} />
+                    </div>
+                    <b>{count}</b>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="analysis-types">
+              <div className="analysis-subhead">Type Coverage</div>
+              <div className="analysis-type-list">
+                {analysis.coveredTypes.length === 0 ? (
+                  <span className="deck-group__empty">No bosses yet</span>
+                ) : (
+                  analysis.coveredTypes.map((type) => (
+                    <span
+                      key={type}
+                      className="analysis-type-chip"
+                      style={{ color: TYPES[type].color, borderColor: `${TYPES[type].color}66` }}
+                      title={`${TYPES[type].name}: ${analysis.typeCounts[type]} boss(es)`}
+                    >
+                      {TYPES[type].name} · {analysis.typeCounts[type]}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+            {analysis.warnings.length > 0 && (
+              <div className="analysis-warnings">
+                <div className="analysis-subhead">Warnings</div>
+                <ul>
+                  {analysis.warnings.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {analysis.warnings.length === 0 && analysis.bossCount > 0 && analysis.spellCount > 0 && (
+              <p className="analysis-ok">✓ No obvious weaknesses found.</p>
+            )}
+          </div>
         </aside>
       </div>
+      )}
 
       {modal === 'share' && (
         <div
@@ -961,7 +1189,8 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
             </div>
             <p className="deck-code-text">
               Send this code to a friend — they can import it with the <b>Import</b> button on
-              the Decks tab.
+              the Decks tab. The <b>RB2</b> code includes your Raid Leader:{' '}
+              <b>{deckLeader.name}</b> ({deckLeader.power.name}).
             </p>
             <textarea
               id="deck-share-code"
@@ -1007,7 +1236,7 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
               </button>
             </div>
             <p className="deck-code-text">
-              Paste a Raidbound deck code below (it starts with <b>RB1:</b>).
+              Paste a Raidbound deck code below (it starts with <b>RB1:</b> or <b>RB2:</b>). RB2 codes also carry the deck's Raid Leader.
             </p>
             <textarea
               className="deck-code-area"

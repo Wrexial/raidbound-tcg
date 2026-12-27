@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { CAMPAIGN_CHAPTERS } from '../data/campaign.js';
+import { TYPE_ORDER, TYPES } from '../data/cards.js';
 import {
   CARD_BACKS,
   THEMES,
@@ -51,6 +52,46 @@ export default function StatsProfilePanel({ profile, setProfile, setToast }) {
   const history = [...(profile.history || [])].reverse();
   const totalGames = (stats.wins || 0) + (stats.losses || 0);
   const winRate = totalGames > 0 ? Math.round(((stats.wins || 0) / totalGames) * 100) : 0;
+  const turnEntries = history.filter((h) => h.turns > 0);
+  const avgTurns = turnEntries.length
+    ? Math.round(
+        (turnEntries.reduce((sum, h) => sum + h.turns, 0) / turnEntries.length) * 10,
+      ) / 10
+    : 0;
+
+  // Win rate by deck (uses deckId when available, otherwise deck name).
+  const deckMap = new Map();
+  for (const entry of history) {
+    const key = entry.deckId || `name:${entry.deckName || 'Unknown Deck'}`;
+    const currentDeck = entry.deckId
+      ? profile.decks?.find((d) => d.id === entry.deckId)
+      : null;
+    const name = currentDeck?.name || entry.deckName || 'Unknown Deck';
+    const row = deckMap.get(key) || { name, games: 0, wins: 0, turns: 0 };
+    row.games += 1;
+    row.wins += entry.won ? 1 : 0;
+    row.turns += entry.turns || 0;
+    deckMap.set(key, row);
+  }
+  const deckStats = [...deckMap.values()]
+    .map((row) => ({
+      ...row,
+      winRate: row.games ? Math.round((row.wins / row.games) * 100) : 0,
+      avgTurns: row.games ? Math.round((row.turns / row.games) * 10) / 10 : 0,
+    }))
+    .sort((a, b) => b.games - a.games || b.winRate - a.winRate);
+
+  // Type matchup heatmap from history entries that recorded lead boss types.
+  const matchupMap = new Map();
+  for (const entry of history) {
+    if (!TYPES[entry.playerType] || !TYPES[entry.opponentType]) continue;
+    const key = `${entry.playerType}|${entry.opponentType}`;
+    const row = matchupMap.get(key) || { games: 0, wins: 0 };
+    row.games += 1;
+    row.wins += entry.won ? 1 : 0;
+    matchupMap.set(key, row);
+  }
+  const hasMatchupData = matchupMap.size > 0;
 
   function handleExport() {
     if (exportSave(profile)) {
@@ -149,6 +190,18 @@ export default function StatsProfilePanel({ profile, setProfile, setToast }) {
           <span className="stat-box__label">Daily clears</span>
           <span className="stat-box__value">{stats.dailyClears || 0}</span>
         </div>
+        <div className="stat-box">
+          <span className="stat-box__label">Avg battle length</span>
+          <span className="stat-box__value">
+            {avgTurns || '—'} {avgTurns ? <small>turns</small> : null}
+          </span>
+        </div>
+        <div className="stat-box">
+          <span className="stat-box__label">Login streak</span>
+          <span className="stat-box__value">
+            {profile.login?.streak || 0} <small>days</small>
+          </span>
+        </div>
       </section>
 
       <div className="stats-two-col">
@@ -201,6 +254,96 @@ export default function StatsProfilePanel({ profile, setProfile, setToast }) {
                   </span>
                 </div>
               ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="stats-two-col">
+        <section className="awards-titles">
+          <div className="awards-titles__head">
+            <h2>Win Rate by Deck</h2>
+            <span className="builder-section-note">From recorded match history</span>
+          </div>
+          {deckStats.length === 0 ? (
+            <p className="pack-note">Play battles to build deck win-rate stats.</p>
+          ) : (
+            <div className="deck-stat-list">
+              {deckStats.map((row) => (
+                <div className="deck-stat-row" key={row.name}>
+                  <div className="deck-stat-row__head">
+                    <b>{row.name}</b>
+                    <span>
+                      {row.wins}W / {row.games - row.wins}L · {row.winRate}% · {row.avgTurns}t avg
+                    </span>
+                  </div>
+                  <div className="ach-progress__bar">
+                    <span style={{ width: `${row.winRate}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="awards-titles">
+          <div className="awards-titles__head">
+            <h2>Type Matchup Heatmap</h2>
+            <span className="builder-section-note">
+              Your lead boss type (rows) vs enemy lead type (columns)
+            </span>
+          </div>
+          {!hasMatchupData ? (
+            <p className="pack-note">
+              Play battles to record lead-type matchups — the heatmap fills in as you fight
+              different enemy types.
+            </p>
+          ) : (
+            <div className="matchup-heatmap-wrap">
+              <table className="matchup-heatmap">
+                <thead>
+                  <tr>
+                    <th aria-label="Player type vs enemy type" />
+                    {TYPE_ORDER.map((t) => (
+                      <th key={t} title={TYPES[t].name}>
+                        {TYPES[t].name.slice(0, 3)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {TYPE_ORDER.map((pt) => (
+                    <tr key={pt}>
+                      <th title={TYPES[pt].name}>{TYPES[pt].name.slice(0, 3)}</th>
+                      {TYPE_ORDER.map((ot) => {
+                        const cell = matchupMap.get(`${pt}|${ot}`);
+                        const pct = cell ? Math.round((cell.wins / cell.games) * 100) : null;
+                        const alpha = cell ? 0.16 + (pct / 100) * 0.55 : 0;
+                        return (
+                          <td
+                            key={ot}
+                            title={
+                              cell
+                                ? `${TYPES[pt].name} vs ${TYPES[ot].name}: ${cell.wins}/${cell.games} wins (${pct}%)`
+                                : `${TYPES[pt].name} vs ${TYPES[ot].name}: no games`
+                            }
+                            style={
+                              cell
+                                ? {
+                                    backgroundColor: `rgba(80, 200, 130, ${alpha})`,
+                                    color: '#f4fff8',
+                                  }
+                                : undefined
+                            }
+                          >
+                            {cell ? `${pct}` : '·'}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </section>

@@ -7,6 +7,8 @@ import { getArena } from '../data/arenas.js';
 import { hasKeyword } from '../data/keywords.js';
 import { normalizeRules } from './rules.js';
 import { getLeader, normalizeLeaderId } from '../data/leaders.js';
+import { PASSIVES, hasPassive } from '../data/passives.js';
+import { getTokenIdForType } from '../data/tokens.js';
 
 export const PLAYER = 'player';
 export const AI = 'ai';
@@ -137,7 +139,8 @@ export function previewAttack(state, side = state.activePlayer, attackIndex = 0)
   }
   const enrageBonus = hasKeyword(attacker, 'enrage') && p.active.damage > 0 ? 10 : 0;
   const ruleBonus = state.rules?.[side]?.attackBonus || 0;
-  const bonus = (p.bloodlust ? 20 : 0) + arenaBonus + enrageBonus + ruleBonus;
+  const passiveBonus = hasPassive(attacker, 'ferocious') ? PASSIVES.ferocious.amount : 0;
+  const bonus = (p.bloodlust ? 20 : 0) + arenaBonus + enrageBonus + ruleBonus + passiveBonus;
   const base = atk.damage + bonus;
   const defender = foe.active ? getCard(foe.active.cardId) : null;
   const strong = !!defender && TYPES[attacker.type].strong === defender.type;
@@ -148,6 +151,7 @@ export function previewAttack(state, side = state.activePlayer, attackIndex = 0)
     bonus,
     enrageBonus,
     ruleBonus,
+    passiveBonus,
   };
 }
 
@@ -294,6 +298,38 @@ function makeBossInstance(instance, side, s) {
   };
 }
 
+function nextUid(s) {
+  let max = 0;
+  for (const side of [PLAYER, AI]) {
+    const p = s.players[side];
+    if (!p) continue;
+    for (const zone of [p.hand, p.deck, p.discard, p.bench, p.active ? [p.active] : []]) {
+      for (const item of zone) {
+        const n = Number(item.uid);
+        if (Number.isFinite(n) && n > max) max = n;
+      }
+    }
+  }
+  return max + 1;
+}
+
+function triggerSummon(s, side, sourceBoss) {
+  if (!sourceBoss || s.winner || s.pending) return;
+  const card = getCard(sourceBoss.cardId);
+  if (!hasKeyword(card, 'summon')) return;
+  const p = s.players[side];
+  if (p.bench.length >= BENCH_MAX) {
+    addLog(s, `${card.name} has no bench room to summon a minion.`, 'play');
+    return;
+  }
+  const tokenId = getTokenIdForType(card.type);
+  const tokenCard = getCard(tokenId);
+  const token = makeBossInstance({ uid: nextUid(s), cardId: tokenId }, side, s);
+  p.bench.push(token);
+  applyArenaEnter(s, token);
+  addLog(s, `${card.name} summons ${tokenCard.name}!`, 'play');
+}
+
 function triggerBattlecry(s, side, boss) {
   if (!boss || s.winner) return;
   const card = getCard(boss.cardId);
@@ -409,6 +445,13 @@ function dealDamage(s, targetSide, targetUid, amount, strong = false) {
   if (remaining > 0) {
     return { ko: false, activeKo: false, winner: null };
   }
+  if (hasPassive(card, 'undying') && !boss.passiveUsed) {
+    boss.passiveUsed = true;
+    const surviveHp = Math.min(PASSIVES.undying.amount, max);
+    boss.damage = max - surviveHp;
+    addLog(s, `${card.name}'s Undying passive triggers — survives with ${surviveHp} HP!`, 'heal');
+    return { ko: false, activeKo: false, winner: null, undying: true };
+  }
 
   // Knockout
   if (zone === 'active') {
@@ -474,6 +517,7 @@ export function playBoss(state, side, handUid) {
     addLog(s, `${label(side)} send${side === PLAYER ? '' : 's'} out ${card.name}.`, 'play');
     applyArenaEnter(s, p.active);
     triggerBattlecry(s, side, p.active);
+    triggerSummon(s, side, p.active);
     return s;
   }
   if (p.bench.length >= BENCH_MAX) throw new Error('Your bench is full (max 3 bosses).');
@@ -483,6 +527,7 @@ export function playBoss(state, side, handUid) {
   addLog(s, `${label(side)} place${side === PLAYER ? '' : 's'} ${card.name} on the bench.`, 'play');
   applyArenaEnter(s, benched);
   triggerBattlecry(s, side, benched);
+  triggerSummon(s, side, benched);
   return s;
 }
 
@@ -498,6 +543,10 @@ export function playSpell(state, side, handUid, targetUid = null) {
   if (idx < 0) throw new Error('That card is not in your hand.');
   const card = getCard(p.hand[idx].cardId);
   if (card.kind !== 'spell') throw new Error('That is not a spell card.');
+  const spellBonus =
+    p.active && hasPassive(getCard(p.active.cardId), 'spellPower')
+      ? PASSIVES.spellPower.amount
+      : 0;
 
   switch (card.effect) {
     case 'heal': {
@@ -534,7 +583,7 @@ export function playSpell(state, side, handUid, targetUid = null) {
         );
         return s;
       }
-      dealDamage(s, foeSide, targetUid, card.amount);
+      dealDamage(s, foeSide, targetUid, card.amount + spellBonus);
       return s;
     }
     case 'charge': {
@@ -655,7 +704,7 @@ export function playSpell(state, side, handUid, targetUid = null) {
         );
         return s;
       }
-      dealDamage(s, foeSide, targetUid, card.amount);
+      dealDamage(s, foeSide, targetUid, card.amount + spellBonus);
       const ownActive = s.players[side].active;
       if (ownActive) {
         const healed = Math.min(card.amount, ownActive.damage);
@@ -675,12 +724,12 @@ export function playSpell(state, side, handUid, targetUid = null) {
       p.discard.push({ uid: instance.uid, cardId: instance.cardId });
       p.spellPlayed = true;
       if (activeTarget != null) {
-        dealDamage(s, foeSide, activeTarget, card.amount);
+        dealDamage(s, foeSide, activeTarget, card.amount + spellBonus);
       }
       for (const uid of benchTargets) {
         if (s.winner) break;
         if (findOwnBoss(s.players[foeSide], uid)) {
-          dealDamage(s, foeSide, uid, card.splash);
+          dealDamage(s, foeSide, uid, card.splash + spellBonus);
         }
       }
       return s;
@@ -695,7 +744,7 @@ export function playSpell(state, side, handUid, targetUid = null) {
       for (const uid of targets) {
         if (s.winner) break;
         if (findOwnBoss(s.players[foeSide], uid)) {
-          dealDamage(s, foeSide, uid, card.amount);
+          dealDamage(s, foeSide, uid, card.amount + spellBonus);
         }
       }
       return s;
@@ -713,14 +762,14 @@ export function playSpell(state, side, handUid, targetUid = null) {
         found.boss.shieldBroken = true;
         addLog(s, `${targetName}'s Spell Shield shatters!`, 'spell');
       }
-      dealDamage(s, foeSide, targetUid, card.amount);
+      dealDamage(s, foeSide, targetUid, card.amount + spellBonus);
       return s;
     }
     case 'execute': {
       if (targetUid == null) throw new Error("Choose one of your opponent's bosses.");
       const found = findOwnBoss(foe, targetUid);
       if (!found) throw new Error("Choose one of your opponent's bosses.");
-      const dmg = found.boss.damage > 0 ? card.bonus || card.amount : card.amount;
+      const dmg = (found.boss.damage > 0 ? card.bonus || card.amount : card.amount) + spellBonus;
       addLog(
         s,
         `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name} on ${getCard(found.boss.cardId).name} for ${dmg} damage.`,
@@ -751,7 +800,7 @@ export function playSpell(state, side, handUid, targetUid = null) {
         found.boss.might -= removed;
         addLog(s, `${targetName} loses ${removed} Might.`, 'spell');
       }
-      dealDamage(s, foeSide, targetUid, card.amount);
+      dealDamage(s, foeSide, targetUid, card.amount + spellBonus);
       return s;
     }
     case 'mend': {
@@ -943,8 +992,9 @@ export function attack(state, side, attackIndex) {
   if (p.active.might < atk.cost) throw new Error('Not enough Might for that attack.');
 
   const preview = previewAttack(s, side, attackIndex);
+  const defenderCard = getCard(foe.active.cardId);
   const defenderUid = foe.active.uid;
-  const defenderName = getCard(foe.active.cardId).name;
+  const defenderName = defenderCard.name;
   const attackerUid = p.active.uid;
 
   p.attacked = true;
@@ -964,7 +1014,19 @@ export function attack(state, side, attackIndex) {
     s.lastHit.kind = 'attack';
   }
 
-  if (result.winner) return s;
+  // Thorns: if the defender survived, retaliate against the attacker.
+  if (!result.ko && !result.winner && hasPassive(defenderCard, 'thorns')) {
+    if (findOwnBoss(s.players[side], attackerUid)) {
+      addLog(
+        s,
+        `${defenderName}'s Thorns deals ${PASSIVES.thorns.amount} damage to ${attacker.name}.`,
+        'attack',
+      );
+      dealDamage(s, side, attackerUid, PASSIVES.thorns.amount);
+    }
+  }
+
+  if (s.winner) return s;
   if (s.pending) {
     s.pending.thenEndTurn = true;
     return s;

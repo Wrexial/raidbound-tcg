@@ -6,4 +6,12 @@ export const MISSING_PORTRAITS = new Set([
   'cragpine-world',
   'luashal-world',
   'predaxas-world',
+  'token-fire',
+  'token-frost',
+  'token-nature',
+  'token-shadow',
+  'token-arcane',
+  'token-fel',
+  'token-holy',
+  'token-physical',
 ]);

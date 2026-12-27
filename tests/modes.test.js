@@ -187,7 +187,7 @@ test('battlecry triggers when a boss is played', () => {
 
 test('enrage adds +10 attack damage only while damaged', () => {
   const healthy = makeState({ playerActive: 'ragnaros', playerMight: 1, aiActive: 'onyxia' });
-  assert.equal(previewAttack(healthy, PLAYER, 0).damage, 30);
+  assert.equal(previewAttack(healthy, PLAYER, 0).damage, 35); // 30 + Ferocious 5
   assert.equal(previewAttack(healthy, PLAYER, 0).enrageBonus, 0);
 
   const hurt = makeState({
@@ -198,7 +198,7 @@ test('enrage adds +10 attack damage only while damaged', () => {
   });
   const pv = previewAttack(hurt, PLAYER, 0);
   assert.equal(pv.enrageBonus, 10);
-  assert.equal(pv.damage, 40);
+  assert.equal(pv.damage, 45); // 30 + Ferocious 5 + Enrage 10
 });
 
 test('regenerate heals 10 HP at the start of the owner turn', () => {

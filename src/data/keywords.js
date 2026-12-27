@@ -35,9 +35,22 @@ export const KEYWORDS = {
     glyph: '✚',
     description: 'At the start of your turn, heal 10 HP.',
   },
+  summon: {
+    name: 'Summon',
+    short: 'Summon',
+    glyph: '✥',
+    description: 'When played, summons a 50 HP type-aligned token minion onto your bench if there is room.',
+  },
 };
 
-export const KEYWORD_IDS = ['taunt', 'spellshield', 'battlecry', 'enrage', 'regenerate'];
+export const KEYWORD_IDS = [
+  'taunt',
+  'spellshield',
+  'battlecry',
+  'enrage',
+  'regenerate',
+  'summon',
+];
 
 export function hasKeyword(card, keyword) {
   return !!card && Array.isArray(card.keywords) && card.keywords.includes(keyword);

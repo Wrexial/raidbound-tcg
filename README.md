@@ -42,15 +42,22 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   blasts the enemy active boss, Malfurion heals, Sylvanas drains, Medivh draws, Illidan
   barrages the enemy board, Garrosh strips Might, and more). Preset AI decks carry their own
   leaders, and the AI uses its commander power too.
-- **Boss keywords** — **Taunt**, **Spell Shield**, **Battlecry**, **Enrage** and
-  **Regenerate** give iconic bosses signature rules. Each is a one-line automatic effect
-  shown as a colored badge on cards and board units.
+- **Boss keywords** — **Taunt**, **Spell Shield**, **Battlecry**, **Enrage**,
+  **Regenerate** and **Summon** give bosses signature rules (Summon puts a 50 HP token minion
+  on your bench when played). Each is a one-line automatic effect shown as a colored badge.
+- **Boss passives** — a dozen iconic bosses have a unique passive beyond keywords:
+  **Ferocious** (+5 attack damage), **Thorns** (10 damage back when attacked and it
+  survives), **Undying** (survives lethal once with 10 HP) and **Spell Power** (+10 damage
+  on your damaging spells while active).
 - **Collection, packs & deck building** — earn coins from battles, open illustrated booster
   packs with an animated card-flip reveal, **Open 5 Packs** at once, or set a remembered
   **Reveal animations Off** preference. Track expansion completion bars, filter/sort cards by
-  expansion, keyword, rarity, HP, attack damage or attack cost, and build your own legal decks
-  in a full deck builder. Progress is saved automatically in `localStorage` — no account
-  needed.
+  expansion, keyword, rarity, HP, attack damage or attack cost, and build decks in a full
+  builder: **owned cards only** in the catalog, hover/tap card preview, a side panel with
+  your **Current Deck** (grouped, one-click removal) and **Deck Analysis** (average HP/attack,
+  Might curve, type coverage, weakness/terrain/healing warnings), plus a visual **Deck
+  Gallery**. Share decks with **RB2 codes that include the deck's Raid Leader** (legacy RB1
+  codes still import). Progress is saved automatically in `localStorage` — no account needed.
 - **5 preset raid decks** (12 cards each: 6 bosses + 5 spells + 1 terrain) are used by the AI opponent.
 - **20 spells** — Healing Potion, Arcane Intellect, Shadow Bolt, Bloodlust, Shadowstep,
   Prayer of Healing, Frost Nova, Innervate, Rallying Cry, Disarm, Cleave, Drain Life,
@@ -67,8 +74,8 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Arena Draft mode** — pay 100 coins to draft 6 bosses, 5 spells and 1 terrain from scratch
   (pick 1 of 3 each round), then fight preset raid decks until 3 wins or 2 losses for up to
   400 coins.
-- **Modes hub** — Campaign, Boss Rush, Arena Draft, Daily Challenge and Pass & Play live under
-  one **Modes** tab (cleaner navigation, especially on mobile).
+- **Modes hub** — Campaign, Boss Rush, Arena Draft, Daily Challenge, Tavern Brawl,
+  Puzzle Boards and Pass & Play live under one **Modes** tab.
 - **Campaign — 12 chapters, 48 missions** — one chapter per expansion through Midnight with
   four fixed encounters each. Each chapter has **Normal / Hard** difficulty (Hard adds +10
   enemy HP and +5 attack per mission and pays +50% coins/dust), enemy boss keywords and spells
@@ -81,14 +88,27 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   bank by retiring or win by surviving; clear all eight for the **Gauntlet Champion** bonus.
 - **Daily Challenge** — one seeded encounter per day (same enemy deck, terrain and modifier
   for everyone) with shareable daily seed. First clear pays 150 coins + 20 dust + 60 XP.
+- **Weekly Tavern Brawl** — a rotating rules modifier every week (Reinforced Ranks, Might
+  Surge, Glass Cannon, …) applied to both players against a seeded expansion deck. First
+  clear pays 200 coins + 25 dust + 80 XP.
+- **Puzzle Boards** — four hand-crafted "Win this turn" puzzles (First Strike, Cleave the
+  Pack, Break the Ward, Storm of the Betrayer) using the real engine, with hints, first-solve
+  rewards and progress tracking.
+- **Guided Tutorial Battle** — a scripted interactive first fight (channel Might, play a
+  boss, use your leader power, land a 2-Might weakness attack) accessible from the Battle
+  screen and the tutorial modal.
 - **Pass & Play** — local two-player hotseat on one device. Both players pick from the same
   collected deck list (same deck allowed); each deck brings its own Raid Leader, the screen
   hides hands and prompts when to pass, and both sides use the full battle engine (matchup
   badges, leader powers, keywords, terrain).
-- **Achievements, levels & cosmetics** — 22 long-term goals across battles, packs, collection,
-  crafting, Arena, Campaign, Boss Rush and Daily Challenges. Claim coin/dust rewards and
-  equip cosmetic titles, card backs and menu themes. Earn XP from every activity to level up
-  (level 1–30) and unlock cosmetics.
+- **Achievements, levels & cosmetics** — 25 long-term goals across battles, packs, collection,
+  crafting, Arena, Campaign, Boss Rush, Daily Challenges, Tavern Brawl, Puzzles and login
+  streaks. Claim coin/dust rewards and equip cosmetic titles, card backs and menu themes.
+  Earn XP from every activity to level up (level 1–30) and unlock cosmetics.
+- **Daily login streak & quest rerolls** — login gifts grow with consecutive days; each day
+  you can reroll one daily quest from a wider quest pool.
+- **Expanded stats** — win rate by deck, average battle length, 8×8 type matchup heatmap, and
+  a longer match history with deck/lead-type metadata.
 - **AI difficulty** — Easy / Normal / Hard selector saved on your profile. Easy skips spells,
   leader powers and retreats; Hard uses every tool in the AI's arsenal.
 - **Deck share codes** — share any complete deck as a text code (`RB1:…`) and import decks
@@ -113,11 +133,13 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   backups in Awards → Stats, Cosmetics & Save.
 - **PWA / offline support** — installable web app manifest with icons and a service worker
   that caches the app shell and assets for offline play after the first visit.
-- **117 unit tests** covering the battle engine, boss keywords, Raid Leaders, battle
-  modifiers, Terrain cards & Battle Arenas, AI difficulties, expansion packs, Campaign,
-  Boss Rush, Daily Challenge, Achievements, XP/levels/cosmetics, the 1,136-boss roster
-  (including world bosses) and 8-type wheel, expansion mapping, crafting, daily quests,
-  Arena drafting, deck codes, deck validation and save data.
+- **130 unit tests** covering the battle engine, boss keywords (including Summon tokens),
+  boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
+  difficulties, expansion packs, Campaign, Boss Rush, Daily Challenge, Tavern Brawl,
+  Puzzles, guided tutorial, deck analysis, RB2 share codes, Achievements, XP/levels/
+  cosmetics, login streaks/quest rerolls, the 1,136-boss roster (including world bosses) and
+  8-type wheel, expansion mapping, crafting, daily quests, Arena drafting, deck validation
+  and save data.
 - **AI opponent** that channels Might, builds a bench, uses spells, retreats wounded bosses,
   promotes wisely, and goes for lethal.
 - **Full battle UI** — a centered battlefield with each bench lined up *behind* its active
@@ -244,6 +266,18 @@ assigned deterministically so every expansion and type has variety.
 | **Battlecry** | Triggered when played: gain 1 Might, deal 15 damage to the enemy active boss, heal your active boss 15 HP, or draw 1 card. |
 | **Enrage** | While damaged, this boss's attacks deal +10 damage (added before weakness doubling). |
 | **Regenerate** | At the start of its owner's turn, heal 10 HP. |
+| **Summon** | When played, summons a 50 HP type-aligned token minion onto your bench if there is room. |
+
+#### Boss passives
+
+Iconic bosses carry an extra signature passive on top of keywords:
+
+| Passive | Rule | Example bosses |
+| --- | --- | --- |
+| **Ferocious** | This boss's attacks deal +5 damage. | Ragnaros, Onyxia, Illidan, Nefarian |
+| **Thorns** | When attacked and it survives, deal 10 damage to the attacker. | Deathwing, C'Thun, Archimonde |
+| **Undying** | The first time this boss would be defeated, it survives with 10 HP instead. | The Lich King |
+| **Spell Power** | While this boss is active, your damaging spells deal +10 damage. | Kel'Thuzad, Gul'dan, Kil'jaeden, Xal'atath |
 
 ### Spells (20)
 
@@ -493,10 +527,11 @@ The **Rush** tab is a no-entry-fee, eight-wave survival gauntlet:
 
 ### Achievements & titles
 
-The **Awards** tab tracks 22 achievements, including First Blood, Raid Veteran, Pack Rat,
+The **Awards** tab tracks 25 achievements, including First Blood, Raid Veteran, Pack Rat,
 Collector, Legend Hunter, Spellbook, World Tour, Arena Champion, Arena Veteran, Campaign
 Trail, Chapter Master, Raidbound Champion, Gauntlet Champion, Endless Conqueror, Master
-Crafter, Dust Buster, Daily Devotee, Rising Raid Leader and Veteran Commander. Progress is
+Crafter, Dust Buster, Daily Devotee, Rising Raid Leader, Veteran Commander, Dedicated Raider,
+Brawl Champion and Puzzle Master. Progress is
 derived from your save automatically; completed achievements can be claimed once for
 coins/dust and, for some, a cosmetic title. Claimed titles can be equipped from the Awards
 tab and appear as a chip on the Battle screen.
@@ -520,6 +555,40 @@ each local day:
   +1 starting Might).
 - First clear pays **150 coins + 20 dust + 60 XP** once per day; replays count as practice.
 - Copy the **Daily Seed** (`YYYY-MM-DD`) to share the challenge with friends.
+
+### Tavern Brawl
+
+**Modes → Tavern Brawl** rotates a shared rules modifier every ISO week — for example:
+
+- **Reinforced Ranks** — all bosses have +20 HP
+- **Molten Mayhem** — all attacks deal +10 damage
+- **Might Surge** — both starting bosses begin with +2 Might
+- **Glass Cannon** — all attacks deal +15 damage
+- **Unyielding Horde** — enemy +20 HP / +5 attack, your bosses +10 HP
+
+Enemy decks are generated deterministically for the week from a random expansion. First
+clear each week pays **200 coins + 25 dust + 80 XP**.
+
+### Puzzle Boards
+
+**Modes → Puzzles** has four fixed "Win this turn" boards that use the real engine and all
+its rules (leader powers, keywords, passives, spells, type matchups, turn-1 rule):
+
+| Puzzle | Difficulty | First-solve reward | Solution theme |
+| --- | --- | --- | --- |
+| First Strike | Easy | 60 coins, 10 dust | Channel Might + Anduin + 2-Might weakness hit |
+| Cleave the Pack | Easy | 80 coins, 15 dust | One Cleave clears active + two weakened bench bosses |
+| Break the Ward | Medium | 100 coins, 20 dust | Shield Breaker strips Spell Shield, Thorns finishes |
+| Storm of the Betrayer | Hard | 120 coins, 25 dust | Fel Barrage clears the bench, Sulfuras Smash finishes |
+
+Each puzzle shows a description, optional hint, and tracks solved status in your save.
+
+### Guided Tutorial Battle
+
+A scripted one-turn fight against Sindragosa walks new players through Channel Might →
+playing Cenarius to the bench → using Anduin's leader power → landing Wrath of Ragnaros as
+a 2-Might super-effective turn-1 attack. Launch it from the Battle screen or the tutorial
+modal.
 
 ### Pass & Play
 
@@ -547,7 +616,12 @@ In the **Decks** tab you can:
   expansion, keyword and rarity, plus sorted by name, HP, attack damage or attack cost.
 - Hover or tap any catalog card to preview it in the **side panel**; the same panel lists your
   **Current Deck** grouped into Bosses / Spells / Terrain with copy counts and one-click removal,
-  plus the deck's Raid Leader picker and live validation.
+  deck analysis (avg HP/attack, Might curve, type coverage, warnings) plus the deck's Raid
+  Leader picker and live validation.
+- Switch to the **Deck Gallery** view for a visual overview of every deck (leader, boss
+  portraits, spells, terrain, readiness) with one-click Edit / Set Active.
+- Share/import codes now use **RB2** (`RB2:<leaderId>:<cards…>`) so the Raid Leader travels
+  with the deck; legacy **RB1** codes still import (with the default leader).
 - See owned count, how many copies are in the deck, and each boss's attack summary
   (Might cost + damage) right on the tile; hover a card for a full card preview.
 - Add/remove copies with **− / +**; the builder tracks `Bosses x/6` and `Spells x/5` live
@@ -589,7 +663,10 @@ battles.
 │  ├─ styles.css              # Full visual design (fantasy TCG theme, responsive)
 │  ├─ data/
 │  │  ├─ cards.js             # 8-type wheel, 1,136 bosses, 20 spells, 20 terrains, lookup helpers
-│  │  ├─ keywords.js          # Boss keyword definitions, glyphs and Battlecry text
+│  │  ├─ keywords.js          # Boss keyword definitions (incl. Summon), glyphs, Battlecry text
+│  │  ├─ passives.js          # Boss passive definitions (Ferocious/Thorns/Undying/Spell Power)
+│  │  ├─ tokens.js            # Summoned token minion cards (not collectible)
+│  │  ├─ puzzles.js           # 4 canned "Win this turn" board states
 │  │  ├─ leaders.js           # 8 Raid Leaders + once-per-game commander powers (per deck)
 │  │  ├─ worldBosses.js       # 69 generated open-world bosses (from the catalog)
 │  │  ├─ cosmetics.js         # Card backs + menu themes unlocked by level
@@ -606,6 +683,10 @@ battles.
 │  │  ├─ campaign.js          # Campaign unlocks, reward previews and clear records
 │  │  ├─ rush.js              # Boss Rush waves, scaling, payouts and opponent generator
 │  │  ├─ achievements.js      # Achievement evaluation, claim rewards and title equipping
+│  │  ├─ analyzer.js          # Deck analysis: curve, type coverage, warnings
+│  │  ├─ brawl.js             # Weekly Tavern Brawl generation, modifiers, rewards
+│  │  ├─ puzzles.js           # Puzzle solve tracking + rewards
+│  │  ├─ tutorial.js          # Guided tutorial battle state + scripted steps
 │  │  ├─ daily.js             # Seeded Daily Challenge generation + rewards
 │  │  ├─ level.js             # Account XP / level curve helpers
 │  │  ├─ rules.js             # Battle modifier normalization + UI rule lines/chips
@@ -617,6 +698,11 @@ battles.
 │     ├─ CampaignScreen.jsx   # Campaign: 12 chapters, difficulty, stars, mission cards
 │     ├─ RushScreen.jsx       # Boss Rush: gauntlet intro, endless toggle, wave preview
 │     ├─ DailyScreen.jsx      # Daily Challenge: seeded encounter + shareable seed
+│     ├─ BrawlScreen.jsx      # Weekly Tavern Brawl overview + deck picker
+│     ├─ PuzzlesScreen.jsx    # Puzzle list, hints and solve status
+│     ├─ GuidedBattle.jsx     # Shared guided board for Tutorial + Puzzles
+│     ├─ TutorialBattle.jsx   # Scripted tutorial battle wrapper
+│     ├─ PuzzleBattle.jsx     # Puzzle board wrapper + first-solve reward
 │     ├─ PassPlayScreen.jsx   # Pass & Play setup: decks + leaders for two players
 │     ├─ PassPlayGame.jsx     # Local hotseat battle screen with hand-hiding pass overlay
 │     ├─ AchievementsScreen.jsx # Awards hub: achievements + Stats/Cosmetics/Save tabs
@@ -643,6 +729,7 @@ battles.
 │  ├─ arena.test.js           # Arena drafting/payouts, AI speed, deck share codes
 │  ├─ modes.test.js           # Keywords, battle rules, Campaign, Boss Rush, Achievements, v5 save
 │  ├─ extra.test.js           # Leaders, new spells, world bosses, XP/history/cosmetics, daily, endless
+│  ├─ extra2.test.js          # Summon tokens, passives, deck analyzer, RB2 codes, brawl, puzzles, tutorial, login/rerolls
 │  └─ expansions.test.js      # Expansion mapping, pack pools and roster balance
 ```
 
@@ -703,7 +790,7 @@ battles.
 npm test
 ```
 
-The suite (117 tests) covers:
+The suite (130 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 20 spells, 20 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -767,6 +854,13 @@ The suite (117 tests) covers:
   level-gated cosmetics
 - Campaign Hard mode rules/rewards, 3★ bonus + star tracking; Rush next-wave preview and
   Endless Mode past wave 8; Daily Challenge determinism and one-time first-clear rewards
+- Summon keyword tokens (bench room checks, 50 HP tokens), boss passives (Ferocious, Thorns,
+  Undying, Spell Power), and deck analyzer metrics/warnings
+- RB2 deck share codes with Raid Leader + legacy RB1 compatibility
+- Weekly Tavern Brawl determinism/first-clear rewards; all 4 puzzle boards solved through
+  the real engine; puzzle rewards; guided tutorial steps
+- Daily login streak/gap behavior, daily quest pool rerolls, new achievement metrics, and
+  history metadata sanitization
 
 ---
 
@@ -819,7 +913,7 @@ instructions (Netlify offers free `*.netlify.app` HTTPS out of the box).
 ## Ideas for future updates
 
 - Future raids/dungeons from patches beyond Midnight 12.2.0 (and the Forever expansion)
-- Puzzle challenges ("win this turn" boards) and a weekly Tavern Brawl modifier
 - Online asynchronous or real-time multiplayer (Netlify Functions + database/WebSockets)
-- Holographic legendary cards and more boss-summoning keyword variety
+- Holographic legendary cards, alternative card arts and animated battle boards
+- More keyword/passive combos, more puzzle sets and rotating Brawl history
 - GitHub repository link for automatic Netlify deploys on push

@@ -16,6 +16,7 @@ import {
   openPack,
   claimDailyPack,
   claimQuestReward,
+  rerollDailyQuest,
   getDailyState,
 } from '../game/collection.js';
 import { HandCard } from './CardView.jsx';
@@ -199,6 +200,17 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
     }
   }
 
+  function handleRerollQuest(questId) {
+    try {
+      const res = rerollDailyQuest(profile, questId, new Date(), Math.random);
+      setProfile(res.profile);
+      playSound('flip');
+      setToast(`Quest rerolled — ${res.quest.label}!`);
+    } catch (err) {
+      setToast(err.message);
+    }
+  }
+
   return (
     <div className="menu packs-screen">
       <header className="page-head">
@@ -286,6 +298,11 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
             </span>
           </div>
           <h2 className="daily-title">Free Booster Pack</h2>
+          <p className="daily-streak-line">
+            🔥 Login streak: <b>{profile.login?.streak || 0}</b> day
+            {(profile.login?.streak || 0) === 1 ? '' : 's'} (best {profile.login?.best || 0}) —
+            daily login gifts are added automatically.
+          </p>
           <p className="daily-text">
             Claim one free pack every day — it opens your selected <b>{selectedExpansion.name}</b>{' '}
             pack with the same odds and Legendary pity timer as bought packs.
@@ -303,7 +320,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
         <div className="daily-card daily-card--quests">
           <div className="daily-card__head">
             <span className="daily-label">Daily Quests</span>
-            <span className="daily-status">Resets daily</span>
+            <span className="daily-status">Resets daily · 1 reroll/day</span>
           </div>
           <div className="quest-list">
             {daily.quests.map((quest) => (
@@ -313,8 +330,21 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
               >
                 <div className="quest-row__info">
                   <span className="quest-row__title">{quest.label}</span>
-                  <span className="quest-row__progress">
-                    {quest.progress} / {quest.target}
+                  <span className="quest-row__actions">
+                    {!daily.rerollUsed && !quest.claimed && (
+                      <button
+                        type="button"
+                        className="quest-reroll"
+                        title="Reroll this quest (once per day)"
+                        aria-label={`Reroll quest: ${quest.label}`}
+                        onClick={() => handleRerollQuest(quest.id)}
+                      >
+                        ↻
+                      </button>
+                    )}
+                    <span className="quest-row__progress">
+                      {quest.progress} / {quest.target}
+                    </span>
                   </span>
                 </div>
                 <div className="quest-bar" aria-hidden="true">

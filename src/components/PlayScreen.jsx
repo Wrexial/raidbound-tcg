@@ -25,6 +25,7 @@ export default function PlayScreen({
   onEditDeck,
   onGoDecks,
   onTutorial,
+  onTutorialBattle,
 }) {
   const level = levelInfo(profile.xp || 0).level;
   const difficulty = normalizeAiDifficulty(profile.settings?.aiDifficulty);
@@ -141,11 +142,22 @@ export default function PlayScreen({
                   : 'Normal: the AI uses spells, leader powers and smart retreats.'}
             </p>
           </div>
-          {onTutorial && (
-            <button type="button" className="btn play-tutorial-btn" onClick={onTutorial}>
-              🎓 Quick Tutorial
-            </button>
-          )}
+          <div className="play-config__tutorials">
+            {onTutorial && (
+              <button type="button" className="btn play-tutorial-btn" onClick={onTutorial}>
+                🎓 Quick Tutorial
+              </button>
+            )}
+            {onTutorialBattle && (
+              <button
+                type="button"
+                className="btn play-tutorial-btn"
+                onClick={onTutorialBattle}
+              >
+                ⚔ Guided Tutorial Battle
+              </button>
+            )}
+          </div>
         </div>
       </section>
 

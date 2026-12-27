@@ -102,7 +102,14 @@ export function RulesModal({ onClose }) {
           <p className="rules__note">
             Example: a damaged boss with <b>Enrage</b> deals +10 attack damage; a boss with{' '}
             <b>Spell Shield</b> ignores the first enemy spell that targets it; an active{' '}
-            <b>Taunt</b> boss stops the opposing boss from retreating or switching out.
+            <b>Taunt</b> boss stops the opposing boss from retreating or switching out; a boss
+            with <b>Summon</b> puts a 50 HP token minion onto your bench when played.
+          </p>
+          <p className="rules__note">
+            A dozen iconic bosses also have a unique passive printed on their card — Ferocious
+            (+5 attack damage), Thorns (10 damage back when attacked and it survives), Undying
+            (survives lethal once with 10 HP) and Spell Power (+10 damaging spell damage while
+            active).
           </p>
 
           <h3>Knockouts</h3>
@@ -162,7 +169,13 @@ export function RulesModal({ onClose }) {
             </li>
             <li>
               <b>Pass &amp; Play</b> (Modes → Pass &amp; Play) is local hotseat for two players on one
-              device. The screen hides hands and prompts you when to pass it over.
+              device. Both pick from your collected deck list and the screen prompts you when to
+              pass it over.
+            </li>
+            <li>
+              <b>Tavern Brawl</b> (Modes → Tavern Brawl) rotates a shared rules modifier every
+              week and pays coins/dust/XP on first clear. <b>Puzzles</b> (Modes → Puzzles) are
+              &quot;win this turn&quot; boards with fixed hands and boards.
             </li>
             <li>
               <b>Achievements</b> (Awards tab) track long-term goals, grant coins, dust and cosmetic

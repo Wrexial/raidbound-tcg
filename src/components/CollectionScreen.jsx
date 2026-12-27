@@ -363,6 +363,15 @@ export default function CollectionScreen({ profile, setProfile }) {
                     className={`col-card ${owned === 0 ? 'is-locked' : ''} ${selectedId === card.id ? 'is-selected' : ''}`}
                     style={{ '--tc': t.color, '--tc2': t.color2, '--rc': rarity.color }}
                     onClick={() => select(card.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        select(card.id);
+                      }
+                    }}
+                    aria-label={`${card.name}, ${t.name}, ${card.hp} HP, owned ${owned}. Click to inspect.`}
                     title={`${card.name} — ${card.title}. Owned ${owned}.`}
                   >
                     <div className="col-art">
@@ -476,6 +485,14 @@ export default function CollectionScreen({ profile, setProfile }) {
                     className={`spell-row ${owned === 0 ? 'is-locked' : ''} ${selectedId === card.id ? 'is-selected' : ''}`}
                     style={{ '--rc': rarity.color }}
                     onClick={() => select(card.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        select(card.id);
+                      }
+                    }}
                   >
                     <div className="spell-row__icon">
                       <SpellIcon
@@ -560,6 +577,14 @@ export default function CollectionScreen({ profile, setProfile }) {
                     className={`spell-row spell-row--terrain ${owned === 0 ? 'is-locked' : ''} ${selectedId === card.id ? 'is-selected' : ''}`}
                     style={{ '--rc': rarity.color }}
                     onClick={() => select(card.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        select(card.id);
+                      }
+                    }}
                   >
                     <div
                       className="spell-row__icon"

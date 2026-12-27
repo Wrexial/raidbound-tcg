@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { TYPES, getCard } from '../data/cards.js';
 import { KEYWORDS, bossKeywords, battlecryText, keywordTextList } from '../data/keywords.js';
+import { passiveOf } from '../data/passives.js';
 import { effectiveHp, maxHp, typeMatchup } from '../game/engine.js';
 import { Emblem, MightIcon, TypeIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
@@ -88,6 +89,7 @@ export function BossUnit({
   const localHit = hitFor(hit, boss);
   const keywords = bossKeywords(card);
   const keywordInfo = keywordTextList(card);
+  const passive = passiveOf(card);
   const style = {
     '--tc': type.color,
     '--tc2': type.color2,
@@ -99,7 +101,7 @@ export function BossUnit({
   const location = card.raid || card.dungeon || '';
   const title = `${card.name}, ${card.title} — ${location}. Weak to ${TYPES[type.weak].name}. Attacks: ${attacksSummary}.${
     keywordInfo.length ? ` ${keywordInfo.join(' ')}` : ''
-  }`;
+  }${passive ? ` ${passive.name}: ${passive.description}` : ''}`;
   const matchup = zone === 'bench' ? typeMatchup(card, matchupCard) : null;
   const matchupLabel =
     matchup === 'strong'
@@ -108,6 +110,20 @@ export function BossUnit({
         ? ` ▼ Weak vs ${matchupCard.name} (takes ×2 damage)`
         : '';
   const titleWithMatchup = `${title}${matchupLabel}`;
+  const interactiveProps = onClick
+    ? {
+        role: 'button',
+        tabIndex: 0,
+        'aria-label': titleWithMatchup,
+        'aria-pressed': highlight || undefined,
+        onKeyDown: (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onClick(e);
+          }
+        },
+      }
+    : {};
   const targetClass = highlight ? 'is-target' : '';
   const matchupClass = matchup ? `is-matchup-${matchup}` : '';
   const sideClass = side === 'ai' ? 'unit--ai' : 'unit--player';
@@ -127,12 +143,13 @@ export function BossUnit({
         style={style}
         onClick={onClick}
         title={titleWithMatchup}
+        {...interactiveProps}
       >
         <div className="unit__art">
           <Emblem name={card.emblem} className="unit__emblem unit__emblem--fallback" />
           <Portrait id={card.id} className="unit__portrait" />
           <div className="unit__art-shade" aria-hidden="true" />
-          {keywords.length > 0 && (
+          {(keywords.length > 0 || passive) && (
             <div className="unit__kws unit__kws--bench">
               {keywords.map((kw) => {
                 const broken = kw === 'spellshield' && boss.shieldBroken;
@@ -146,6 +163,14 @@ export function BossUnit({
                   </span>
                 );
               })}
+              {passive && (
+                <span
+                  className="kw-glyph kw-glyph--passive"
+                  title={`${passive.name}: ${passive.description}`}
+                >
+                  {passive.glyph}
+                </span>
+              )}
             </div>
           )}
           {matchup && (
@@ -207,7 +232,8 @@ export function BossUnit({
       className={`unit unit--active ${sideClass} ${targetClass} ${fxClass}`}
       style={style}
       onClick={onClick}
-      title={title}
+      title={titleWithMatchup}
+      {...interactiveProps}
     >
       <div className="unit__art">
         <Emblem name={card.emblem} className="unit__emblem unit__emblem--fallback" />
@@ -227,7 +253,7 @@ export function BossUnit({
 
         <HpBar hp={hp} max={max} />
 
-        {keywords.length > 0 && (
+        {(keywords.length > 0 || passive) && (
           <div className="unit__keywords">
             {keywords.map((kw) => {
               const broken = kw === 'spellshield' && boss.shieldBroken;
@@ -242,6 +268,14 @@ export function BossUnit({
                 </span>
               );
             })}
+            {passive && (
+              <span
+                className="passive-chip"
+                title={`${passive.name}: ${passive.description}`}
+              >
+                {passive.glyph} {passive.name}
+              </span>
+            )}
           </div>
         )}
 
@@ -277,6 +311,9 @@ export function BossUnit({
                     if (ready) attacks.onAttack(i);
                   }}
                   title={`${atk.name}: costs ${atk.cost} Might, deals ${atk.damage} base damage.`}
+                  aria-label={`${atk.name}: costs ${atk.cost} Might, deals ${
+                    pv ? pv.damage : atk.damage
+                  } damage${pv && pv.strong ? ', super effective' : ''}`}
                 >
                   <span className="unit-atk__pips">
                     {Array.from({ length: atk.cost }, (_, p) => (

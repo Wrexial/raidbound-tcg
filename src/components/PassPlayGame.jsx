@@ -380,7 +380,7 @@ export default function PassPlayGame({
         </div>
         <div className="topbar__status">
           <span className="turn-pill">Turn {game.turn}</span>
-          <span className={`turn-pill ${isMyTurn ? 'turn-pill--you' : 'turn-pill--enemy'}`}>
+          <span className={`turn-pill ${isMyTurn ? 'turn-pill--you' : 'turn-pill--enemy'}`} aria-live="polite">
             {game.winner
               ? 'Battle Over'
               : choosingStarter
@@ -421,7 +421,7 @@ export default function PassPlayGame({
           {renderSide(true)}
         </main>
 
-        <aside className="log">
+        <aside className="log" role="log" aria-live="polite" aria-label="Battle log">
           <div className="log__title">Battle Log</div>
           <div className="log__entries">
             {game.log.map((entry) => (
@@ -496,7 +496,7 @@ export default function PassPlayGame({
                 Cancel
               </button>
             )}
-            <span className="action-bar__hint">
+            <span className="action-bar__hint" aria-live="polite">
               {choosingStarter
                 ? 'Choose a starting boss.'
                 : game.winner

@@ -201,6 +201,36 @@ export const ACHIEVEMENTS = [
     dust: 100,
     title: 'Endless Conqueror',
   },
+  {
+    id: 'dedicated-raider',
+    name: 'Dedicated Raider',
+    desc: 'Reach a 7-day login streak.',
+    metric: 'loginBest',
+    goal: 7,
+    coins: 250,
+    dust: 25,
+    title: 'Dedicated Raider',
+  },
+  {
+    id: 'brawl-champion',
+    name: 'Brawl Champion',
+    desc: 'Clear 5 Tavern Brawls.',
+    metric: 'brawlClears',
+    goal: 5,
+    coins: 300,
+    dust: 50,
+    title: 'Brawl Champion',
+  },
+  {
+    id: 'puzzle-master',
+    name: 'Puzzle Master',
+    desc: 'Solve all 4 puzzle boards.',
+    metric: 'puzzlesSolved',
+    goal: 4,
+    coins: 300,
+    dust: 50,
+    title: 'Puzzle Master',
+  },
 ];
 
 export const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));

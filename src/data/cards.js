@@ -5,6 +5,7 @@
 import { ARENAS } from './arenas.js';
 import { KEYWORD_IDS } from './keywords.js';
 import { WORLD_BOSSES } from './worldBosses.js';
+import { TOKEN_CARDS } from './tokens.js';
 
 /**
  * Elemental cycle (each type is strong against the next, weak to the previous):
@@ -3943,7 +3944,11 @@ const BOSS_KEYWORD_OVERRIDES = {
   ragnaros: ['enrage'],
   deathwing: ['battlecry', { effect: 'damage', amount: 15 }],
   'lich-king': ['taunt'],
-  onyxia: ['spellshield'],
+  onyxia: ['spellshield', 'summon'],
+  anubrekhan: ['summon'],
+  anubarak: ['summon'],
+  chromaggus: ['summon'],
+  gluth: ['summon'],
   fyrakk: ['enrage'],
   helya: ['regenerate'],
   cenarius: ['regenerate'],
@@ -3992,8 +3997,9 @@ function hashBossId(id) {
 for (const boss of BOSSES) {
   const override = BOSS_KEYWORD_OVERRIDES[boss.id];
   if (override) {
-    boss.keywords = [override[0]];
-    if (override[0] === 'battlecry') boss.battlecry = override[1];
+    boss.keywords = override.filter((part) => typeof part === 'string');
+    const battlecry = override.find((part) => part && typeof part === 'object');
+    if (battlecry) boss.battlecry = { ...battlecry };
     continue;
   }
   const h = hashBossId(boss.id);
@@ -4004,6 +4010,26 @@ for (const boss of BOSSES) {
       boss.battlecry = { ...DETERMINISTIC_BATTLECRIES[(h >>> 16) % DETERMINISTIC_BATTLECRIES.length] };
     }
   }
+}
+
+// Hand-picked iconic bosses with unique passives (see data/passives.js).
+const BOSS_PASSIVE_OVERRIDES = {
+  ragnaros: 'ferocious',
+  deathwing: 'thorns',
+  'lich-king': 'undying',
+  kelthuzad: 'spellPower',
+  guldan: 'spellPower',
+  cthun: 'thorns',
+  onyxia: 'ferocious',
+  illidan: 'ferocious',
+  archimonde: 'thorns',
+  kiljaeden: 'spellPower',
+  nefarian: 'ferocious',
+  xalatath: 'spellPower',
+};
+for (const boss of BOSSES) {
+  const passive = BOSS_PASSIVE_OVERRIDES[boss.id];
+  if (passive) boss.passive = passive;
 }
 
 // ---------------------------------------------------------------------------
@@ -4033,7 +4059,7 @@ export const TERRAIN_POOLS = Object.fromEntries(
 );
 
 export function getCard(id) {
-  const card = CARDS[id];
+  const card = CARDS[id] || TOKEN_CARDS[id];
   if (!card) throw new Error(`Unknown card: ${id}`);
   return card;
 }

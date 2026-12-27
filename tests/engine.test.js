@@ -223,8 +223,8 @@ test('play boss into empty active slot', () => {
 
 test('attack deals damage, ends the turn and switches player', () => {
   let s = makeState({ playerActive: 'ragnaros', aiActive: 'illidan', playerMight: 1 });
-  s = attack(s, PLAYER, 0); // Sulfuras Smash: 30, no weakness (fire vs fel)
-  assert.equal(s.players.ai.active.damage, 30);
+  s = attack(s, PLAYER, 0); // Sulfuras Smash: 30 + Ferocious 5 = 35, no weakness
+  assert.equal(s.players.ai.active.damage, 35);
   assert.equal(s.activePlayer, AI);
   assert.equal(s.turn, 3);
   assert.equal(s.players.ai.mightAttached, false);
@@ -237,7 +237,7 @@ test('attacks require enough Might and one attack per turn', () => {
   assert.throws(() => attack(s, PLAYER, 1), /Not enough Might/i);
   s = makeState({ playerActive: 'ragnaros', playerMight: 3 });
   s = attack(s, PLAYER, 0);
-  assert.equal(s.players.ai.active.damage, 30);
+  assert.equal(s.players.ai.active.damage, 35);
 });
 
 test('first player cannot use a 1-Might attack on turn 1', () => {
@@ -249,7 +249,7 @@ test('first player can use a 2+ Might attack on turn 1 if they can afford it', (
   // Ragnaros attack 2 (Wrath of Ragnaros) costs 2 Might and deals 60.
   const ready = makeState({ turn: 1, playerMight: 2 });
   const after = attack(ready, PLAYER, 1);
-  assert.equal(after.players.ai.active.damage, 60);
+  assert.equal(after.players.ai.active.damage, 65);
   assert.equal(after.activePlayer, AI);
   // Without the 2 Might it is still rejected for lack of Might.
   const poor = makeState({ turn: 1, playerMight: 1 });
@@ -260,7 +260,7 @@ test('weakness doubles damage', () => {
   // fire > frost: Ragnaros (fire) vs Lich King (frost)
   let s = makeState({ playerActive: 'ragnaros', aiActive: 'lich-king', playerMight: 1 });
   s = attack(s, PLAYER, 0);
-  assert.equal(s.players.ai.active.damage, 60);
+  assert.equal(s.players.ai.active.damage, 70);
   assert.ok(s.log.some((l) => /super effective/i.test(l.text)));
   assert.equal(s.lastHit.strong, true);
 });
@@ -354,12 +354,12 @@ test('Arcane Intellect draws 2 cards', () => {
 });
 
 test('Shadow Bolt deals 20 ignoring weakness and can KO an active boss', () => {
-  // Ragnaros (fire) vs Lich King (frost): weakness does not apply to spells.
+  // Ragnaros (fire) vs Jaina (frost): weakness does not apply to spells.
   let s = makeState({
     playerHand: ['shadowbolt'],
-    aiActive: 'lich-king',
+    aiActive: 'jaina',
     aiBench: ['illidan'],
-    aiDamage: 120, // 20 HP left
+    aiDamage: 110, // 20 HP left (Jaina has 130 HP)
   });
   s = playSpell(s, PLAYER, 30, 2);
   assert.equal(s.players.ai.active, null);
@@ -368,7 +368,7 @@ test('Shadow Bolt deals 20 ignoring weakness and can KO an active boss', () => {
   assert.equal(s.pending.thenEndTurn, false);
 
   // Without lethal, just 20 damage and no pending
-  const t = makeState({ playerHand: ['shadowbolt'], aiActive: 'lich-king' });
+  const t = makeState({ playerHand: ['shadowbolt'], aiActive: 'jaina' });
   const t2 = playSpell(t, PLAYER, 30, 2);
   assert.equal(t2.players.ai.active.damage, 20);
   assert.equal(t2.pending, null);
@@ -381,7 +381,7 @@ test('Shadow Bolt deals 20 ignoring weakness and can KO an active boss', () => {
 });
 
 test('Shadow Bolt KO on last boss wins the game', () => {
-  let s = makeState({ playerHand: ['shadowbolt'], aiActive: 'lich-king', aiDamage: 130 });
+  let s = makeState({ playerHand: ['shadowbolt'], aiActive: 'jaina', aiDamage: 120 });
   s = playSpell(s, PLAYER, 30, 2);
   assert.equal(s.winner, PLAYER);
   assert.equal(s.pending, null);
@@ -397,7 +397,7 @@ test('Bloodlust adds +20 to the next attack and stacks with weakness', () => {
   s = playSpell(s, PLAYER, 30);
   assert.equal(s.players.player.bloodlust, true);
   s = attack(s, PLAYER, 0); // (30 + 20) * 2 = 100
-  assert.equal(s.players.ai.active.damage, 100);
+  assert.equal(s.players.ai.active.damage, 110);
   assert.equal(s.players.player.bloodlust, false);
 });
 
@@ -962,7 +962,7 @@ test('applyAction routes every action type', () => {
   s = applyAction(s, { type: 'playBoss', side: PLAYER, uid: 30 });
   assert.equal(s.players.player.bench.length, 1);
   s = applyAction(s, { type: 'attack', side: PLAYER, attackIndex: 0 });
-  assert.equal(s.players.ai.active.damage, 30);
+  assert.equal(s.players.ai.active.damage, 35);
   assert.throws(() => applyAction(s, { type: 'bogus', side: PLAYER }), /Unknown action/i);
 });
 
@@ -1077,25 +1077,25 @@ test('createGame attaches each deck\'s terrain card', () => {
 
 test('Terrain damage bonus applies by type, for both sides, and stacks with weakness', () => {
   let s = makeState({ playerActive: 'ragnaros', aiActive: 'illidan', playerMight: 1 });
-  s.terrain = { player: getArena('molten-core'), ai: null }; // Fire attacks +10 globally
-  s = attack(s, PLAYER, 0); // 30 + 10 = 40 vs fel (no weakness)
-  assert.equal(s.players.ai.active.damage, 40);
+  s.terrain = { player: getArena('molten-core'), ai: null }; // Fire attacks +10 globally; Ragnaros Ferocious +5
+  s = attack(s, PLAYER, 0); // 30 + 10 + 5 = 45 vs fel (no weakness)
+  assert.equal(s.players.ai.active.damage, 45);
 
   let w = makeState({ playerActive: 'ragnaros', aiActive: 'lich-king', playerMight: 1 });
   w.terrain = { player: getArena('molten-core'), ai: null };
-  w = attack(w, PLAYER, 0); // (30 + 10) * 2 = 80
-  assert.equal(w.players.ai.active.damage, 80);
+  w = attack(w, PLAYER, 0); // (30 + 10 + 5) * 2 = 90
+  assert.equal(w.players.ai.active.damage, 90);
 
   let nonFire = makeState({ playerActive: 'illidan', aiActive: 'ragnaros', playerMight: 1 });
   nonFire.terrain = { player: getArena('molten-core'), ai: null };
-  nonFire = attack(nonFire, PLAYER, 0); // Illidan is fel: no bonus
-  assert.equal(nonFire.players.ai.active.damage, 30);
+  nonFire = attack(nonFire, PLAYER, 0); // Illidan is fel: no terrain bonus, but Ferocious +5
+  assert.equal(nonFire.players.ai.active.damage, 35);
 
   // The opponent's terrain card also applies (both terrains are active globally)
   let both = makeState({ playerActive: 'ragnaros', aiActive: 'lich-king', playerMight: 1 });
   both.terrain = { player: getArena('molten-core'), ai: getArena('icecrown-citadel') };
-  both = attack(both, PLAYER, 0); // Ragnaros fire: 30 + 10; vs Lich King frost: *2
-  assert.equal(both.players.ai.active.damage, 80);
+  both = attack(both, PLAYER, 0); // Ragnaros fire: 30 + 10 + 5; vs Lich King frost: *2
+  assert.equal(both.players.ai.active.damage, 90);
 });
 
 test('Terrain might-on-play grants Might to matching bosses', () => {

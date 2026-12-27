@@ -515,7 +515,7 @@ export default function Game({
         </div>
         <div className="topbar__status">
           <span className="turn-pill">Turn {game.turn}</span>
-          <span className={`turn-pill ${statusClass}`}>{statusLabel}</span>
+          <span className={`turn-pill ${statusClass}`} aria-live="polite">{statusLabel}</span>
           {modeInfo?.label && <span className="turn-pill turn-pill--mode">{modeInfo.label}</span>}
         </div>
         <div className="topbar__actions">
@@ -699,7 +699,7 @@ export default function Game({
             onClick={() => setLogOpen(false)}
           />
         )}
-        <aside className={`log ${logOpen ? 'log--open' : ''}`}>
+        <aside className={`log ${logOpen ? 'log--open' : ''}`} role="log" aria-live="polite" aria-label="Battle log">
           <div className="log__title">
             <span>Battle Log</span>
             <button
@@ -772,7 +772,7 @@ export default function Game({
               </button>
             )}
 
-            <span className="action-bar__hint">{hint}</span>
+            <span className="action-bar__hint" aria-live="polite">{hint}</span>
 
             <span className="piles">
               <span className="meta-chip">Deck {player.deck.length}</span>

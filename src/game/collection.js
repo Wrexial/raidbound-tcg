@@ -13,7 +13,7 @@ import {
 import { EXPANSION_BOSS_POOLS } from '../data/expansions.js';
 import { CAMPAIGN_MISSION_IDS, CAMPAIGN_CHAPTER_BY_ID } from '../data/campaign.js';
 import { ACHIEVEMENTS } from '../data/achievements.js';
-import { normalizeLeaderId, DEFAULT_LEADER_ID } from '../data/leaders.js';
+import { normalizeLeaderId, DEFAULT_LEADER_ID, LEADER_BY_ID } from '../data/leaders.js';
 import {
   normalizeCardBack,
   normalizeTheme,
@@ -23,6 +23,7 @@ import {
   DEFAULT_THEME,
 } from '../data/cosmetics.js';
 import { normalizeAiDifficulty } from './ai.js';
+import { PUZZLES } from '../data/puzzles.js';
 import { levelInfo } from './level.js';
 
 export const DECK_BOSSES = 6;
@@ -57,6 +58,19 @@ export const DAILY_QUESTS = [
   { id: 'bosses', metric: 'bosses', target: 5, reward: 50, label: 'Play 5 boss cards' },
   { id: 'packs', metric: 'packs', target: 2, reward: 50, label: 'Open 2 packs' },
 ];
+
+/** Alternative quests that can appear via the once-per-day quest reroll. */
+export const DAILY_QUEST_POOL = [
+  ...DAILY_QUESTS,
+  { id: 'win2', metric: 'wins', target: 2, reward: 125, label: 'Win 2 battles' },
+  { id: 'win3', metric: 'wins', target: 3, reward: 150, label: 'Win 3 battles' },
+  { id: 'spells2', metric: 'spells', target: 2, reward: 60, label: 'Cast 2 spells' },
+  { id: 'spells5', metric: 'spells', target: 5, reward: 100, label: 'Cast 5 spells' },
+  { id: 'bosses8', metric: 'bosses', target: 8, reward: 75, label: 'Play 8 boss cards' },
+  { id: 'packs3', metric: 'packs', target: 3, reward: 75, label: 'Open 3 packs' },
+];
+
+export const DAILY_QUEST_BY_ID = Object.fromEntries(DAILY_QUEST_POOL.map((q) => [q.id, q]));
 
 // ---------------------------------------------------------------------------
 // Starter set
@@ -117,6 +131,8 @@ function starterDaily() {
   return {
     lastPackDate: '',
     questDate: '',
+    questIds: DAILY_QUESTS.map((q) => q.id),
+    rerollUsed: false,
     progress: { wins: 0, spells: 0, bosses: 0, packs: 0 },
     claimed: [],
   };
@@ -148,6 +164,7 @@ export function createStarterProfile() {
       bestHit: 0,
       dailyClears: 0,
       dailyStreakBest: 0,
+      brawlClears: 0,
     },
     collection: starterCollection(),
     decks: [deck],
@@ -163,6 +180,30 @@ export function createStarterProfile() {
     theme: DEFAULT_THEME,
     history: [],
     dailyChallenge: { clearedDate: '' },
+    weeklyBrawl: { clearedWeek: '' },
+    puzzles: { solved: {} },
+    login: { lastDate: '', streak: 0, best: 0 },
+  };
+}
+
+/** Record a new day's login and bump the streak; grants a small daily coin gift. */
+export function recordDailyLogin(profile, date = new Date()) {
+  const key = resolveDateKey(date);
+  const login = profile.login || { lastDate: '', streak: 0, best: 0 };
+  if (login.lastDate === key) return profile;
+  let streak = 1;
+  if (login.lastDate) {
+    const prev = new Date(`${login.lastDate}T00:00:00`);
+    const cur = new Date(`${key}T00:00:00`);
+    const days = Math.round((cur.getTime() - prev.getTime()) / 86400000);
+    if (days === 1) streak = (login.streak || 0) + 1;
+  }
+  const reward = 20 + Math.min(streak, 7) * 5;
+  return {
+    ...profile,
+    coins: (profile.coins || 0) + reward,
+    xp: (profile.xp || 0) + 10,
+    login: { lastDate: key, streak, best: Math.max(login.best || 0, streak) },
   };
 }
 
@@ -185,6 +226,9 @@ export function recordMatch(profile, entry) {
     deckName: typeof raw.deckName === 'string' ? raw.deckName.slice(0, 40) : '',
     opponentName: typeof raw.opponentName === 'string' ? raw.opponentName.slice(0, 40) : '',
     maxHit: Number.isFinite(raw.maxHit) ? Math.max(0, Math.floor(raw.maxHit)) : 0,
+    deckId: typeof raw.deckId === 'string' ? raw.deckId.slice(0, 40) : '',
+    playerType: typeof raw.playerType === 'string' ? raw.playerType : '',
+    opponentType: typeof raw.opponentType === 'string' ? raw.opponentType : '',
     timestamp: typeof raw.timestamp === 'string' ? raw.timestamp : new Date().toISOString(),
   };
   return {
@@ -411,20 +455,7 @@ export function getValidDecks(profile) {
   return profile.decks.filter((d) => validateDeck(d.cards, profile.collection).valid);
 }
 
-/** Encode a deck's card list into a shareable code, e.g. RB1:ragnaros.potion... */
-export function encodeDeckCode(cards) {
-  if (!Array.isArray(cards) || cards.length === 0) throw new Error('No deck to share.');
-  for (const id of cards) {
-    if (!CARDS[id]) throw new Error('This deck contains an unknown card.');
-  }
-  return `RB1:${cards.join('.')}`;
-}
-
-/** Decode and structurally validate a share code (6 bosses + 5 spells + 1 terrain, max 2 copies). */
-export function decodeDeckCode(raw) {
-  const text = String(raw || '').trim();
-  if (!text.startsWith('RB1:')) throw new Error('That is not a valid Raidbound deck code.');
-  const body = text.slice(4).trim();
+function validateShareCards(body) {
   if (!body) throw new Error('That deck code is empty.');
   const cards = body.split('.').map((id) => id.trim()).filter(Boolean);
   if (cards.length === 0) throw new Error('That deck code is empty.');
@@ -436,6 +467,48 @@ export function decodeDeckCode(raw) {
   const check = validateDeck(cards, ownership);
   if (!check.valid) throw new Error(check.errors[0]);
   return cards;
+}
+
+/**
+ * Encode a deck's card list into a shareable code. When a leaderId is supplied
+ * the code is RB2:<leaderId>:<cards...> so imports keep the deck's Raid Leader;
+ * without a leaderId it stays RB1:<cards...> for backwards compatibility.
+ */
+export function encodeDeckCode(cards, leaderId = null) {
+  if (!Array.isArray(cards) || cards.length === 0) throw new Error('No deck to share.');
+  for (const id of cards) {
+    if (!CARDS[id]) throw new Error('This deck contains an unknown card.');
+  }
+  if (leaderId && LEADER_BY_ID[leaderId]) {
+    return `RB2:${leaderId}:${cards.join('.')}`;
+  }
+  return `RB1:${cards.join('.')}`;
+}
+
+/** Decode a share code into `{ cards, leaderId }`, supporting both RB1 and RB2 codes. */
+export function decodeDeckShare(raw) {
+  const text = String(raw || '').trim();
+  if (text.startsWith('RB2:')) {
+    const rest = text.slice(4);
+    const sep = rest.indexOf(':');
+    if (sep < 0) throw new Error('That is not a valid Raidbound deck code.');
+    const leaderId = rest.slice(0, sep).trim();
+    if (!LEADER_BY_ID[leaderId]) {
+      throw new Error('That deck code has an unknown Raid Leader.');
+    }
+    const cards = validateShareCards(rest.slice(sep + 1).trim());
+    return { cards, leaderId };
+  }
+  if (!text.startsWith('RB1:')) {
+    throw new Error('That is not a valid Raidbound deck code.');
+  }
+  const cards = validateShareCards(text.slice(4).trim());
+  return { cards, leaderId: null };
+}
+
+/** Decode and structurally validate a share code, returning just the card list. */
+export function decodeDeckCode(raw) {
+  return decodeDeckShare(raw).cards;
 }
 
 /** Convert a saved deck into the shape the game engine / AI presets use. */
@@ -498,6 +571,8 @@ export function ensureDaily(profile, date = new Date()) {
     daily: {
       lastPackDate: current.lastPackDate || '',
       questDate: key,
+      questIds: DAILY_QUESTS.map((q) => q.id),
+      rerollUsed: false,
       progress: { wins: 0, spells: 0, bosses: 0, packs: 0 },
       claimed: [],
     },
@@ -513,12 +588,21 @@ export function getDailyState(profile, date = new Date()) {
     ? { wins: 0, spells: 0, bosses: 0, packs: 0 }
     : { ...daily.progress };
   const claimed = fresh ? [] : [...(daily.claimed || [])];
+  const validIds = Array.isArray(daily.questIds)
+    ? daily.questIds.filter((id) => DAILY_QUEST_BY_ID[id])
+    : [];
+  const questIds =
+    !fresh && validIds.length === DAILY_QUESTS.length
+      ? validIds
+      : DAILY_QUESTS.map((q) => q.id);
   return {
     todayKey: key,
     packAvailable: (daily.lastPackDate || '') !== key,
     progress,
     claimed,
-    quests: DAILY_QUESTS.map((quest) => {
+    rerollUsed: fresh ? false : !!daily.rerollUsed,
+    quests: questIds.map((id) => {
+      const quest = DAILY_QUEST_BY_ID[id] || DAILY_QUESTS[0];
       const value = progress[quest.metric] || 0;
       return {
         ...quest,
@@ -544,7 +628,7 @@ export function recordQuestProgress(profile, metric, amount = 1, date = new Date
 }
 
 export function claimQuestReward(profile, questId, date = new Date()) {
-  const quest = DAILY_QUESTS.find((q) => q.id === questId);
+  const quest = DAILY_QUEST_BY_ID[questId];
   if (!quest) throw new Error('Unknown quest.');
   const withDaily = ensureDaily(profile, date);
   const value = withDaily.daily.progress[quest.metric] || 0;
@@ -559,6 +643,39 @@ export function claimQuestReward(profile, questId, date = new Date()) {
       ...withDaily.daily,
       claimed: [...(withDaily.daily.claimed || []), quest.id],
     },
+  };
+}
+
+/** Reroll one active daily quest (once per local calendar day). */
+export function rerollDailyQuest(profile, questId, date = new Date(), rng = Math.random) {
+  const withDaily = ensureDaily(profile, date);
+  if (withDaily.daily.rerollUsed) {
+    throw new Error('You can only reroll one quest per day.');
+  }
+  const key = resolveDateKey(date);
+  const daily = getDailyState(withDaily, date);
+  const idx = daily.quests.findIndex((q) => q.id === questId);
+  if (idx < 0) throw new Error('That quest is not active today.');
+  if (daily.quests[idx].claimed) throw new Error('That quest reward is already claimed.');
+  const activeIds = daily.quests.map((q) => q.id);
+  const options = DAILY_QUEST_POOL.filter((q) => !activeIds.includes(q.id));
+  if (options.length === 0) throw new Error('No alternative quests are available.');
+  const pick = options[Math.min(options.length - 1, Math.floor(rng() * options.length))];
+  const newIds = [...activeIds];
+  newIds[idx] = pick.id;
+  return {
+    profile: {
+      ...withDaily,
+      daily: {
+        ...withDaily.daily,
+        questDate: key,
+        questIds: newIds,
+        rerollUsed: true,
+        progress: { ...(withDaily.daily.progress || {}) },
+        claimed: (withDaily.daily.claimed || []).filter((id) => id !== pick.id),
+      },
+    },
+    quest: pick,
   };
 }
 
@@ -831,13 +948,24 @@ function normalizeDaily(rawDaily, fallback) {
   const d = rawDaily && typeof rawDaily === 'object' ? rawDaily : {};
   const rawProgress = d.progress && typeof d.progress === 'object' ? d.progress : {};
   const num = (v) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
-  const questIds = new Set(DAILY_QUESTS.map((q) => q.id));
+  const validQuestIds = new Set(Object.keys(DAILY_QUEST_BY_ID));
+  const rawQuestIds = Array.isArray(d.questIds)
+    ? d.questIds.filter((id, i, arr) => validQuestIds.has(id) && arr.indexOf(id) === i)
+    : [];
+  const questIds =
+    rawQuestIds.length === DAILY_QUESTS.length
+      ? rawQuestIds
+      : DAILY_QUESTS.map((q) => q.id);
+  const activeQuestIds = new Set(questIds);
+  const claimedPool = new Set(DAILY_QUEST_POOL.map((q) => q.id));
   const claimed = Array.isArray(d.claimed)
-    ? [...new Set(d.claimed.filter((id) => questIds.has(id)))]
+    ? [...new Set(d.claimed.filter((id) => claimedPool.has(id) && activeQuestIds.has(id)))]
     : [];
   return {
     lastPackDate: typeof d.lastPackDate === 'string' ? d.lastPackDate : fallback.lastPackDate,
     questDate: typeof d.questDate === 'string' ? d.questDate : fallback.questDate,
+    questIds,
+    rerollUsed: !!d.rerollUsed,
     progress: {
       wins: num(rawProgress.wins),
       spells: num(rawProgress.spells),
@@ -915,6 +1043,7 @@ export function normalizeProfile(raw) {
     bestHit: statNum(rawStats.bestHit),
     dailyClears: statNum(rawStats.dailyClears),
     dailyStreakBest: statNum(rawStats.dailyStreakBest),
+    brawlClears: statNum(rawStats.brawlClears),
   };
   const xp = statNum(raw.xp);
   const level = levelInfo(xp).level;
@@ -939,6 +1068,9 @@ export function normalizeProfile(raw) {
       deckName: typeof h.deckName === 'string' ? h.deckName.slice(0, 40) : '',
       opponentName: typeof h.opponentName === 'string' ? h.opponentName.slice(0, 40) : '',
       maxHit: statNum(h.maxHit),
+      deckId: typeof h.deckId === 'string' ? h.deckId.slice(0, 40) : '',
+      playerType: typeof h.playerType === 'string' ? h.playerType : '',
+      opponentType: typeof h.opponentType === 'string' ? h.opponentType : '',
       timestamp:
         typeof h.timestamp === 'string' && h.timestamp
           ? h.timestamp
@@ -950,6 +1082,27 @@ export function normalizeProfile(raw) {
       raw.dailyChallenge && typeof raw.dailyChallenge.clearedDate === 'string'
         ? raw.dailyChallenge.clearedDate
         : '',
+  };
+  const weeklyBrawl = {
+    clearedWeek:
+      raw.weeklyBrawl && typeof raw.weeklyBrawl.clearedWeek === 'string'
+        ? raw.weeklyBrawl.clearedWeek
+        : '',
+  };
+  const puzzleIds = new Set(PUZZLES.map((p) => p.id));
+  const rawPuzzleSolved =
+    raw.puzzles && raw.puzzles.solved && typeof raw.puzzles.solved === 'object'
+      ? raw.puzzles.solved
+      : {};
+  const solvedPuzzles = {};
+  for (const [id, done] of Object.entries(rawPuzzleSolved)) {
+    if (puzzleIds.has(id) && done) solvedPuzzles[id] = true;
+  }
+  const rawLogin = raw.login && typeof raw.login === 'object' ? raw.login : {};
+  const login = {
+    lastDate: typeof rawLogin.lastDate === 'string' ? rawLogin.lastDate : '',
+    streak: statNum(rawLogin.streak),
+    best: statNum(rawLogin.best),
   };
 
   const missionIds = new Set(CAMPAIGN_MISSION_IDS);
@@ -1017,6 +1170,9 @@ export function normalizeProfile(raw) {
     achievements: { claimed },
     activeTitle: safeTitle,
     dailyChallenge,
+    weeklyBrawl,
+    puzzles: { solved: solvedPuzzles },
+    login,
   };
 }
 

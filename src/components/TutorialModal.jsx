@@ -76,7 +76,7 @@ const STEPS = [
   },
 ];
 
-export default function TutorialModal({ onClose }) {
+export default function TutorialModal({ onClose, onStartBattle = null }) {
   const [step, setStep] = useState(0);
   const current = STEPS[step];
   const last = step === STEPS.length - 1;
@@ -133,13 +133,20 @@ export default function TutorialModal({ onClose }) {
           ) : (
             <span />
           )}
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => (last ? onClose() : setStep((s) => s + 1))}
-          >
-            {last ? 'Start Raiding!' : 'Next →'}
-          </button>
+          <div className="tutorial-actions__right">
+            {last && onStartBattle && (
+              <button type="button" className="btn" onClick={onStartBattle}>
+                ⚔ Try Guided Battle
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => (last ? onClose() : setStep((s) => s + 1))}
+            >
+              {last ? 'Start Raiding!' : 'Next →'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

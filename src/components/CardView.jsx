@@ -1,6 +1,7 @@
 import { TYPES } from '../data/cards.js';
 import { KEYWORDS, bossKeywords, battlecryText, keywordTextList } from '../data/keywords.js';
 import { typeMatchup } from '../game/engine.js';
+import { passiveOf } from '../data/passives.js';
 import { Emblem, MightIcon, TypeIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { SpellIcon } from './SpellIcon.jsx';
@@ -84,6 +85,7 @@ export function HandCard({
         }}
         onClick={onClick}
         onMouseEnter={onMouseEnter}
+        aria-label={`${card.name} — Terrain, ${t.name}. ${card.text}`}
         title={`${card.name} — ${card.text} (Terrain · 1 per deck)`}
       >
         <div className="card__head">
@@ -116,6 +118,7 @@ export function HandCard({
         style={style}
         onClick={onClick}
         onMouseEnter={onMouseEnter}
+        aria-label={`${card.name} — Spell. ${card.text}`}
         title={`${card.name} — ${card.text}`}
       >
         <div className="card__head">
@@ -147,6 +150,7 @@ export function HandCard({
   const location = card.raid || card.dungeon || '';
   const keywords = bossKeywords(card);
   const keywordInfo = keywordTextList(card);
+  const passive = passiveOf(card);
   const matchup = typeMatchup(card, matchupCard);
   const matchupLabel =
     matchup === 'strong'
@@ -167,9 +171,15 @@ export function HandCard({
       }}
       onClick={onClick}
       onMouseEnter={onMouseEnter}
+      aria-pressed={selected || undefined}
+      aria-label={`${card.name}, ${card.title}. ${type.name}, ${card.hp} HP. Weak to ${weak.name}. Attacks: ${card.attacks
+        .map((a) => `${a.name} costs ${a.cost} Might for ${a.damage} damage`)
+        .join('; ')}.${keywordInfo.length ? ` ${keywordInfo.join(' ')}` : ''}${
+        passive ? ` Passive: ${passive.name} — ${passive.description}` : ''
+      }${matchupLabel}`}
       title={`${card.name}, ${card.title} — ${location}. Weak to ${weak.name}.${
         keywordInfo.length ? ` ${keywordInfo.join(' ')}` : ''
-      }${matchupLabel} "${card.flavor}"`}
+      }${passive ? ` ${passive.name}: ${passive.description}` : ''}${matchupLabel} "${card.flavor}"`}
     >
       <div className="card__head">
         <div className="card__names">
@@ -212,6 +222,14 @@ export function HandCard({
             }
           >
             {matchup === 'strong' ? '▲ Strong' : '▼ Weak'}
+          </span>
+        )}
+        {passive && (
+          <span
+            className="card__passive"
+            title={`${passive.name}: ${passive.description}`}
+          >
+            {passive.glyph} {passive.name}
           </span>
         )}
       </div>

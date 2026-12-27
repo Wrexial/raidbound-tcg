@@ -10,6 +10,7 @@ import {
   recordQuestProgress,
   ensureDaily,
   getDailyState,
+  recordDailyLogin,
 } from './game/collection.js';
 import { recordArenaBattle, ARENA_MAX_WINS } from './game/arena.js';
 import {
@@ -23,6 +24,9 @@ import {
   settleRushRun,
 } from './game/rush.js';
 import { recordDailyChallengeResult, isDailyCleared } from './game/daily.js';
+import { recordBrawlResult, isBrawlCleared } from './game/brawl.js';
+import { recordPuzzleSolve, getSolvedCount } from './game/puzzles.js';
+import { PUZZLES } from './data/puzzles.js';
 import { getAchievementsState } from './game/achievements.js';
 import { CAMPAIGN_CHAPTERS, CAMPAIGN_CHAPTER_BY_ID } from './data/campaign.js';
 import { getCard } from './data/cards.js';
@@ -41,6 +45,10 @@ const AchievementsScreen = lazy(() => import('./components/AchievementsScreen.js
 const DailyScreen = lazy(() => import('./components/DailyScreen.jsx'));
 const PassPlayScreen = lazy(() => import('./components/PassPlayScreen.jsx'));
 const PassPlayGame = lazy(() => import('./components/PassPlayGame.jsx'));
+const BrawlScreen = lazy(() => import('./components/BrawlScreen.jsx'));
+const PuzzlesScreen = lazy(() => import('./components/PuzzlesScreen.jsx'));
+const TutorialBattle = lazy(() => import('./components/TutorialBattle.jsx'));
+const PuzzleBattle = lazy(() => import('./components/PuzzleBattle.jsx'));
 
 const ARENA_KEY = 'raidbound-arena-run-v1';
 const RUSH_KEY = 'raidbound-rush-run-v1';
@@ -105,11 +113,22 @@ function pickAiLeader(excludeId, aiDeck = null) {
   return list[Math.floor(Math.random() * list.length)].id;
 }
 
+function leadTypeOf(deck) {
+  try {
+    const id = deck?.bosses?.[0];
+    return id ? getCard(id).type : '';
+  } catch {
+    return '';
+  }
+}
+
 const MODE_TABS = [
   { id: 'campaign', label: 'Campaign' },
   { id: 'rush', label: 'Boss Rush' },
   { id: 'arena', label: 'Arena Draft' },
   { id: 'daily', label: 'Daily Challenge' },
+  { id: 'brawl', label: 'Tavern Brawl' },
+  { id: 'puzzles', label: 'Puzzles' },
   { id: 'pass', label: 'Pass & Play' },
 ];
 
@@ -120,6 +139,7 @@ export default function App() {
   const [builderDeckId, setBuilderDeckId] = useState(null);
   const [match, setMatch] = useState(null);
   const [passPlay, setPassPlay] = useState(null);
+  const [guidedBattle, setGuidedBattle] = useState(null);
   const [showRules, setShowRules] = useState(false);
   const [showTutorial, setShowTutorial] = useState(() => !hasSeenTutorial());
   const [arena, setArena] = useState(() => readStored(ARENA_KEY));
@@ -178,8 +198,8 @@ export default function App() {
   }
 
   useEffect(() => {
-    // Roll the daily quests over when the player navigates around on a new day.
-    setProfile((prev) => ensureDaily(prev));
+    // Roll daily quests over and record a new-day login streak when navigating around.
+    setProfile((prev) => recordDailyLogin(ensureDaily(prev)));
   }, [tab]);
 
   function startArenaBattle(playerDeck, aiDeck) {
@@ -309,6 +329,34 @@ export default function App() {
     });
   }
 
+  function startBrawlBattle(payload) {
+    const brawl = payload.brawl;
+    const firstClear = !isBrawlCleared(profile);
+    const playerLeaderId = payload.playerDeck?.leaderId || profile.leaderId || 'ragnaros';
+    setMatch({
+      playerDeck: payload.playerDeck,
+      aiDeck: brawl.enemyDeck,
+      rules: brawl.rules,
+      mode: 'brawl',
+      brawl,
+      serial: Date.now(),
+      playerLeaderId,
+      aiLeaderId: pickAiLeader(playerLeaderId, brawl.enemyDeck),
+      aiDifficulty: profile.settings?.aiDifficulty || 'normal',
+      modeInfo: {
+        label: `Tavern Brawl · ${brawl.weekKey}`,
+        winSubtitle: firstClear
+          ? `Tavern Brawl cleared! ${brawl.modifierName} is yours this week.`
+          : 'Tavern Brawl replayed — good practice!',
+        loseSubtitle: 'The brawl got the better of you — tweak your deck and try again.',
+        rewardNote: firstClear
+          ? `First clear rewards: +${brawl.rewardCoins} coins · +${brawl.rewardDust} dust · +${brawl.rewardXp} XP`
+          : 'Already cleared this week — replay for practice (no repeat reward).',
+        nextLabel: null,
+      },
+    });
+  }
+
   function handleArenaResult(winner, meta = {}) {
     if (!arena || arena.finished) return;
     const won = winner === 'player';
@@ -345,6 +393,9 @@ export default function App() {
         deckName: match?.playerDeck?.name || 'Arena Draft',
         opponentName: match?.aiDeck?.name || '',
         maxHit: meta.maxHit || 0,
+        deckId: match?.playerDeck?.id || 'arena-deck',
+        playerType: leadTypeOf(match?.playerDeck),
+        opponentType: leadTypeOf(match?.aiDeck),
       });
       return updated;
     });
@@ -367,6 +418,9 @@ export default function App() {
         deckName: match?.playerDeck?.name || '',
         opponentName: match?.campaign?.name || match?.aiDeck?.name || '',
         maxHit: meta.maxHit || 0,
+        deckId: match?.playerDeck?.id || '',
+        playerType: leadTypeOf(match?.playerDeck),
+        opponentType: leadTypeOf(match?.aiDeck),
       });
     });
   }
@@ -396,6 +450,9 @@ export default function App() {
         deckName: match?.playerDeck?.name || '',
         opponentName: match?.aiDeck?.name || '',
         maxHit: meta.maxHit || 0,
+        deckId: match?.playerDeck?.id || '',
+        playerType: leadTypeOf(match?.playerDeck),
+        opponentType: leadTypeOf(match?.aiDeck),
       });
       return updated;
     });
@@ -412,6 +469,26 @@ export default function App() {
         deckName: match?.playerDeck?.name || '',
         opponentName: match?.daily?.name || match?.aiDeck?.name || '',
         maxHit: meta.maxHit || 0,
+        deckId: match?.playerDeck?.id || '',
+        playerType: leadTypeOf(match?.playerDeck),
+        opponentType: leadTypeOf(match?.aiDeck),
+      });
+    });
+  }
+
+  function handleBrawlResult(winner, meta = {}) {
+    setProfile((prev) => {
+      const res = recordBrawlResult(prev, winner, new Date());
+      return recordMatch(res.profile, {
+        mode: 'brawl',
+        won: winner === 'player',
+        turns: meta.turns || 0,
+        deckName: match?.playerDeck?.name || '',
+        opponentName: match?.brawl?.name || match?.aiDeck?.name || '',
+        maxHit: meta.maxHit || 0,
+        deckId: match?.playerDeck?.id || '',
+        playerType: leadTypeOf(match?.playerDeck),
+        opponentType: leadTypeOf(match?.aiDeck),
       });
     });
   }
@@ -433,6 +510,10 @@ export default function App() {
       handleDailyResult(winner, meta);
       return;
     }
+    if (match?.mode === 'brawl') {
+      handleBrawlResult(winner, meta);
+      return;
+    }
     setProfile((prev) => {
       const updated = recordGameResult(prev, winner, new Date(), { maxHit: meta.maxHit }).profile;
       return recordMatch(updated, {
@@ -442,6 +523,9 @@ export default function App() {
         deckName: match?.playerDeck?.name || '',
         opponentName: match?.aiDeck?.name || '',
         maxHit: meta.maxHit || 0,
+        deckId: match?.playerDeck?.id || '',
+        playerType: leadTypeOf(match?.playerDeck),
+        opponentType: leadTypeOf(match?.aiDeck),
       });
     });
   }
@@ -515,13 +599,35 @@ export default function App() {
     );
   }
 
+  if (guidedBattle) {
+    return (
+      <Suspense fallback={<div className="menu"><p className="page-sub">Loading…</p></div>}>
+        {guidedBattle.type === 'tutorial' ? (
+          <TutorialBattle onExit={() => setGuidedBattle(null)} />
+        ) : (
+          <PuzzleBattle
+            puzzleId={guidedBattle.puzzleId}
+            profile={profile}
+            onSolved={(puzzleId) => {
+              setProfile((prev) => recordPuzzleSolve(prev, puzzleId).profile);
+            }}
+            onExit={() => setGuidedBattle(null)}
+          />
+        )}
+      </Suspense>
+    );
+  }
+
   const dailyState = getDailyState(profile);
   const achState = getAchievementsState(profile);
   const badges = {
     packs:
       dailyState.packAvailable || dailyState.quests.some((q) => q.complete && !q.claimed),
     achievements: achState.some((a) => a.complete && !a.claimed),
-    modes: !isDailyCleared(profile),
+    modes:
+      !isDailyCleared(profile) ||
+      !isBrawlCleared(profile) ||
+      getSolvedCount(profile) < PUZZLES.length,
   };
 
   const appClass = `app theme-${profile.theme || 'default'}`;
@@ -550,6 +656,7 @@ export default function App() {
             onEditDeck={goToDecks}
             onGoDecks={() => goToDecks(null)}
             onTutorial={() => setShowTutorial(true)}
+            onTutorialBattle={() => setGuidedBattle({ type: 'tutorial' })}
           />
         )}
 
@@ -593,6 +700,21 @@ export default function App() {
                 setRush={setRush}
                 onStartBattle={startRushBattle}
                 onGoDecks={() => goToDecks(null)}
+              />
+            )}
+
+            {modeTab === 'brawl' && (
+              <BrawlScreen
+                profile={profile}
+                onStartBattle={startBrawlBattle}
+                onGoDecks={() => goToDecks(null)}
+              />
+            )}
+
+            {modeTab === 'puzzles' && (
+              <PuzzlesScreen
+                profile={profile}
+                onStartPuzzle={(puzzleId) => setGuidedBattle({ type: 'puzzle', puzzleId })}
               />
             )}
 
@@ -652,7 +774,15 @@ export default function App() {
       </Suspense>
 
       {showRules && <RulesModal onClose={() => setShowRules(false)} />}
-      {showTutorial && <TutorialModal onClose={closeTutorial} />}
+      {showTutorial && (
+        <TutorialModal
+          onClose={closeTutorial}
+          onStartBattle={() => {
+            closeTutorial();
+            setGuidedBattle({ type: 'tutorial' });
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -29,6 +29,12 @@ export function metricValue(profile, metric) {
       return stats.arenaRuns || 0;
     case 'dailyClears':
       return stats.dailyClears || 0;
+    case 'brawlClears':
+      return stats.brawlClears || 0;
+    case 'loginBest':
+      return profile?.login?.best || 0;
+    case 'puzzlesSolved':
+      return Object.keys(profile?.puzzles?.solved || {}).filter((id) => profile.puzzles.solved[id]).length;
     case 'packsOpened':
       return stats.packsOpened || 0;
     case 'uniqueCards':
