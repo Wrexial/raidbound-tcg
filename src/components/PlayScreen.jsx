@@ -17,6 +17,7 @@ import { getLeader } from '../data/leaders.js';
 import { AI_DIFFICULTIES, normalizeAiDifficulty } from '../game/ai.js';
 import { setAiDifficulty } from '../game/collection.js';
 import { levelInfo } from '../game/level.js';
+import { getWeeklyState } from '../game/collection.js';
 import { playSound } from '../audio.js';
 import { buildAiOpponentDeck } from '../game/aiDecks.js';
 import { BRAWL_MODIFIERS } from '../game/brawl.js';
@@ -55,6 +56,8 @@ export default function PlayScreen({
     return sum + (CRAFT_COST[card.rarity] || 0) * missing;
   }, 0);
   const level = levelInfo(profile.xp || 0).level;
+  const weekly = getWeeklyState(profile);
+  const weeklyReady = weekly.quests.filter((q) => q.complete && !q.claimed).length;
   const difficulty = normalizeAiDifficulty(profile.settings?.aiDifficulty);
   const [selectedId, setSelectedId] = useState(
     () => profile.activeDeckId || profile.decks[0]?.id || null,
@@ -68,7 +71,7 @@ export default function PlayScreen({
     (d) => validateDeck(d.cards, profile.collection).valid,
   );
   const invalidCount = profile.decks.length - validDecks.length;
-  const deckCategoryCounts = getDeckCategoryCounts(profile.decks);
+  const deckCategoryCounts = getDeckCategoryCounts(profile.decks, profile.favoriteDecks);
   const visibleDeckItems = filterAndSortDecks(profile.decks, profile, {
     category: deckCategory,
     query: deckQuery,
@@ -134,6 +137,12 @@ export default function PlayScreen({
           {mastered.size > 0 && (
             <span className="reward-chip">✦ {mastered.size} bosses mastered</span>
           )}
+          <span className="reward-chip">🔥 {profile.login?.streak || 0}-day login</span>
+          <span className="reward-chip">
+            {weeklyReady > 0
+              ? `${weeklyReady} weekly quest${weeklyReady === 1 ? '' : 's'} ready`
+              : `Weekly quests ${weekly.claimed.length}/${weekly.quests.length}`}
+          </span>
         </div>
       </header>
 
@@ -359,7 +368,10 @@ export default function PlayScreen({
                 >
                   <div className="deck-tile__glow" aria-hidden="true" />
                   <div className="deck-tile__top">
-                    <span className="deck-tile__name">{deck.name || 'Untitled Deck'}</span>
+                    <span className="deck-tile__name">
+                      {(profile.favoriteDecks || []).includes(deck.id) ? '★ ' : ''}
+                      {deck.name || 'Untitled Deck'}
+                    </span>
                     <span className="deck-tile__badge">{meta.badgeLabel}</span>
                     {isSelected && <span className="deck-tile__check">Selected</span>}
                     {!valid && (

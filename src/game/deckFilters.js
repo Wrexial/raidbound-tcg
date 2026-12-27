@@ -15,6 +15,7 @@ export const DECK_CATEGORIES = [
   { id: 'starter', label: 'Starter' },
   { id: 'theme', label: 'Themes' },
   { id: 'custom', label: 'My Decks' },
+  { id: 'favorites', label: 'Starred' },
 ];
 
 export const DECK_SORT_OPTIONS = [
@@ -98,7 +99,10 @@ export function filterAndSortDecks(decks, profile, options = {}) {
   (decks || []).forEach((deck, index) => {
     if (!deck) return;
     const meta = getDeckMeta(deck);
-    if (category !== 'all' && meta.category !== category) return;
+    const favorites = new Set(profile?.favoriteDecks || []);
+    if (category === 'favorites') {
+      if (!favorites.has(deck.id)) return;
+    } else if (category !== 'all' && meta.category !== category) return;
     if (!deckMatchesQuery(deck, meta, query)) return;
     const valid = validateDeck(deck.cards || [], profile.collection || {}).valid;
     if (!showUnfinished && !valid) return;
@@ -132,13 +136,15 @@ export function filterAndSortDecks(decks, profile, options = {}) {
   return items;
 }
 
-export function getDeckCategoryCounts(decks) {
-  const counts = { all: 0, starter: 0, theme: 0, custom: 0 };
+export function getDeckCategoryCounts(decks, favoriteDecks = []) {
+  const favorites = new Set(favoriteDecks || []);
+  const counts = { all: 0, starter: 0, theme: 0, custom: 0, favorites: 0 };
   for (const deck of decks || []) {
     if (!deck) continue;
     const meta = getDeckMeta(deck);
     counts.all += 1;
     counts[meta.category] += 1;
+    if (favorites.has(deck.id)) counts.favorites += 1;
   }
   return counts;
 }

@@ -18,6 +18,7 @@ export function Portrait({ id, className = '', alt = '' }) {
       src={`/portraits/${baseId}.jpg`}
       alt={alt}
       loading="lazy"
+      decoding="async"
       draggable={false}
       onError={(e) => {
         e.currentTarget.style.display = 'none';

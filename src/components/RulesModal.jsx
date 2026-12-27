@@ -131,8 +131,8 @@ export function RulesModal({ onClose }) {
               and spent to craft missing cards.
             </li>
             <li>
-              Claim a free pack every day and complete daily quests on the Packs tab for bonus
-              coins.
+              Claim a free pack every day and complete daily and weekly quests on the Packs tab
+              for bonus coins and dust.
             </li>
             <li>
               <b>Battle Arenas / Terrain</b> — each deck includes 1 terrain card (a raid/dungeon
@@ -195,6 +195,25 @@ export function RulesModal({ onClose }) {
               {PACK_SIZE} boss cards — 4 from your chosen expansion plus 1 wildcard boss from any
               expansion.
             </li>
+          </ul>
+
+          <h3>Keyboard Shortcuts</h3>
+          <ul>
+            <li><b>?</b> — open or close this How to Play guide.</li>
+            <li><b>Esc</b> — close dialogs or cancel targeting in battle.</li>
+            <li><b>M</b> — toggle Channel Might during your turn.</li>
+            <li><b>E</b> — End Turn during your turn.</li>
+            <li><b>L</b> — use your Raid Leader power during your turn.</li>
+          </ul>
+
+          <h3>More Modes, Trading &amp; Accessibility</h3>
+          <ul>
+            <li><b>Raid Boss</b> — one colossal boss with Phase 2 and Enrage timers against your full deck; fastest clear turns are tracked per boss.</li>
+            <li><b>Raid Crawl</b> — a 7-fight roguelike run with rewards between fights.</li>
+            <li><b>PvP Duel</b> — sign in, create or join a friend-code match, and share invite links; turns sync live with a polling fallback.</li>
+            <li><b>Trade Post</b> — create async offers with escrowed cards, share invite links, and use wishlist matching to spot good trades. The Daily Trade Caravan offers offline barter deals.</li>
+            <li><b>Cloud Sync</b> — optional Supabase save sync in Awards → Stats, Cosmetics &amp; Save; local saves keep working offline.</li>
+            <li><b>Display options</b> — High Contrast, Larger Text, Reduced Motion and Legendary Foil Effects can be toggled in Awards → Stats, Cosmetics &amp; Save.</li>
           </ul>
         </div>
       </div>

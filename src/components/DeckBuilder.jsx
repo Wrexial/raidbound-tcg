@@ -19,6 +19,7 @@ import {
   canAddCard,
   createDeck,
   duplicateDeck,
+  toggleFavoriteDeck,
   renameDeck,
   deleteDeck,
   setActiveDeck,
@@ -133,7 +134,8 @@ export default function DeckBuilder({
   const deckLeaderId = normalizeLeaderId(deck.leaderId);
   const analysis = analyzeDeck(deck.cards);
   const deckLeader = getLeader(deckLeaderId);
-  const deckCategoryCounts = getDeckCategoryCounts(profile.decks);
+  const deckCategoryCounts = getDeckCategoryCounts(profile.decks, profile.favoriteDecks);
+  const isFavorite = (profile.favoriteDecks || []).includes(deck?.id);
   const filteredDecks = filterAndSortDecks(profile.decks, profile, {
     category: deckCategory,
     query: deckQuery,
@@ -314,6 +316,12 @@ export default function DeckBuilder({
     setProfile((prev) => setDeckCards(prev, deck.id, []));
     setPreviewId(null);
     setToast('Deck cleared.');
+    playSound('click');
+  }
+
+  function handleToggleFavorite() {
+    setProfile((prev) => toggleFavoriteDeck(prev, deck.id));
+    setToast(isFavorite ? 'Removed from starred decks.' : 'Starred deck!');
     playSound('click');
   }
 
@@ -559,7 +567,10 @@ export default function DeckBuilder({
               aria-pressed={d.id === deck.id}
             >
               {d.id === profile.activeDeckId && <span className="deck-pill__active">Active</span>}
-              <span className="deck-pill__name">{d.name || 'Untitled Deck'}</span>
+              <span className="deck-pill__name">
+                {(profile.favoriteDecks || []).includes(d.id) ? '★ ' : ''}
+                {d.name || 'Untitled Deck'}
+              </span>
               <span className="deck-pill__badge">{meta.badgeLabel}</span>
               <span className={`deck-pill__status ${v.valid ? 'is-ready' : ''}`}>
                 {v.valid
@@ -726,6 +737,14 @@ export default function DeckBuilder({
                 title="Keep your current cards and fill empty slots from your collection"
               >
                 Smart Fill
+              </button>
+              <button
+                type="button"
+                className={`btn btn--ghost ${isFavorite ? 'btn--active' : ''}`}
+                onClick={handleToggleFavorite}
+                title={isFavorite ? 'Remove from starred decks' : 'Star this deck for quick filtering'}
+              >
+                {isFavorite ? '★ Starred' : '☆ Star'}
               </button>
               <button
                 type="button"

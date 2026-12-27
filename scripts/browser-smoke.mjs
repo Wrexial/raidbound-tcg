@@ -219,6 +219,26 @@ async function main() {
       })()`),
     );
 
+    const collectionExtras = await cdp.evaluate(`(() => {
+      const rarityRows = document.querySelectorAll('.collection-rarity__row').length;
+      const kindButtons = [...document.querySelectorAll('.kind-filter button')];
+      const spellsBtn = kindButtons.find((b) => b.textContent.trim() === 'Spells');
+      if (spellsBtn) spellsBtn.click();
+      return { rarityRows, hasKindFilter: kindButtons.length >= 4 };
+    })()`);
+    await sleep(250);
+    const spellsOnly = await cdp.evaluate(`(() => {
+      const result = !document.querySelector('.collection-grid') && !!document.querySelector('.spell-grid');
+      const allBtn = [...document.querySelectorAll('.kind-filter button')].find((b) => b.textContent.trim() === 'All cards');
+      if (allBtn) allBtn.click();
+      return result;
+    })()`);
+    await sleep(200);
+    check(
+      'Collection rarity breakdown + card-kind filter work',
+      collectionExtras.rarityRows === 4 && collectionExtras.hasKindFilter && spellsOnly,
+    );
+
     // Legendary foil treatment check in Collection.
     await cdp.evaluate(`(() => {
       const sel = [...document.querySelectorAll('.collection-select')].find((s) =>
@@ -241,6 +261,13 @@ async function main() {
     check(
       'Legendary cards render foil treatment in Collection + preview',
       legendaryCards > 0 && (await cdp.evaluate(`!!document.querySelector('.builder-preview-card .card--legendary .card__foil')`)),
+    );
+
+    await clickNav('Packs');
+    await waitFor(() => cdp.evaluate(`!!document.querySelector('.packs-screen')`), 8000, 'Packs screen');
+    check(
+      'Packs screen shows weekly quests, login streak and pity meter',
+      await cdp.evaluate(`!!document.querySelector('.weekly-panel') && !!document.querySelector('.pity-meter') && document.body.textContent.includes('Login streak')`),
     );
 
     await clickNav('Trade');

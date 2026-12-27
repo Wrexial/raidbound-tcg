@@ -6,6 +6,7 @@ import {
   CARDS,
   TYPES,
   RARITIES,
+  RARITY_ORDER,
   TYPE_ORDER,
   getCard,
 } from '../data/cards.js';
@@ -17,6 +18,9 @@ import {
   dustExtras,
   dustAllExtras,
   craftCard,
+  craftWishlistMissing,
+  getWishlistCraftSummary,
+  getCollectionRarityProgress,
   exchangeCoinsForDust,
   toggleWishlist,
   masteredBossIds,
@@ -54,6 +58,7 @@ export default function CollectionScreen({ profile, setProfile }) {
   const [sortBy, setSortBy] = useState('type');
   const [wishlistOnly, setWishlistOnly] = useState(false);
   const [ownedFilter, setOwnedFilter] = useState('all');
+  const [kindFilter, setKindFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [toast, setToast] = useState(null);
@@ -69,6 +74,8 @@ export default function CollectionScreen({ profile, setProfile }) {
   const mastered = new Set(masteredBossIds(profile));
   const dust = profile.dust || 0;
   const extrasSummary = getExtrasSummary(profile);
+  const wishSummary = getWishlistCraftSummary(profile);
+  const rarityProgress = getCollectionRarityProgress(profile);
   const uniqueOwned = Object.keys(CARDS).filter((id) => (collection[id] || 0) > 0).length;
   const playsetProgress = Object.entries(collection).reduce(
     (sum, [id, n]) => (CARDS[id] ? sum + Math.min(n, MAX_COPIES) : sum),
@@ -217,6 +224,18 @@ export default function CollectionScreen({ profile, setProfile }) {
     }
   }
 
+  function handleCraftWishlist() {
+    try {
+      const res = craftWishlistMissing(profile);
+      setProfile(res.profile);
+      setToast(`Crafted ${res.crafted.length} wishlist copies for ${res.spent} dust.`);
+      playSound('craft');
+    } catch (err) {
+      setToast(err.message);
+      playSound('click');
+    }
+  }
+
   function handleDustAll() {
     try {
       const res = dustAllExtras(profile);
@@ -281,6 +300,26 @@ export default function CollectionScreen({ profile, setProfile }) {
         </div>
       </div>
 
+      <section className="collection-rarity" aria-label="Collection progress by rarity">
+        {RARITY_ORDER.map((rarity) => {
+          const row = rarityProgress[rarity] || { owned: 0, total: 0 };
+          const pct = row.total ? Math.round((row.owned / row.total) * 100) : 0;
+          return (
+            <div className="collection-rarity__row" key={rarity}>
+              <span className="collection-rarity__name" style={{ color: RARITIES[rarity].color }}>
+                {RARITIES[rarity].name}
+              </span>
+              <div className="ach-progress__bar">
+                <span style={{ width: `${pct}%` }} />
+              </div>
+              <b>
+                {row.owned} / {row.total}
+              </b>
+            </div>
+          );
+        })}
+      </section>
+
       <div className="builder">
         <section className="builder__main">
           <div className="collection-toolbar">
@@ -315,6 +354,23 @@ export default function CollectionScreen({ profile, setProfile }) {
           </div>
 
           <div className="collection-toolbar collection-toolbar--filters">
+            <div className="filter-chips kind-filter" role="group" aria-label="Filter by card kind">
+              {[
+                ['all', 'All cards'],
+                ['boss', 'Bosses'],
+                ['spell', 'Spells'],
+                ['terrain', 'Terrains'],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`filter-chip ${kindFilter === id ? 'is-active' : ''}`}
+                  onClick={() => setKindFilter(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <select
               className="collection-select"
               value={expansionFilter}
@@ -391,7 +447,7 @@ export default function CollectionScreen({ profile, setProfile }) {
             >
               ★ Wishlist ({wishlist.size})
             </button>
-            {(expansionFilter !== 'all' || keywordFilter !== 'all' || rarityFilter !== 'all' || wishlistOnly || ownedFilter !== 'all') && (
+            {(expansionFilter !== 'all' || keywordFilter !== 'all' || rarityFilter !== 'all' || wishlistOnly || ownedFilter !== 'all' || kindFilter !== 'all') && (
               <button
                 type="button"
                 className="link-btn"
@@ -426,8 +482,25 @@ export default function CollectionScreen({ profile, setProfile }) {
               <DustIcon size={13} /> Dust all extras
               {extrasSummary.copies > 0 ? ` (+${extrasSummary.dust})` : ''}
             </button>
+            <button
+              type="button"
+              className="btn btn--ghost collection-wish-craft"
+              onClick={handleCraftWishlist}
+              disabled={wishSummary.missing === 0 || !wishSummary.affordable}
+              title={
+                wishSummary.missing === 0
+                  ? 'Wishlist is complete or empty'
+                  : wishSummary.affordable
+                    ? `Craft ${wishSummary.missing} missing wishlist copies for ${wishSummary.cost} dust`
+                    : `Need ${wishSummary.cost - dust} more dust to craft your wishlist`
+              }
+            >
+              ★ Craft wishlist ({wishSummary.missing}) — {wishSummary.cost} <DustIcon size={12} />
+            </button>
           </div>
 
+          {(kindFilter === 'all' || kindFilter === 'boss') && (
+          <>
           <div className="builder-section-head">
             <h3>Bosses</h3>
             <span className="builder-section-note">
@@ -567,6 +640,11 @@ export default function CollectionScreen({ profile, setProfile }) {
             </div>
           )}
 
+          </>
+          )}
+
+          {(kindFilter === 'all' || kindFilter === 'spell') && (
+          <>
           <div className="builder-section-head builder-section-head--spells">
             <h3>Spells</h3>
             <span className="builder-section-note">{visibleSpells.length} shown · cast 1 per turn</span>
@@ -670,6 +748,11 @@ export default function CollectionScreen({ profile, setProfile }) {
             </div>
           )}
 
+          </>
+          )}
+
+          {(kindFilter === 'all' || kindFilter === 'terrain') && (
+          <>
           <div className="builder-section-head builder-section-head--spells">
             <h3>Terrain</h3>
             <span className="builder-section-note">{visibleTerrains.length} shown · 1 per deck · modifies the battle</span>
@@ -771,6 +854,8 @@ export default function CollectionScreen({ profile, setProfile }) {
                 );
               })}
             </div>
+          )}
+          </>
           )}
         </section>
 

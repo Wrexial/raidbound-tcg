@@ -12,8 +12,12 @@ import {
   ensureDaily,
   getDailyState,
   recordDailyLogin,
+  getDailyLoginReward,
+  getWeeklyState,
+  getExpansionCompletion,
   recordBossMastery,
 } from './game/collection.js';
+import { EXPANSIONS } from './data/expansions.js';
 import { recordArenaBattle, ARENA_MAX_WINS } from './game/arena.js';
 import {
   recordCampaignResult,
@@ -184,6 +188,10 @@ export default function App() {
       if (params.get('deck')) return 'decks';
       if (params.get('pvp')) return 'modes';
       if (params.get('trade')) return 'trade';
+      const requested = params.get('tab');
+      if (['play', 'modes', 'decks', 'collection', 'trade', 'packs', 'achievements'].includes(requested)) {
+        return requested;
+      }
       return 'play';
     } catch {
       return 'play';
@@ -208,6 +216,8 @@ export default function App() {
   const [crawl, setCrawl] = useState(() => readStored(CRAWL_KEY));
   const [campaignChapterId, setCampaignChapterId] = useState(readChapter);
   const cloudSync = useCloudSync(profile, setProfile);
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
+  const [loginNotice, setLoginNotice] = useState(null);
 
   useEffect(() => {
     saveProfile(profile);
@@ -218,7 +228,30 @@ export default function App() {
     root.classList.toggle('high-contrast', !!profile.settings?.highContrast);
     root.classList.toggle('large-text', !!profile.settings?.largeText);
     root.classList.toggle('reduced-motion', !!profile.settings?.reducedMotion);
-  }, [profile.settings?.highContrast, profile.settings?.largeText, profile.settings?.reducedMotion]);
+    root.classList.toggle('no-foil', profile.settings?.foilEffects === false);
+  }, [
+    profile.settings?.highContrast,
+    profile.settings?.largeText,
+    profile.settings?.reducedMotion,
+    profile.settings?.foilEffects,
+  ]);
+
+  useEffect(() => {
+    const onOnline = () => setOnline(true);
+    const onOffline = () => setOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!loginNotice) return undefined;
+    const timer = setTimeout(() => setLoginNotice(null), 7000);
+    return () => clearTimeout(timer);
+  }, [loginNotice]);
 
   useEffect(() => {
     ensureMusicStarted();
@@ -292,7 +325,12 @@ export default function App() {
 
   useEffect(() => {
     // Roll daily quests over and record a new-day login streak when navigating around.
+    const info = getDailyLoginReward(profile);
+    if (!info.alreadyClaimed) {
+      setLoginNotice({ reward: info.reward, streak: info.streak });
+    }
     setProfile((prev) => recordDailyLogin(ensureDaily(prev)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
   function startArenaBattle(playerDeck, aiDeck) {
@@ -866,9 +904,17 @@ export default function App() {
 
   const dailyState = getDailyState(profile);
   const achState = getAchievementsState(profile);
+  const weeklyState = getWeeklyState(profile);
+  const expansionRewardReady = EXPANSIONS.some((exp) => {
+    const completion = getExpansionCompletion(profile, exp.id);
+    return completion.complete && !completion.claimed;
+  });
   const badges = {
     packs:
-      dailyState.packAvailable || dailyState.quests.some((q) => q.complete && !q.claimed),
+      dailyState.packAvailable ||
+      dailyState.quests.some((q) => q.complete && !q.claimed) ||
+      weeklyState.quests.some((q) => q.complete && !q.claimed) ||
+      expansionRewardReady,
     trade: (profile.trades?.created || []).some((t) => t.status === 'accepted'),
     achievements: achState.some((a) => a.complete && !a.claimed),
     modes:
@@ -881,7 +927,7 @@ export default function App() {
     profile.settings?.highContrast ? 'high-contrast' : ''
   } ${profile.settings?.largeText ? 'large-text' : ''} ${
     profile.settings?.reducedMotion ? 'reduced-motion' : ''
-  }`.trim();
+  } ${profile.settings?.foilEffects === false ? 'no-foil' : ''}`.trim();
   const syncInfo = (() => {
     if (cloudSync.conflict) {
       return { key: 'conflict', label: 'Sync conflict', title: 'Open Awards → Stats, Cosmetics & Save to resolve the save conflict.' };
@@ -917,6 +963,25 @@ export default function App() {
         sync={syncInfo}
         onRules={() => setShowRules(true)}
       />
+
+      {!online && (
+        <div className="connection-banner" role="status">
+          ⚠️ You're offline — battles, packs and collection still work. PvP, cloud sync and Trade Post need a connection.
+        </div>
+      )}
+      {loginNotice && (
+        <div className="app-notice" role="status">
+          🎁 Daily login reward: +{loginNotice.reward} coins · {loginNotice.streak}-day streak!
+          <button
+            type="button"
+            className="app-notice__close"
+            onClick={() => setLoginNotice(null)}
+            aria-label="Dismiss daily login notice"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       <Suspense fallback={<div className="menu"><p className="page-sub">Loading…</p></div>}>
         {tab === 'play' && (

@@ -168,8 +168,13 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   of their turn.
 - **AI speed toggle** — switch AI turn pacing between 1×, 2× and instant in the battle topbar;
   the setting is remembered.
-- **Daily rewards & quests** — claim a free booster pack every day and complete four daily
-  quests (win a battle, cast spells, play bosses, open packs) for bonus coins.
+- **Daily & weekly rewards** — claim a free booster pack every day, complete four daily
+  quests and four weekly quests (win battles, cast spells, play bosses, open packs) for coins
+  and dust; daily login rewards are granted automatically with a streak notice.
+- **Collection & deck QOL** — rarity completion bars, card-kind filters (Bosses/Spells/
+  Terrains), bulk **Craft wishlist** button, Starred deck filter, match-history mode/result/
+  search filters, Pack Legendary pity progress bar, and a trade offer status/search filter with
+  expiry countdown + copyable trade summaries.
 - **Cloud leaderboard (optional)** — a Netlify Function + Netlify Blobs powers online Boss Rush,
   Raid Crawl, Daily, Brawl, PvP Duel and Raid Boss leaderboards from Awards → Stats,
   Cosmetics & Save. Offline/static previews fail gracefully and local stats are unaffected.
@@ -181,8 +186,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Stats, history & save backup** — level/XP progress, win rate, best single hit, campaign
   completion bars, recent match history, cosmetic selection, and **Export / Import Save** JSON
   backups in Awards → Stats, Cosmetics & Save.
-- **PWA / offline support** — installable web app manifest with icons, a service worker caching
-  the app shell/assets, and an in-app **new version available** reload prompt.
+- **PWA / offline support** — installable web app manifest with app shortcuts and icons, a
+  service worker caching the app shell/assets, an in-app **new version available** reload
+  prompt, and an offline/online connection banner.
 - **Trading Post & Daily Trade Caravan** — a real TCG trading layer: create async trade offers
   backed by a Netlify Function + Blobs (shareable `RBX-XXXXXX` codes, `?trade=CODE` invite
   links, wishlist-match badges on looked-up offers, escrowed cards, cancel/claim flows), plus
@@ -191,7 +197,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   to sync your save across devices (Awards → Stats, Cosmetics & Save → Cloud Sync).
   Local-first: disconnected/offline play is unchanged; conflicts are resolved with clear
   “Use Cloud Save” / “Upload This Device” choices.
-- **178 unit tests + browser smoke suite** covering the battle engine, boss keywords (including Summon tokens,
+- **182 unit tests + browser smoke suite** covering the battle engine, boss keywords (including Summon tokens,
   Lifesteal and Momentum), boss passives, Raid Leaders, battle modifiers, Terrain cards & Battle Arenas, AI
   difficulties, expansion packs, Campaign, Boss Rush, Daily Challenge, Tavern Brawl,
   Raid Crawl, Sandbox, guided tutorial, deck analysis, RB2 share codes, Achievements,
@@ -485,7 +491,16 @@ The Packs tab has a daily panel that resets at local midnight:
 | Play 5 boss cards | 50 coins |
 | Open 2 packs | 50 coins |
 
-Progress (coins, dust, collection, decks, stats, daily quest progress) is stored in
+**Weekly quests** reset each ISO week and share progress metrics with daily quests:
+
+| Weekly quest | Reward |
+| --- | --- |
+| Win 5 battles | 300 coins + 20 dust |
+| Cast 15 spells | 200 coins |
+| Play 25 boss cards | 150 coins |
+| Open 10 packs | 200 coins |
+
+Progress (coins, dust, collection, decks, stats, daily/weekly quest progress) is stored in
 `localStorage` under the key `raidbound-save-v1`. Older version-2 saves are migrated
 automatically; version-1 saves reset to the starter profile. To reset progress, clear the
 site's local storage or run `localStorage.removeItem('raidbound-save-v1')` in the browser
@@ -666,12 +681,13 @@ The **Rush** tab is a no-entry-fee, eight-wave survival gauntlet:
 
 ### Achievements & titles
 
-The **Awards** tab tracks 32 achievements, including First Blood, Raid Veteran, Pack Rat,
+The **Awards** tab tracks 37 achievements, including First Blood, Raid Veteran, Pack Rat,
 Collector, Legend Hunter, Spellbook, World Tour, Arena Champion, Arena Veteran, Campaign
 Trail, Chapter Master, Raidbound Champion, Gauntlet Champion, Endless Conqueror, Master
 Crafter, Dust Buster, Daily Devotee, Rising Raid Leader, Veteran Commander, Dedicated Raider,
 Brawl Champion, Puzzle Master, Crawl Conqueror, Raid Boss Slayer, Raid Boss Legend,
-Duelist, Gladiator, Hat Trick and Trade Baron. Progress is
+Duelist, Gladiator, Hat Trick, Trade Baron, Pack Fanatic, PvP Veteran, Trade Magnate,
+Master Craftsman and Arena Regular. Progress is
 derived from your save automatically; completed achievements can be claimed once for
 coins/dust and, for some, a cosmetic title. Claimed titles can be equipped from the Awards
 tab and appear as a chip on the Battle screen.
@@ -683,6 +699,7 @@ tab and appear as a chip on the Battle screen.
 - Campaign progress bars for all 12 chapters and a recent match history table.
 - Cosmetic card backs and menu themes unlocked by level, rewards, or the coin shop
   (10 card backs, 6 themes; fastest Raid Boss clear turns are tracked per boss).
+- Display toggles for High Contrast, Larger Text, Reduced Motion and Legendary Foil Effects.
 - Save Data: **Export Save** downloads a JSON backup; **Import Save** restores and migrates
   one from a file.
 
@@ -927,7 +944,7 @@ battles.
 │  │  ├─ raidBosses.js        # 8 synthetic Raid Boss cards + definitions (not collectible)
 │  │  ├─ leaders.js           # 8 Raid Leaders + once-per-game commander powers (per deck)
 │  │  ├─ worldBosses.js       # 69 generated open-world bosses (from the catalog)
-│  │  ├─ achievements.js      # 32 achievement definitions, rewards and titles
+│  │  ├─ achievements.js      # 37 achievement definitions, rewards and titles
 │  │  ├─ cosmetics.js         # Card backs (incl. Raid Breaker) + menu themes unlocked by level/rewards
 │  │  ├─ campaign.js          # 12 expansion chapters, 48 deterministic preset missions
 │  │  ├─ decks.js             # 5 preset AI decks
@@ -1076,7 +1093,7 @@ npm test
 npm run smoke   # builds, then drives headless Chrome/Edge via CDP
 ```
 
-The unit suite (178 tests) covers:
+The unit suite (182 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 24 spells, 24 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -1161,6 +1178,8 @@ The unit suite (178 tests) covers:
   lines verified as losing; weekly Puzzle Rush bonus; guided tutorial steps
 - Daily login streak/gap behavior, daily quest pool rerolls, new achievement metrics, and
   history metadata sanitization
+- improvements batch 2: weekly quests/reset, wishlist bulk craft, collection rarity/kind
+  filters, favorite decks, trade expiry/summary helpers, daily login preview, and foil toggle
 - Trading Post: escrow/cancel/accept/claim state transitions, server-success-only escrow,
   daily Trade Caravan generation/claims, and trade save normalization
 - Cloud sync: disabled-without-config, push/pull/none/conflict decisions and sync metadata
@@ -1168,8 +1187,8 @@ The unit suite (178 tests) covers:
 
 The browser smoke suite (`scripts/browser-smoke.mjs`) starts Vite preview + headless Chrome/Edge
 over the Chrome DevTools Protocol and checks: Battle hub load, cloud sync chip, Deck Builder
-opening-hand simulator + Duplicate, Collection Owned/Missing filters + owned sort, legendary foil
-render + preview, Trade Post,
+opening-hand simulator + Duplicate, Collection Owned/Missing filters + owned sort, rarity/kind
+filters, legendary foil render + preview, Packs weekly quests/pity meter, Trade Post,
 PvP Duel route, Awards, mobile bottom-nav/no horizontal overflow, no uncaught exceptions and
 no error-boundary trigger.
 

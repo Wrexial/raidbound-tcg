@@ -9,7 +9,20 @@ import {
   buyCosmetic,
   setCardBack,
   setTheme,
+  WEEKLY_QUESTS,
+  weekKeyForDate,
+  ensureWeekly,
+  getWeeklyState,
+  recordQuestProgress,
+  claimWeeklyQuestReward,
+  getWishlistCraftSummary,
+  craftWishlistMissing,
+  getCollectionRarityProgress,
+  toggleFavoriteDeck,
+  getDailyLoginReward,
+  recordDailyLogin,
 } from '../src/game/collection.js';
+import { filterAndSortDecks, getDeckCategoryCounts } from '../src/game/deckFilters.js';
 import { COSMETIC_SHOP, CARD_BACKS, THEMES } from '../src/data/cosmetics.js';
 import {
   recordRaidBossResult,
@@ -23,6 +36,8 @@ import { buildBattleSummary } from '../src/game/share.js';
 import {
   analyzeTradeMatch,
   buildTradeInviteUrl,
+  formatTradeExpiry,
+  formatTradeOfferSummary,
 } from '../src/game/trading.js';
 import { LEADERBOARD_MODES } from '../src/game/online.js';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID } from '../src/data/achievements.js';
@@ -140,6 +155,12 @@ test('normalizeProfile preserves the reducedMotion setting', () => {
   };
   assert.equal(normalizeProfile(raw).settings.reducedMotion, true);
   assert.equal(createStarterProfile().settings.reducedMotion, false);
+  const noFoil = normalizeProfile({
+    ...profile,
+    settings: { ...profile.settings, foilEffects: false },
+  });
+  assert.equal(noFoil.settings.foilEffects, false);
+  assert.equal(createStarterProfile().settings.foilEffects, true);
 });
 
 
@@ -196,4 +217,98 @@ test('raid boss roster has 10 bosses and records fastest clear turns and saves',
     raidBosses: { ...faster.profile.raidBosses, bestTurns: { nefarian: 7, bogus: 2, bad: -1 } },
   });
   assert.deepEqual(normalized.raidBosses.bestTurns, { nefarian: 7 });
+});
+
+
+test('weekly quests progress alongside dailies and reset by week', () => {
+  assert.ok(WEEKLY_QUESTS.length >= 4);
+  const day = new Date('2026-10-05T12:00:00');
+  const key = weekKeyForDate(day);
+  let profile = ensureWeekly(createStarterProfile(), day);
+  assert.equal(profile.weekly.weekKey, key);
+  let state = getWeeklyState(profile, day);
+  assert.equal(state.quests.every((q) => q.progress === 0), true);
+
+  for (let i = 0; i < 5; i += 1) profile = recordQuestProgress(profile, 'wins', 1, day);
+  assert.equal(profile.weekly.progress.wins, 5);
+  assert.equal(profile.daily.progress.wins, 5);
+  state = getWeeklyState(profile, day);
+  const winsQuest = state.quests.find((q) => q.metric === 'wins');
+  assert.equal(winsQuest.complete, true);
+  const claimed = claimWeeklyQuestReward(profile, winsQuest.id, day);
+  assert.equal(claimed.coins, profile.coins + winsQuest.coins);
+  assert.equal(claimed.dust, profile.dust + winsQuest.dust);
+  assert.throws(() => claimWeeklyQuestReward(claimed, winsQuest.id, day), /already claimed/i);
+
+  const nextWeek = new Date('2026-10-13T12:00:00');
+  const rolled = ensureWeekly(claimed, nextWeek);
+  assert.equal(rolled.weekly.weekKey, weekKeyForDate(nextWeek));
+  assert.equal(rolled.weekly.progress.wins, 0);
+  assert.deepEqual(rolled.weekly.claimed, []);
+});
+
+test('wishlist bulk crafting and collection rarity progress helpers work', () => {
+  const start = createStarterProfile();
+  const profile = {
+    ...start,
+    dust: 5000,
+    wishlist: ['deathwing', 'onyxia'],
+    collection: { ...start.collection, deathwing: 0, onyxia: 1 },
+  };
+  const summary = getWishlistCraftSummary(profile);
+  assert.equal(summary.missing, 3);
+  assert.equal(summary.affordable, true);
+  assert.ok(summary.cost > 0);
+  const res = craftWishlistMissing(profile);
+  assert.equal(res.crafted.length, 3);
+  assert.equal(res.profile.collection.deathwing, 2);
+  assert.equal(res.profile.collection.onyxia, 2);
+  assert.equal(res.profile.dust, 5000 - summary.cost);
+  assert.equal(res.profile.stats.cardsCrafted, start.stats.cardsCrafted + 3);
+  assert.throws(() => craftWishlistMissing(res.profile), /no missing copies/i);
+  assert.throws(() => craftWishlistMissing({ ...profile, dust: 0 }), /more dust/i);
+
+  const progress = getCollectionRarityProgress(start);
+  const total = Object.values(progress).reduce((sum, row) => sum + row.total, 0);
+  assert.equal(total, 1184);
+  assert.ok(progress.legendary.owned >= 0 && progress.legendary.owned <= progress.legendary.total);
+});
+
+test('favorite decks toggle and filter with Starred category counts', () => {
+  const start = createStarterProfile();
+  const deckId = start.decks[1].id;
+  const next = toggleFavoriteDeck(start, deckId);
+  assert.ok(next.favoriteDecks.includes(deckId));
+  const counts = getDeckCategoryCounts(next.decks, next.favoriteDecks);
+  assert.equal(counts.favorites, 1);
+  const filtered = filterAndSortDecks(next.decks, next, { category: 'favorites' });
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].deck.id, deckId);
+  assert.deepEqual(toggleFavoriteDeck(next, deckId).favoriteDecks, []);
+  assert.equal(toggleFavoriteDeck(start, 'bogus'), start);
+  const normalized = normalizeProfile(next);
+  assert.deepEqual(normalized.favoriteDecks, [deckId]);
+});
+
+test('trade expiry/summary helpers and daily login reward preview work', () => {
+  const now = new Date('2026-10-05T12:00:00');
+  assert.equal(formatTradeExpiry(now.getTime() + 30 * 60000, now), '30m left');
+  assert.equal(formatTradeExpiry(now.getTime() + 5 * 3600000, now), '5h left');
+  assert.equal(formatTradeExpiry(now.getTime() + 3 * 86400000, now), '3d left');
+  assert.equal(formatTradeExpiry(now.getTime() - 1000, now), 'Expired');
+  const summary = formatTradeOfferSummary(
+    { code: 'RBX-ABC234', senderName: 'Alice', give: ['ragnaros'], want: ['onyxia'] },
+    'RBX-ABC234',
+  );
+  assert.match(summary, /RBX-ABC234/);
+  assert.match(summary, /They give: Ragnaros/);
+  assert.match(summary, /They want: Onyxia/);
+
+  const start = createStarterProfile();
+  const preview = getDailyLoginReward(start, now);
+  assert.equal(preview.alreadyClaimed, false);
+  assert.equal(preview.reward, 25);
+  const logged = recordDailyLogin(start, now);
+  assert.equal(logged.coins, start.coins + preview.reward);
+  assert.equal(getDailyLoginReward(logged, now).alreadyClaimed, true);
 });

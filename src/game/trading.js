@@ -20,6 +20,37 @@ export const MAX_CREATED_TRADES = 20;
 export const MAX_TRADE_HISTORY = 30;
 export const TRADE_EXPIRY_DAYS = 7;
 
+/** Human-readable expiry countdown for a trade offer. */
+export function formatTradeExpiry(expiresAt, now = Date.now()) {
+  const end = Number(expiresAt) || 0;
+  if (!end) return '';
+  const current = now instanceof Date ? now.getTime() : Number(now) || Date.now();
+  const ms = end - current;
+  if (ms <= 0) return 'Expired';
+  const mins = Math.ceil(ms / 60000);
+  if (mins < 60) return `${mins}m left`;
+  const hours = Math.ceil(ms / 3600000);
+  if (hours < 48) return `${hours}h left`;
+  return `${Math.ceil(ms / 86400000)}d left`;
+}
+
+/** Plain-text offer summary for sharing in chat. */
+export function formatTradeOfferSummary(offer, code = '') {
+  if (!offer) return '';
+  const cardList = (ids) =>
+    (Array.isArray(ids) ? ids : [])
+      .map((id) => CARDS[id]?.name || id)
+      .join(', ');
+  const give = cardList(offer.give);
+  const want = cardList(offer.want);
+  const tradeCode = code || offer.code || '';
+  const lines = [`Raidbound TCG trade${tradeCode ? ` ${tradeCode}` : ''}`];
+  if (offer.senderName) lines.push(`From: ${offer.senderName}`);
+  lines.push(`They give: ${give || 'Nothing'}`);
+  lines.push(`They want: ${want || 'Gift (nothing requested)'}`);
+  return lines.join('\n');
+}
+
 /** Build a shareable invite URL that opens the Trade tab with the code prefilled. */
 export function buildTradeInviteUrl(code, origin, pathname) {
   const clean = String(code || '').trim().toUpperCase();

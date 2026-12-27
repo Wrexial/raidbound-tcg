@@ -16,6 +16,8 @@ import {
   MAX_TRADE_CARDS,
   analyzeTradeMatch,
   buildTradeInviteUrl,
+  formatTradeExpiry,
+  formatTradeOfferSummary,
 } from '../game/trading.js';
 import { Emblem } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
@@ -91,6 +93,8 @@ export default function TradeScreen({ profile, setProfile, initialCode = null })
   const [lookupLoading, setLookupLoading] = useState(false);
   const [myError, setMyError] = useState(null);
   const [myLoading, setMyLoading] = useState(false);
+  const [myStatusFilter, setMyStatusFilter] = useState('all');
+  const [myQuery, setMyQuery] = useState('');
   const refreshedRef = useRef(false);
   const handledInitialCodeRef = useRef('');
 
@@ -115,6 +119,19 @@ export default function TradeScreen({ profile, setProfile, initialCode = null })
   const caravanOffers =
     profile.trades?.caravan?.date === todayKey ? profile.trades.caravan.offers || [] : [];
   const createdTrades = profile.trades?.created || [];
+  const mq = myQuery.trim().toLowerCase();
+  const filteredCreatedTrades = createdTrades.filter((trade) => {
+    if (myStatusFilter !== 'all' && trade.status !== myStatusFilter) return false;
+    if (!mq) return true;
+    const hay = [
+      trade.code,
+      ...(trade.give || []).map((id) => CARDS[id]?.name || id),
+      ...(trade.want || []).map((id) => CARDS[id]?.name || id),
+    ]
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(mq);
+  });
   const history = profile.trades?.history || [];
   const traderName = name.trim() || 'Anonymous';
 
@@ -533,6 +550,18 @@ export default function TradeScreen({ profile, setProfile, initialCode = null })
                   <span className={`trade-status trade-status--${lookup.offer.status}`}>
                     {STATUS_LABEL[lookup.offer.status] || lookup.offer.status}
                   </span>
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={() =>
+                      copyText(
+                        formatTradeOfferSummary(lookup.offer, lookup.code),
+                        'Trade summary copied!',
+                      )
+                    }
+                  >
+                    Copy Summary
+                  </button>
                 </div>
                 <p className="pack-note">
                   Offered by <b>{lookup.offer.senderName}</b>
@@ -676,13 +705,40 @@ export default function TradeScreen({ profile, setProfile, initialCode = null })
             {myError}
           </p>
         )}
+        {createdTrades.length > 0 && (
+          <div className="trade-filters">
+            <input
+              type="search"
+              className="collection-search"
+              placeholder="Search code or card…"
+              value={myQuery}
+              onChange={(e) => setMyQuery(e.target.value)}
+              aria-label="Search my trade offers"
+            />
+            <select
+              className="collection-select"
+              value={myStatusFilter}
+              onChange={(e) => setMyStatusFilter(e.target.value)}
+              aria-label="Filter trade offers by status"
+            >
+              <option value="all">All statuses</option>
+              <option value="open">Open</option>
+              <option value="accepted">Accepted — claim</option>
+              <option value="completed">Completed</option>
+              <option value="expired">Expired</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+        )}
         {createdTrades.length === 0 ? (
           <p className="pack-note">
             No offers created yet. Create one above and share its code with another player.
           </p>
+        ) : filteredCreatedTrades.length === 0 ? (
+          <p className="pack-note">No trade offers match these filters.</p>
         ) : (
           <div className="my-trades-list">
-            {createdTrades.map((trade) => {
+            {filteredCreatedTrades.map((trade) => {
               return (
                 <article className="my-trade-row" key={trade.code}>
                   <div className="my-trade-row__head">
@@ -690,6 +746,14 @@ export default function TradeScreen({ profile, setProfile, initialCode = null })
                     <span className={`trade-status trade-status--${trade.status}`}>
                       {STATUS_LABEL[trade.status] || trade.status}
                     </span>
+                    {trade.expiresAt ? (
+                      <span
+                        className={`trade-expiry ${formatTradeExpiry(trade.expiresAt) === 'Expired' ? 'is-expired' : ''}`}
+                        title={new Date(trade.expiresAt).toLocaleString()}
+                      >
+                        ⏳ {formatTradeExpiry(trade.expiresAt)}
+                      </span>
+                    ) : null}
                     <button
                       type="button"
                       className="btn btn--ghost"
@@ -703,6 +767,21 @@ export default function TradeScreen({ profile, setProfile, initialCode = null })
                       onClick={() => copyInviteLink(trade.code)}
                     >
                       Invite Link
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--ghost"
+                      onClick={() =>
+                        copyText(
+                          formatTradeOfferSummary(
+                            { ...trade, senderName: profile.onlineName || 'You' },
+                            trade.code,
+                          ),
+                          'Trade summary copied!',
+                        )
+                      }
+                    >
+                      Copy Summary
                     </button>
                   </div>
                   <div className="my-trade-row__cards">

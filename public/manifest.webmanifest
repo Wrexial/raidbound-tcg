@@ -1,7 +1,7 @@
 {
   "name": "Raidbound TCG",
   "short_name": "Raidbound",
-  "description": "A fast, simple WoW raid-boss trading card game — battles, Campaign, Boss Rush, Arena and Daily Challenges.",
+  "description": "A fast, simple WoW raid-boss trading card game — battles, Campaign, Boss Rush, Raid Boss, Puzzles, PvP and Daily Challenges.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -27,5 +27,44 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Battle",
+      "short_name": "Battle",
+      "url": "/",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Packs & Quests",
+      "short_name": "Packs",
+      "url": "/?tab=packs",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Collection",
+      "short_name": "Cards",
+      "url": "/?tab=collection",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "categories": [
+    "games",
+    "entertainment"
   ]
 }

@@ -3018,3 +3018,140 @@
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Weekly quests, collection progress, filters, notices & foil toggle
+   --------------------------------------------------------------------------- */
+.weekly-panel {
+  grid-template-columns: 1fr;
+  margin-top: 12px;
+}
+.weekly-panel .daily-card {
+  width: 100%;
+}
+
+.collection-rarity {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.1));
+  background: rgba(255, 255, 255, 0.025);
+}
+.collection-rarity__row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+.collection-rarity__name {
+  font-weight: 700;
+}
+.collection-rarity__row b {
+  color: var(--gold-bright, #e9c877);
+  font-size: 11px;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .collection-rarity {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.kind-filter {
+  width: 100%;
+  margin-bottom: 2px;
+}
+
+.history-filters,
+.trade-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.history-filters .collection-search,
+.trade-filters .collection-search {
+  flex: 1 1 180px;
+  min-width: 140px;
+}
+.history-filters .collection-select,
+.trade-filters .collection-select {
+  flex: 0 1 auto;
+}
+
+.trade-expiry {
+  font-size: 11px;
+  color: var(--muted, #c7bdd6);
+  white-space: nowrap;
+}
+.trade-expiry.is-expired {
+  color: #ff9a9a;
+  font-weight: 600;
+}
+
+.pity-meter {
+  margin-top: 10px;
+  max-width: 420px;
+}
+.pity-meter__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--muted, #c7bdd6);
+}
+
+.connection-banner {
+  position: relative;
+  z-index: 40;
+  padding: 8px 16px;
+  text-align: center;
+  background: rgba(110, 36, 40, 0.94);
+  border-bottom: 1px solid rgba(255, 150, 120, 0.45);
+  color: #fff3e6;
+  font-size: 12px;
+}
+.app-notice {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(233, 200, 119, 0.55);
+  background: linear-gradient(135deg, rgba(45, 32, 72, 0.98), rgba(24, 16, 42, 0.98));
+  color: #f6ecd6;
+  font-size: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+.app-notice__close {
+  background: none;
+  border: none;
+  color: #e9c877;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.no-foil .card__foil,
+.no-foil .col-card.is-legendary::before,
+.no-foil .deck-item.is-legendary .deck-item__art::after,
+.no-foil .unit--legendary .unit__art::after {
+  display: none !important;
+  animation: none !important;
+}
+.no-foil .card--legendary .card__art::after,
+.no-foil .card--legendary .card__gem {
+  animation: none !important;
+}

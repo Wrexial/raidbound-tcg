@@ -427,6 +427,7 @@ test('normalizeProfile preserves new QOL fields and sanitizes them', () => {
     highContrast: true,
     largeText: true,
     reducedMotion: false,
+    foilEffects: true,
   });
   assert.deepEqual(norm.mastery, { ragnaros: 12, onyxia: 4 });
   assert.deepEqual(norm.wishlist, ['deathwing']);

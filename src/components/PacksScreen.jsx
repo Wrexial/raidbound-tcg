@@ -17,6 +17,9 @@ import {
   openPack,
   claimDailyPack,
   claimQuestReward,
+  claimWeeklyQuestReward,
+  getWeeklyState,
+  getDailyLoginReward,
   rerollDailyQuest,
   getDailyState,
   getExpansionCompletion,
@@ -79,6 +82,9 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
   );
   const canAfford = profile.coins >= PACK_COST;
   const daily = getDailyState(profile);
+  const weekly = getWeeklyState(profile);
+  const loginInfo = getDailyLoginReward(profile);
+  const nextLoginGift = 20 + Math.min((profile.login?.streak || 0) + 1, 7) * 5;
   const selectedExpansion = EXPANSION_BY_ID[expansionId] || EXPANSION_BY_ID.classic;
   const selectedExpansionCount = EXPANSION_BOSS_COUNTS[expansionId] || 0;
   const expansionBossIds = Object.values(EXPANSION_BOSS_POOLS[expansionId] || {}).flat();
@@ -249,6 +255,22 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
     }
   }
 
+  function handleClaimWeeklyQuest(questId) {
+    try {
+      const quest = weekly.quests.find((q) => q.id === questId);
+      const next = claimWeeklyQuestReward(profile, questId);
+      setProfile(next);
+      playSound('coin');
+      if (quest) {
+        setToast(
+          `+${quest.coins} coins${quest.dust ? `, +${quest.dust} dust` : ''} — weekly quest complete!`,
+        );
+      }
+    } catch (err) {
+      setToast(err.message);
+    }
+  }
+
   function handleRerollQuest(questId) {
     try {
       const res = rerollDailyQuest(profile, questId, new Date(), Math.random);
@@ -362,7 +384,9 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
           <p className="daily-streak-line">
             🔥 Login streak: <b>{profile.login?.streak || 0}</b> day
             {(profile.login?.streak || 0) === 1 ? '' : 's'} (best {profile.login?.best || 0}) —
-            daily login gifts are added automatically.
+            {loginInfo.alreadyClaimed
+              ? `today's gift claimed · tomorrow +${nextLoginGift} coins`
+              : `today's gift +${loginInfo.reward} coins is added automatically`}.
           </p>
           <p className="daily-text">
             Claim one free pack every day — it opens your selected <b>{selectedExpansion.name}</b>{' '}
@@ -426,6 +450,52 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
                   ) : (
                     <>
                       <CoinIcon size={11} /> +{quest.reward}
+                    </>
+                  )}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="daily-panel weekly-panel" aria-label="Weekly quests">
+        <div className="daily-card daily-card--quests">
+          <div className="daily-card__head">
+            <span className="daily-label">Weekly Quests</span>
+            <span className="daily-status">Resets weekly · {weekly.weekKey}</span>
+          </div>
+          <div className="quest-list">
+            {weekly.quests.map((quest) => (
+              <div
+                key={quest.id}
+                className={`quest-row ${quest.complete ? 'is-complete' : ''} ${quest.claimed ? 'is-claimed' : ''}`}
+              >
+                <div className="quest-row__info">
+                  <span className="quest-row__title">{quest.label}</span>
+                  <span className="quest-row__progress">
+                    {quest.progress} / {quest.target}
+                  </span>
+                </div>
+                <div className="quest-bar" aria-hidden="true">
+                  <span
+                    style={{
+                      width: `${Math.min(100, (quest.progress / quest.target) * 100)}%`,
+                    }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className={`btn quest-row__claim ${quest.complete && !quest.claimed ? 'btn--primary' : ''}`}
+                  disabled={!quest.complete || quest.claimed}
+                  onClick={() => handleClaimWeeklyQuest(quest.id)}
+                >
+                  {quest.claimed ? (
+                    'Claimed'
+                  ) : (
+                    <>
+                      <CoinIcon size={11} /> +{quest.coins}
+                      {quest.dust ? ` · +${quest.dust} dust` : ''}
                     </>
                   )}
                 </button>
@@ -655,6 +725,22 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
                 {pityLeft === 1 ? '' : 's'}.
               </p>
             )}
+            <div
+              className="pity-meter"
+              title={`Legendary pity: ${sinceLegendary}/${LEGENDARY_PITY} packs since the last Legendary`}
+            >
+              <div className="pity-meter__head">
+                <span>Legendary pity</span>
+                <span>{sinceLegendary} / {LEGENDARY_PITY}</span>
+              </div>
+              <div className="ach-progress__bar">
+                <span
+                  style={{
+                    width: `${Math.min(100, (sinceLegendary / LEGENDARY_PITY) * 100)}%`,
+                  }}
+                />
+              </div>
+            </div>
             <p className="pack-odds">
               {PACK_EXPANSION_SLOTS} bosses from {selectedExpansion.name} + 1 wildcard boss (Rare or better) · duplicates
               become extra copies (max 2 per deck) · new cards are added to your collection

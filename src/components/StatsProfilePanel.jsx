@@ -58,6 +58,9 @@ function exportSave(profile) {
 export default function StatsProfilePanel({ profile, setProfile, setToast, cloudSync }) {
   const fileRef = useRef(null);
   const [openHistory, setOpenHistory] = useState(null);
+  const [historyMode, setHistoryMode] = useState('all');
+  const [historyResult, setHistoryResult] = useState('all');
+  const [historyQuery, setHistoryQuery] = useState('');
   const [showReplay, setShowReplay] = useState(false);
   const [lbMode, setLbMode] = useState('rush');
   const [lbEntries, setLbEntries] = useState([]);
@@ -116,6 +119,15 @@ export default function StatsProfilePanel({ profile, setProfile, setToast, cloud
     matchupMap.set(key, row);
   }
   const hasMatchupData = matchupMap.size > 0;
+
+  const hq = historyQuery.trim().toLowerCase();
+  const filteredHistory = history.filter((entry) => {
+    if (historyMode !== 'all' && entry.mode !== historyMode) return false;
+    if (historyResult === 'win' && !entry.won) return false;
+    if (historyResult === 'loss' && entry.won) return false;
+    if (!hq) return true;
+    return `${entry.deckName || ''} ${entry.opponentName || ''}`.toLowerCase().includes(hq);
+  });
 
   const activeLbMode = LEADERBOARD_MODES.find((m) => m.id === lbMode) || LEADERBOARD_MODES[0];
 
@@ -321,13 +333,52 @@ export default function StatsProfilePanel({ profile, setProfile, setToast, cloud
         <section className="awards-titles">
           <div className="awards-titles__head">
             <h2>Match History</h2>
-            <span className="builder-section-note">Last {Math.min(history.length, 25)} games</span>
+            <span className="builder-section-note">
+              {filteredHistory.length} of {history.length} games
+            </span>
           </div>
+          {history.length > 0 && (
+            <div className="history-filters">
+              <select
+                className="collection-select"
+                value={historyMode}
+                onChange={(e) => setHistoryMode(e.target.value)}
+                aria-label="Filter match history by mode"
+              >
+                <option value="all">All modes</option>
+                {Object.entries(MODE_LABELS).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="collection-select"
+                value={historyResult}
+                onChange={(e) => setHistoryResult(e.target.value)}
+                aria-label="Filter match history by result"
+              >
+                <option value="all">All results</option>
+                <option value="win">Wins</option>
+                <option value="loss">Losses</option>
+              </select>
+              <input
+                type="search"
+                className="collection-search"
+                placeholder="Search deck or opponent…"
+                value={historyQuery}
+                onChange={(e) => setHistoryQuery(e.target.value)}
+                aria-label="Search match history"
+              />
+            </div>
+          )}
           {history.length === 0 ? (
             <p className="pack-note">No battles recorded yet — play a battle to start your history.</p>
+          ) : filteredHistory.length === 0 ? (
+            <p className="pack-note">No matches fit these filters.</p>
           ) : (
             <div className="history-list">
-              {history.slice(0, 12).map((entry, i) => (
+              {filteredHistory.slice(0, 12).map((entry, i) => (
                 <div className="history-item" key={`${entry.timestamp}-${i}`}>
                   <button
                     type="button"
@@ -736,6 +787,24 @@ export default function StatsProfilePanel({ profile, setProfile, setToast, cloud
             title="Reduce animations and motion effects across the game"
           >
             ◌ Reduced Motion: {profile.settings?.reducedMotion ? 'On' : 'Off'}
+          </button>
+          <button
+            type="button"
+            className={`btn ${profile.settings?.foilEffects !== false ? 'btn--active' : ''}`}
+            onClick={() => {
+              setProfile((prev) => ({
+                ...prev,
+                settings: {
+                  ...(prev.settings || {}),
+                  foilEffects: !(prev.settings?.foilEffects !== false),
+                },
+              }));
+              playSound('click');
+            }}
+            aria-pressed={profile.settings?.foilEffects !== false}
+            title="Toggle animated legendary foil effects"
+          >
+            ✦ Legendary Foils: {profile.settings?.foilEffects !== false ? 'On' : 'Off'}
           </button>
           <button
             type="button"

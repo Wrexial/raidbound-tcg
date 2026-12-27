@@ -77,6 +77,32 @@ export const DAILY_QUEST_POOL = [
 
 export const DAILY_QUEST_BY_ID = Object.fromEntries(DAILY_QUEST_POOL.map((q) => [q.id, q]));
 
+export const WEEKLY_QUESTS = [
+  { id: 'weekly-wins', metric: 'wins', target: 5, coins: 300, dust: 20, label: 'Win 5 battles' },
+  { id: 'weekly-spells', metric: 'spells', target: 15, coins: 200, label: 'Cast 15 spells' },
+  { id: 'weekly-bosses', metric: 'bosses', target: 25, coins: 150, label: 'Play 25 boss cards' },
+  { id: 'weekly-packs', metric: 'packs', target: 10, coins: 200, label: 'Open 10 packs' },
+];
+export const WEEKLY_QUEST_BY_ID = Object.fromEntries(WEEKLY_QUESTS.map((q) => [q.id, q]));
+
+export function weekKeyForDate(date = new Date()) {
+  const src = date instanceof Date ? date : new Date(date);
+  const d = new Date(src.getFullYear(), src.getMonth(), src.getDate());
+  const day = d.getDay() || 7;
+  d.setDate(d.getDate() + 4 - day);
+  const yearStart = new Date(d.getFullYear(), 0, 1);
+  const week = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  return `${d.getFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
+function starterWeekly(key = '') {
+  return {
+    weekKey: key,
+    progress: { wins: 0, spells: 0, bosses: 0, packs: 0 },
+    claimed: [],
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Starter set
 // ---------------------------------------------------------------------------
@@ -227,6 +253,8 @@ export function createStarterProfile() {
     activeDeckId: deck.id,
     starterThemeGranted: true,
     daily: starterDaily(),
+    weekly: starterWeekly(),
+    favoriteDecks: [],
     campaign: { cleared: {}, chapterRewarded: {}, difficulty: {}, stars: {} },
     achievements: { claimed: [] },
     activeTitle: '',
@@ -236,6 +264,7 @@ export function createStarterProfile() {
       highContrast: false,
       largeText: false,
       reducedMotion: false,
+      foilEffects: true,
     },
     leaderId: DEFAULT_LEADER_ID,
     xp: 0,
@@ -396,11 +425,18 @@ export function buyDailyShopOffer(profile, date = new Date()) {
   };
 }
 
-/** Record a new day's login and bump the streak; grants a small daily coin gift. */
-export function recordDailyLogin(profile, date = new Date()) {
+/** Preview today's login gift and streak without mutating the profile. */
+export function getDailyLoginReward(profile, date = new Date()) {
   const key = resolveDateKey(date);
-  const login = profile.login || { lastDate: '', streak: 0, best: 0 };
-  if (login.lastDate === key) return profile;
+  const login = profile?.login || { lastDate: '', streak: 0, best: 0 };
+  if (login.lastDate === key) {
+    return {
+      alreadyClaimed: true,
+      reward: 0,
+      streak: login.streak || 0,
+      nextStreak: login.streak || 0,
+    };
+  }
   let streak = 1;
   if (login.lastDate) {
     const prev = new Date(`${login.lastDate}T00:00:00`);
@@ -408,13 +444,160 @@ export function recordDailyLogin(profile, date = new Date()) {
     const days = Math.round((cur.getTime() - prev.getTime()) / 86400000);
     if (days === 1) streak = (login.streak || 0) + 1;
   }
-  const reward = 20 + Math.min(streak, 7) * 5;
+  return {
+    alreadyClaimed: false,
+    reward: 20 + Math.min(streak, 7) * 5,
+    streak,
+    nextStreak: streak,
+  };
+}
+
+/** Record a new day's login and bump the streak; grants a small daily coin gift. */
+export function recordDailyLogin(profile, date = new Date()) {
+  const key = resolveDateKey(date);
+  const login = profile.login || { lastDate: '', streak: 0, best: 0 };
+  if (login.lastDate === key) return profile;
+  const info = getDailyLoginReward(profile, date);
   return {
     ...profile,
-    coins: (profile.coins || 0) + reward,
+    coins: (profile.coins || 0) + info.reward,
     xp: (profile.xp || 0) + 10,
-    login: { lastDate: key, streak, best: Math.max(login.best || 0, streak) },
+    login: {
+      lastDate: key,
+      streak: info.streak,
+      best: Math.max(login.best || 0, info.streak),
+    },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Weekly quests
+// ---------------------------------------------------------------------------
+
+export function ensureWeekly(profile, date = new Date()) {
+  const key = weekKeyForDate(date);
+  const current = profile.weekly || starterWeekly();
+  if (current.weekKey === key) return profile;
+  return { ...profile, weekly: starterWeekly(key) };
+}
+
+export function getWeeklyState(profile, date = new Date()) {
+  const key = weekKeyForDate(date);
+  const weekly = profile.weekly || starterWeekly();
+  const fresh = weekly.weekKey !== key;
+  const progress = fresh
+    ? { wins: 0, spells: 0, bosses: 0, packs: 0 }
+    : { ...weekly.progress };
+  const claimed = fresh ? [] : [...(weekly.claimed || [])];
+  return {
+    weekKey: key,
+    progress,
+    claimed,
+    quests: WEEKLY_QUESTS.map((quest) => {
+      const value = progress[quest.metric] || 0;
+      return {
+        ...quest,
+        reward: quest.coins,
+        progress: Math.min(value, quest.target),
+        complete: value >= quest.target,
+        claimed: claimed.includes(quest.id),
+      };
+    }),
+  };
+}
+
+export function claimWeeklyQuestReward(profile, questId, date = new Date()) {
+  const quest = WEEKLY_QUEST_BY_ID[questId];
+  if (!quest) throw new Error('Unknown weekly quest.');
+  const withWeekly = ensureWeekly(profile, date);
+  const value = withWeekly.weekly.progress[quest.metric] || 0;
+  if (value < quest.target) throw new Error('Weekly quest is not complete yet.');
+  if ((withWeekly.weekly.claimed || []).includes(quest.id)) {
+    throw new Error('Weekly quest reward already claimed.');
+  }
+  return {
+    ...withWeekly,
+    coins: (withWeekly.coins || 0) + (quest.coins || 0),
+    dust: (withWeekly.dust || 0) + (quest.dust || 0),
+    xp: (withWeekly.xp || 0) + 50,
+    weekly: {
+      ...withWeekly.weekly,
+      claimed: [...(withWeekly.weekly.claimed || []), quest.id],
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Wishlist, collection progress & favorite decks
+// ---------------------------------------------------------------------------
+
+export function getWishlistCraftSummary(profile) {
+  const wishlist = (profile?.wishlist || []).filter((id) => CARDS[id]);
+  const collection = profile?.collection || {};
+  const items = [];
+  let missing = 0;
+  let cost = 0;
+  for (const id of wishlist) {
+    const card = CARDS[id];
+    const owned = collection[id] || 0;
+    const need = Math.max(0, MAX_COPIES - owned);
+    if (need <= 0) continue;
+    const unit = CRAFT_COST[card.rarity] || 0;
+    const total = unit * need;
+    items.push({ id, need, cost: total });
+    missing += need;
+    cost += total;
+  }
+  return {
+    missing,
+    cost,
+    items,
+    affordable: (profile?.dust || 0) >= cost,
+  };
+}
+
+export function craftWishlistMissing(profile) {
+  const summary = getWishlistCraftSummary(profile);
+  if (summary.missing === 0) throw new Error('Your wishlist has no missing copies to craft.');
+  if ((profile.dust || 0) < summary.cost) {
+    throw new Error(`You need ${summary.cost - (profile.dust || 0)} more dust to craft your wishlist.`);
+  }
+  let next = profile;
+  const crafted = [];
+  let spent = 0;
+  for (const item of summary.items) {
+    for (let i = 0; i < item.need; i += 1) {
+      const res = craftCard(next, item.id);
+      next = res.profile;
+      spent += res.spent;
+      crafted.push(item.id);
+    }
+  }
+  return { profile: next, crafted, spent };
+}
+
+export function getCollectionRarityProgress(profile) {
+  const collection = profile?.collection || {};
+  const out = {};
+  for (const rarity of RARITY_ORDER) {
+    out[rarity] = { total: 0, owned: 0 };
+  }
+  for (const card of Object.values(CARDS)) {
+    const bucket = out[card.rarity];
+    if (!bucket) continue;
+    bucket.total += 1;
+    if ((collection[card.id] || 0) > 0) bucket.owned += 1;
+  }
+  return out;
+}
+
+export function toggleFavoriteDeck(profile, deckId) {
+  if (!profile.decks?.some((d) => d.id === deckId)) return profile;
+  const current = Array.isArray(profile.favoriteDecks) ? profile.favoriteDecks : [];
+  const next = current.includes(deckId)
+    ? current.filter((id) => id !== deckId)
+    : [...current, deckId].slice(-50);
+  return { ...profile, favoriteDecks: next };
 }
 
 // ---------------------------------------------------------------------------
@@ -869,16 +1052,33 @@ export function getDailyState(profile, date = new Date()) {
 }
 
 export function recordQuestProgress(profile, metric, amount = 1, date = new Date()) {
-  if (!DAILY_QUESTS.some((q) => q.metric === metric)) return profile;
-  const withDaily = ensureDaily(profile, date);
-  const current = withDaily.daily.progress[metric] || 0;
-  return {
-    ...withDaily,
-    daily: {
-      ...withDaily.daily,
-      progress: { ...withDaily.daily.progress, [metric]: current + amount },
-    },
-  };
+  const dailyMetric = DAILY_QUESTS.some((q) => q.metric === metric);
+  const weeklyMetric = WEEKLY_QUESTS.some((q) => q.metric === metric);
+  if (!dailyMetric && !weeklyMetric) return profile;
+  let next = profile;
+  if (dailyMetric) {
+    const withDaily = ensureDaily(next, date);
+    const current = withDaily.daily.progress[metric] || 0;
+    next = {
+      ...withDaily,
+      daily: {
+        ...withDaily.daily,
+        progress: { ...withDaily.daily.progress, [metric]: current + amount },
+      },
+    };
+  }
+  if (weeklyMetric) {
+    const withWeekly = ensureWeekly(next, date);
+    const current = withWeekly.weekly.progress[metric] || 0;
+    next = {
+      ...withWeekly,
+      weekly: {
+        ...withWeekly.weekly,
+        progress: { ...withWeekly.weekly.progress, [metric]: current + amount },
+      },
+    };
+  }
+  return next;
 }
 
 export function claimQuestReward(profile, questId, date = new Date()) {
@@ -1330,6 +1530,7 @@ export function normalizeProfile(raw) {
     highContrast: !!rawSettings.highContrast,
     largeText: !!rawSettings.largeText,
     reducedMotion: !!rawSettings.reducedMotion,
+    foilEffects: rawSettings.foilEffects !== false,
   };
   const rawBonusBacks = Array.isArray(raw.bonusCardBacks) ? raw.bonusCardBacks : [];
   const shopBackIds = new Set(
@@ -1435,6 +1636,25 @@ export function normalizeProfile(raw) {
     bestTurns: raidBossBestTurns,
     allClearClaimed: !!rawRaidBosses.allClearClaimed || hasAllRaidClears,
   };
+  const rawWeekly = raw.weekly && typeof raw.weekly === 'object' ? raw.weekly : {};
+  const rawWeeklyProgress =
+    rawWeekly.progress && typeof rawWeekly.progress === 'object' ? rawWeekly.progress : {};
+  const weekly = {
+    weekKey: typeof rawWeekly.weekKey === 'string' ? rawWeekly.weekKey : '',
+    progress: {
+      wins: statNum(rawWeeklyProgress.wins),
+      spells: statNum(rawWeeklyProgress.spells),
+      bosses: statNum(rawWeeklyProgress.bosses),
+      packs: statNum(rawWeeklyProgress.packs),
+    },
+    claimed: Array.isArray(rawWeekly.claimed)
+      ? [...new Set(rawWeekly.claimed.filter((id) => WEEKLY_QUEST_BY_ID[id]))]
+      : [],
+  };
+  const deckIds = new Set(decks.map((d) => d.id));
+  const favoriteDecks = Array.isArray(raw.favoriteDecks)
+    ? [...new Set(raw.favoriteDecks.filter((id) => deckIds.has(id)))].slice(0, 50)
+    : [];
   const rawPvp = raw.pvp && typeof raw.pvp === 'object' ? raw.pvp : {};
   const pvpRecorded = Array.isArray(rawPvp.recorded)
     ? [...new Set(
@@ -1551,6 +1771,8 @@ export function normalizeProfile(raw) {
     decks,
     activeDeckId,
     daily: normalizeDaily(raw.daily, base.daily),
+    weekly,
+    favoriteDecks,
     campaign: { cleared, chapterRewarded, difficulty, stars },
     achievements: { claimed },
     activeTitle: safeTitle,

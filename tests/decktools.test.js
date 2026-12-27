@@ -100,7 +100,7 @@ test('deckFilters search, sort, group and unfinished toggle work', () => {
   const customId = profile.decks[profile.decks.length - 1].id;
   profile = setDeckCards(profile, customId, ['ragnaros', 'potion']);
   const counts = getDeckCategoryCounts(profile.decks);
-  assert.deepEqual(counts, { all: 14, starter: 1, theme: 12, custom: 1 });
+  assert.deepEqual(counts, { all: 14, starter: 1, theme: 12, custom: 1, favorites: 0 });
 
   const all = filterAndSortDecks(profile.decks, profile, { activeDeckId: profile.activeDeckId });
   assert.equal(all.length, 14);
