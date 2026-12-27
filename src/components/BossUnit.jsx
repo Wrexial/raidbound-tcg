@@ -87,9 +87,10 @@ export function BossUnit({
   const hp = effectiveHp(boss);
   const max = maxHp(boss);
   const localHit = hitFor(hit, boss);
-  const keywords = bossKeywords(card);
-  const keywordInfo = keywordTextList(card);
-  const passive = passiveOf(card);
+  const isSilenced = !!boss.silenced;
+  const keywords = isSilenced ? [] : bossKeywords(card);
+  const keywordInfo = isSilenced ? ['Silenced: keywords and passives disabled.'] : keywordTextList(card);
+  const passive = isSilenced ? null : passiveOf(card);
   const style = {
     '--tc': type.color,
     '--tc2': type.color2,
@@ -149,8 +150,9 @@ export function BossUnit({
           <Emblem name={card.emblem} className="unit__emblem unit__emblem--fallback" />
           <Portrait id={card.id} className="unit__portrait" />
           <div className="unit__art-shade" aria-hidden="true" />
-          {(keywords.length > 0 || passive) && (
+          {(keywords.length > 0 || passive || isSilenced) && (
             <div className="unit__kws unit__kws--bench">
+              {isSilenced && <span className="kw-glyph kw-glyph--silenced" title="Silenced">✕</span>}
               {keywords.map((kw) => {
                 const broken = kw === 'spellshield' && boss.shieldBroken;
                 return (
@@ -253,8 +255,9 @@ export function BossUnit({
 
         <HpBar hp={hp} max={max} />
 
-        {(keywords.length > 0 || passive) && (
+        {(keywords.length > 0 || passive || isSilenced) && (
           <div className="unit__keywords">
+            {isSilenced && <span className="keyword-chip keyword-chip--silenced">Silenced</span>}
             {keywords.map((kw) => {
               const broken = kw === 'spellshield' && boss.shieldBroken;
               return (

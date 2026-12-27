@@ -1,5 +1,12 @@
 import { PUZZLES } from '../data/puzzles.js';
-import { isPuzzleSolved, getSolvedCount } from '../game/puzzles.js';
+import {
+  isPuzzleSolved,
+  getSolvedCount,
+  getWeeklyRushPuzzle,
+  isWeeklyRushCleared,
+  PUZZLE_RUSH_BONUS_COINS,
+  PUZZLE_RUSH_BONUS_DUST,
+} from '../game/puzzles.js';
 import { CoinIcon, DustIcon } from './icons.jsx';
 import { playSound } from '../audio.js';
 
@@ -7,6 +14,8 @@ const DIFF_CLASS = { Easy: 'is-easy', Medium: 'is-medium', Hard: 'is-hard' };
 
 export default function PuzzlesScreen({ profile, onStartPuzzle }) {
   const solved = getSolvedCount(profile);
+  const weeklyRush = getWeeklyRushPuzzle(new Date());
+  const weeklyCleared = isWeeklyRushCleared(profile);
 
   return (
     <div className="menu puzzles-screen">
@@ -24,6 +33,29 @@ export default function PuzzlesScreen({ profile, onStartPuzzle }) {
           <span className="reward-chip">One-turn challenges</span>
         </div>
       </header>
+
+      <section className={`weekly-rush-banner ${weeklyCleared ? 'is-cleared' : ''}`}>
+        <div>
+          <div className="section-label">Weekly Puzzle Rush · {weeklyRush.weekKey}</div>
+          <b>{weeklyRush.puzzle.name}</b>
+          <span>
+            Clear the featured puzzle this week for an extra +{PUZZLE_RUSH_BONUS_COINS} coins and +
+            {PUZZLE_RUSH_BONUS_DUST} dust.
+          </span>
+        </div>
+        <div className="weekly-rush-banner__right">
+          <span className={`weekly-rush-status ${weeklyCleared ? 'is-done' : ''}`}>
+            {weeklyCleared ? 'Cleared this week ✓' : 'Bonus available'}
+          </span>
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => onStartPuzzle(weeklyRush.puzzleId)}
+          >
+            {weeklyCleared ? 'Replay' : 'Play Weekly Rush'}
+          </button>
+        </div>
+      </section>
 
       <div className="puzzle-grid">
         {PUZZLES.map((puzzle, idx) => {

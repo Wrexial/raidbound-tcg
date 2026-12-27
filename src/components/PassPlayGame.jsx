@@ -40,6 +40,8 @@ export default function PassPlayGame({
   playerLabel = 'Player 1',
   aiLabel = 'Player 2',
   cardBack = 'default',
+  highContrast = false,
+  largeText = false,
   onExit,
 }) {
   const [game, setGame] = useState(() =>
@@ -372,7 +374,10 @@ export default function PassPlayGame({
   const chooser = !game.players[PLAYER].active ? PLAYER : AI;
 
   return (
-    <div className="game pass-play-game" data-card-back={cardBack}>
+    <div
+      className={`game pass-play-game ${highContrast ? 'high-contrast' : ''} ${largeText ? 'large-text' : ''}`.trim()}
+      data-card-back={cardBack}
+    >
       <header className="topbar">
         <div className="topbar__brand">
           <span className="topbar__logo">Raidbound</span>
@@ -599,6 +604,16 @@ export default function PassPlayGame({
                     }
                   />
                 ))}
+            </div>
+            <div className="overlay__actions">
+              <button
+                type="button"
+                className="btn"
+                disabled={game.players[chooser].mulliganUsed}
+                onClick={() => tryRun({ type: 'mulligan', side: chooser })}
+              >
+                ↻ {game.players[chooser].mulliganUsed ? 'Mulligan Used' : 'Mulligan Hand (once)'}
+              </button>
             </div>
             <p className="overlay__hint">
               Weakness wheel: Fire ▸ Frost ▸ Nature ▸ Shadow ▸ Arcane ▸ Fel ▸ Holy ▸ Physical ▸ Fire

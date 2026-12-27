@@ -51,7 +51,14 @@ const TERRAINS_SORTED = [...TERRAIN_LIST].sort(
   (a, b) => RARITIES[a.rarity].rank - RARITIES[b.rarity].rank || a.name.localeCompare(b.name),
 );
 
-export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPlay }) {
+export default function DeckBuilder({
+  profile,
+  setProfile,
+  initialDeckId,
+  initialImportCode = null,
+  onImportCodeConsumed = null,
+  onGoPlay,
+}) {
   const [viewMode, setViewMode] = useState('builder');
   const [selectedId, setSelectedId] = useState(() => {
     if (initialDeckId && profile.decks.some((d) => d.id === initialDeckId)) return initialDeckId;
@@ -74,6 +81,19 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
     const timer = setTimeout(() => setToast(null), 2800);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => {
+    if (!initialImportCode) return;
+    setImportCode(decodeURIComponent(initialImportCode));
+    setImportError(null);
+    setModal('import');
+    try {
+      window.history.replaceState({}, '', window.location.pathname);
+    } catch {
+      // ignore history failures
+    }
+    if (onImportCodeConsumed) onImportCodeConsumed();
+  }, [initialImportCode, onImportCodeConsumed]);
 
   const deck =
     profile.decks.find((d) => d.id === selectedId) ||
@@ -290,6 +310,22 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
         .catch(() => done(fallback()));
     } else {
       done(fallback());
+    }
+  }
+
+  function copyDeckLink() {
+    const url = `${window.location.origin}/?deck=${encodeURIComponent(shareCode)}`;
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(url)
+        .then(() => {
+          setCopied(true);
+          setToast('Deck link copied!');
+          playSound('coin');
+        })
+        .catch(() => setToast('Could not copy link — copy the code instead.'));
+    } else {
+      setToast('Clipboard not available — copy the code instead.');
     }
   }
 
@@ -1208,6 +1244,9 @@ export default function DeckBuilder({ profile, setProfile, initialDeckId, onGoPl
                 onClick={() => copyShareCode(shareCode)}
               >
                 {copied ? 'Copied ✓' : 'Copy Code'}
+              </button>
+              <button type="button" className="btn" onClick={copyDeckLink}>
+                🔗 Copy Deck Link
               </button>
               <button type="button" className="btn" onClick={closeModal}>
                 Done

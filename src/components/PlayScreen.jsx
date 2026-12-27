@@ -8,6 +8,8 @@ import {
   WIN_REWARD,
   LOSS_REWARD,
   PACK_COST,
+  CRAFT_COST,
+  masteredBossIds,
 } from '../game/collection.js';
 import { HandCard } from './CardView.jsx';
 import { Emblem, TypeIcon, CoinIcon } from './icons.jsx';
@@ -16,6 +18,8 @@ import { AI_DIFFICULTIES, normalizeAiDifficulty } from '../game/ai.js';
 import { setAiDifficulty } from '../game/collection.js';
 import { levelInfo } from '../game/level.js';
 import { playSound } from '../audio.js';
+import { buildAiOpponentDeck } from '../game/aiDecks.js';
+import { BRAWL_MODIFIERS } from '../game/brawl.js';
 import { Portrait } from './Portrait.jsx';
 
 export default function PlayScreen({
@@ -24,9 +28,26 @@ export default function PlayScreen({
   onStart,
   onEditDeck,
   onGoDecks,
+  onGoCollection,
   onTutorial,
   onTutorialBattle,
 }) {
+  const [randomModifier, setRandomModifier] = useState(false);
+  const mastered = new Set(masteredBossIds(profile));
+  const wishlistCards = (profile.wishlist || [])
+    .map((id) => {
+      try {
+        return getCard(id);
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
+  const wishlistDust = wishlistCards.reduce((sum, card) => {
+    const owned = profile.collection[card.id] || 0;
+    const missing = Math.max(0, 2 - Math.min(owned, 2));
+    return sum + (CRAFT_COST[card.rarity] || 0) * missing;
+  }, 0);
   const level = levelInfo(profile.xp || 0).level;
   const difficulty = normalizeAiDifficulty(profile.settings?.aiDifficulty);
   const [selectedId, setSelectedId] = useState(
@@ -55,10 +76,19 @@ export default function PlayScreen({
 
   function start() {
     if (!selected) return;
-    const aiPreset = DECKS[Math.floor(Math.random() * DECKS.length)];
+    const aiDeck = buildAiOpponentDeck(difficulty, Math.random);
+    let rules = null;
+    let modifierName = null;
+    if (randomModifier) {
+      const mod = BRAWL_MODIFIERS[Math.floor(Math.random() * BRAWL_MODIFIERS.length)];
+      rules = { ...mod.rules };
+      modifierName = mod.name;
+    }
     onStart({
       playerDeck: deckToBattleDeck(selected),
-      aiDeck: presetToBattleDeck(aiPreset),
+      aiDeck,
+      rules,
+      modifierName,
     });
   }
 
@@ -136,11 +166,51 @@ export default function PlayScreen({
             </div>
             <p className="play-config__note">
               {difficulty === 'easy'
-                ? 'Easy: the AI attacks and plays bosses, but skips spells, leader powers and retreats.'
+                ? 'Easy: common-only AI deck — the AI attacks and plays bosses, but skips spells, leader powers and retreats.'
                 : difficulty === 'hard'
-                  ? 'Hard: the AI uses every spell, leader power and retreat in its arsenal.'
-                  : 'Normal: the AI uses spells, leader powers and smart retreats.'}
+                  ? 'Hard: epic & legendary AI deck — the AI uses every spell, leader power and retreat in its arsenal.'
+                  : 'Normal: preset raid decks — the AI uses spells, leader powers and smart retreats.'}
             </p>
+            <button
+              type="button"
+              className={`btn play-modifier-btn ${randomModifier ? 'btn--active' : ''}`}
+              onClick={() => {
+                setRandomModifier((v) => !v);
+                playSound('click');
+              }}
+              aria-pressed={randomModifier}
+              title="Apply a random Tavern Brawl modifier to both players for this casual battle."
+            >
+              🎲 Random Modifier: {randomModifier ? 'On' : 'Off'}
+            </button>
+          </div>
+
+          <div className="play-config__block">
+            <div className="play-config__head">
+              <h3>Wishlist</h3>
+              <span>{wishlistCards.length} card{wishlistCards.length === 1 ? '' : 's'}</span>
+            </div>
+            {wishlistCards.length === 0 ? (
+              <p className="play-config__note">
+                Star missing cards in the Collection tab to track crafting costs here.
+              </p>
+            ) : (
+              <>
+                <p className="play-config__note">
+                  {wishlistCards
+                    .slice(0, 4)
+                    .map((c) => c.name)
+                    .join(', ')}
+                  {wishlistCards.length > 4 ? ` +${wishlistCards.length - 4} more` : ''} —{' '}
+                  <b>{wishlistDust} dust</b> to finish missing copies.
+                </p>
+                {onGoCollection && (
+                  <button type="button" className="link-btn" onClick={onGoCollection}>
+                    Open Collection →
+                  </button>
+                )}
+              </>
+            )}
           </div>
           <div className="play-config__tutorials">
             {onTutorial && (
@@ -225,7 +295,7 @@ export default function PlayScreen({
                       return (
                         <span
                           key={`${id}-${idx}`}
-                          className="deck-emblem"
+                          className={`deck-emblem ${mastered.has(id) ? 'is-mastered' : ''}`}
                           style={{ '--tc': t.color, '--tc2': t.color2 }}
                           title={`${card.name} (${t.name})`}
                         >
@@ -261,7 +331,7 @@ export default function PlayScreen({
                     const t = TYPES[card.type];
                     return (
                       <div
-                        className="roster-item"
+                        className={`roster-item ${mastered.has(id) ? 'is-mastered' : ''}`}
                         key={`${id}-${idx}`}
                         style={{ '--tc': t.color, '--tc2': t.color2 }}
                         title={`${card.name} — ${card.title}. ${card.hp} HP. Strong against ${TYPES[t.strong].name}, weak to ${TYPES[t.weak].name}.`}

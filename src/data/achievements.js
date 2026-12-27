@@ -224,12 +224,22 @@ export const ACHIEVEMENTS = [
   {
     id: 'puzzle-master',
     name: 'Puzzle Master',
-    desc: 'Solve all 4 puzzle boards.',
+    desc: 'Solve all 6 puzzle boards.',
     metric: 'puzzlesSolved',
-    goal: 4,
+    goal: 6,
     coins: 300,
     dust: 50,
     title: 'Puzzle Master',
+  },
+  {
+    id: 'crawl-conqueror',
+    name: 'Crawl Conqueror',
+    desc: 'Clear all 7 fights of a Raid Crawl run.',
+    metric: 'crawlWins',
+    goal: 1,
+    coins: 400,
+    dust: 75,
+    title: 'Crawl Conqueror',
   },
 ];
 

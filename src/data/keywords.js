@@ -41,6 +41,12 @@ export const KEYWORDS = {
     glyph: '✥',
     description: 'When played, summons a 50 HP type-aligned token minion onto your bench if there is room.',
   },
+  lifesteal: {
+    name: 'Lifesteal',
+    short: 'Lifesteal',
+    glyph: '♥',
+    description: 'When this boss attacks and damages an enemy boss, it heals its owner 10 HP.',
+  },
 };
 
 export const KEYWORD_IDS = [
@@ -50,6 +56,7 @@ export const KEYWORD_IDS = [
   'enrage',
   'regenerate',
   'summon',
+  'lifesteal',
 ];
 
 export function hasKeyword(card, keyword) {

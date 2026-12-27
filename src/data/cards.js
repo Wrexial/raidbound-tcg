@@ -3901,6 +3901,17 @@ const SPELLS = [
     text: "Deal 10 damage to an enemy boss and remove up to 2 of its Might. (Ignores type.)",
     flavor: 'Power surges, then shorts.',
   },
+  {
+    id: 'silence',
+    kind: 'spell',
+    rarity: 'rare',
+    name: 'Silence',
+    type: 'spell',
+    effect: 'silence',
+    targeting: 'enemy',
+    text: "Remove all keywords, passives and Spell Shield from an enemy boss.",
+    flavor: 'Some words are better left unspoken.',
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -3976,6 +3987,8 @@ const BOSS_KEYWORD_OVERRIDES = {
   guldan: ['battlecry', { effect: 'draw', amount: 1 }],
   argus: ['regenerate'],
   xalatath: ['spellshield'],
+  hakkar: ['regenerate', 'lifesteal'],
+  ghuun: ['regenerate', 'lifesteal'],
 };
 
 const DETERMINISTIC_BATTLECRIES = [
@@ -4058,8 +4071,36 @@ export const TERRAIN_POOLS = Object.fromEntries(
   RARITY_ORDER.map((r) => [r, TERRAINS.filter((t) => t.rarity === r).map((t) => t.id)]),
 );
 
+const eliteCardCache = new Map();
+
+function buildEliteCard(id) {
+  if (!id.startsWith('elite-')) return null;
+  const baseId = id.slice(6);
+  const base = CARDS[baseId];
+  if (!base || base.kind !== 'boss') return null;
+  if (eliteCardCache.has(id)) return eliteCardCache.get(id);
+  const elite = {
+    ...base,
+    id,
+    elite: true,
+    token: false,
+    name: `Elite ${base.name}`,
+    title: base.title ? `Elite · ${base.title}` : 'Elite Boss',
+    hp: Math.min(150, base.hp + 20),
+    attacks: base.attacks.map((atk, i) =>
+      i === 1 ? { ...atk, damage: Math.min(90, atk.damage + 5) } : { ...atk },
+    ),
+  };
+  eliteCardCache.set(id, elite);
+  return elite;
+}
+
+export function getEliteBossId(baseId) {
+  return `elite-${baseId}`;
+}
+
 export function getCard(id) {
-  const card = CARDS[id] || TOKEN_CARDS[id];
+  const card = CARDS[id] || TOKEN_CARDS[id] || buildEliteCard(id);
   if (!card) throw new Error(`Unknown card: ${id}`);
   return card;
 }

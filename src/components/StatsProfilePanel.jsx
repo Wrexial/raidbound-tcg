@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CAMPAIGN_CHAPTERS } from '../data/campaign.js';
 import { TYPE_ORDER, TYPES } from '../data/cards.js';
 import {
@@ -15,6 +15,12 @@ import {
   setTheme,
 } from '../game/collection.js';
 import { playSound } from '../audio.js';
+import ReplayViewer from './ReplayViewer.jsx';
+import {
+  LEADERBOARD_MODES,
+  fetchLeaderboard,
+  submitLeaderboard,
+} from '../game/online.js';
 
 const MODE_LABELS = {
   casual: 'Battle',
@@ -45,8 +51,17 @@ function exportSave(profile) {
 
 export default function StatsProfilePanel({ profile, setProfile, setToast }) {
   const fileRef = useRef(null);
+  const [openHistory, setOpenHistory] = useState(null);
+  const [showReplay, setShowReplay] = useState(false);
+  const [lbMode, setLbMode] = useState('rush');
+  const [lbEntries, setLbEntries] = useState([]);
+  const [lbStatus, setLbStatus] = useState('idle');
+  const [lbError, setLbError] = useState(null);
   const level = levelInfo(profile.xp || 0);
-  const unlockedBacks = unlockedCardBacks(level.level);
+  const unlockedBacks = [
+    ...unlockedCardBacks(level.level),
+    ...CARD_BACKS.filter((cb) => (profile.bonusCardBacks || []).includes(cb.id)),
+  ];
   const unlockedThemeList = unlockedThemes(level.level);
   const stats = profile.stats || {};
   const history = [...(profile.history || [])].reverse();
@@ -92,6 +107,49 @@ export default function StatsProfilePanel({ profile, setProfile, setToast }) {
     matchupMap.set(key, row);
   }
   const hasMatchupData = matchupMap.size > 0;
+
+  const activeLbMode = LEADERBOARD_MODES.find((m) => m.id === lbMode) || LEADERBOARD_MODES[0];
+
+  async function loadLeaderboard(mode = lbMode) {
+    setLbStatus('loading');
+    setLbError(null);
+    try {
+      const entries = await fetchLeaderboard(mode);
+      setLbEntries(entries);
+      setLbStatus('ready');
+    } catch (err) {
+      setLbStatus('error');
+      setLbError(
+        'Cloud leaderboard is unavailable right now (static/offline preview, or deploy functions on Netlify).',
+      );
+    }
+  }
+
+  useEffect(() => {
+    loadLeaderboard(lbMode);
+  }, [lbMode]);
+
+  async function handleSubmitScore() {
+    const name = (profile.onlineName || '').trim() || 'Raidbound Fan';
+    setLbStatus('loading');
+    setLbError(null);
+    try {
+      const entries = await submitLeaderboard(lbMode, {
+        name,
+        score: activeLbMode.getScore(profile),
+        detail: activeLbMode.getDetail(profile),
+      });
+      setLbEntries(entries);
+      setLbStatus('ready');
+      setToast(`Submitted ${activeLbMode.scoreLabel}: ${activeLbMode.getScore(profile)} as ${name}!`);
+      playSound('daily');
+    } catch (err) {
+      setLbStatus('error');
+      setLbError(
+        'Could not submit to the cloud leaderboard right now (static/offline preview).',
+      );
+    }
+  }
 
   function handleExport() {
     if (exportSave(profile)) {
@@ -239,19 +297,43 @@ export default function StatsProfilePanel({ profile, setProfile, setToast }) {
           ) : (
             <div className="history-list">
               {history.slice(0, 12).map((entry, i) => (
-                <div
-                  key={`${entry.timestamp}-${i}`}
-                  className={`history-row ${entry.won ? 'is-win' : 'is-loss'}`}
-                >
-                  <span className="history-row__mode">{MODE_LABELS[entry.mode] || entry.mode}</span>
-                  <span className="history-row__deck">
-                    {entry.deckName || 'Deck'}
-                    {entry.opponentName ? ` vs ${entry.opponentName}` : ''}
-                  </span>
-                  <span className="history-row__result">{entry.won ? 'Win' : 'Loss'}</span>
-                  <span className="history-row__meta">
-                    {entry.turns}t{entry.maxHit ? ` · ${entry.maxHit} hit` : ''}
-                  </span>
+                <div className="history-item" key={`${entry.timestamp}-${i}`}>
+                  <button
+                    type="button"
+                    className={`history-row ${entry.won ? 'is-win' : 'is-loss'}`}
+                    onClick={() => setOpenHistory(openHistory === i ? null : i)}
+                    aria-expanded={openHistory === i}
+                    title="Click to view match details and battle log"
+                  >
+                    <span className="history-row__mode">{MODE_LABELS[entry.mode] || entry.mode}</span>
+                    <span className="history-row__deck">
+                      {entry.deckName || 'Deck'}
+                      {entry.opponentName ? ` vs ${entry.opponentName}` : ''}
+                    </span>
+                    <span className="history-row__result">{entry.won ? 'Win' : 'Loss'}</span>
+                    <span className="history-row__meta">
+                      {entry.turns}t{entry.maxHit ? ` · ${entry.maxHit} hit` : ''}
+                    </span>
+                  </button>
+                  {openHistory === i && (
+                    <div className="history-detail">
+                      <div className="history-detail__meta">
+                        {entry.timestamp ? new Date(entry.timestamp).toLocaleString() : 'Recorded match'}
+                        {entry.playerType && entry.opponentType
+                          ? ` · ${entry.playerType} vs ${entry.opponentType}`
+                          : ''}
+                      </div>
+                      {entry.log && entry.log.length > 0 ? (
+                        <div className="history-detail__log">
+                          {entry.log.map((line, n) => (
+                            <div key={n} className="log-entry">{line}</div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="pack-note">No battle log recorded for this match.</p>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -446,7 +528,147 @@ export default function StatsProfilePanel({ profile, setProfile, setToast }) {
           Export downloads a JSON backup of your profile. Import replaces your current save with
           the backup file (it is validated and migrated automatically).
         </p>
+        {profile.lastReplay && (
+          <div className="save-actions">
+            <button type="button" className="btn" onClick={() => setShowReplay(true)}>
+              🎬 Watch Last Replay
+            </button>
+          </div>
+        )}
       </section>
+
+      <section className="awards-titles cloud-leaderboard">
+        <div className="awards-titles__head">
+          <h2>Cloud Leaderboard</h2>
+          <span className="builder-section-note">
+            Optional online rankings via Netlify Blobs — local stats always work offline.
+          </span>
+        </div>
+        <div className="cloud-lb-controls">
+          <div className="cloud-lb-modes">
+            {LEADERBOARD_MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                className={`btn ${lbMode === m.id ? 'btn--active' : ''}`}
+                onClick={() => setLbMode(m.id)}
+              >
+                {m.name}
+              </button>
+            ))}
+          </div>
+          <label className="cloud-lb-name">
+            <span>Display name</span>
+            <input
+              type="text"
+              maxLength={20}
+              value={profile.onlineName || ''}
+              placeholder="Raidbound Fan"
+              onChange={(e) =>
+                setProfile((prev) => ({ ...prev, onlineName: e.target.value.slice(0, 20) }))
+              }
+              aria-label="Leaderboard display name"
+            />
+          </label>
+          <div className="cloud-lb-actions">
+            <button type="button" className="btn" onClick={() => loadLeaderboard(lbMode)}>
+              ↻ Refresh
+            </button>
+            <button type="button" className="btn btn--primary" onClick={handleSubmitScore}>
+              Submit {activeLbMode.name} — {activeLbMode.scoreLabel}:{' '}
+              {activeLbMode.getScore(profile)}
+            </button>
+          </div>
+        </div>
+        {lbError ? (
+          <p className="pack-note cloud-lb-error">{lbError}</p>
+        ) : lbStatus === 'loading' && lbEntries.length === 0 ? (
+          <p className="pack-note">Loading leaderboard…</p>
+        ) : lbEntries.length === 0 ? (
+          <p className="pack-note">No scores submitted yet — be the first!</p>
+        ) : (
+          <div className="cloud-lb-table" role="table" aria-label={`${activeLbMode.name} leaderboard`}>
+            <div className="cloud-lb-row cloud-lb-row--head" role="row">
+              <span>#</span>
+              <span>Name</span>
+              <span>{activeLbMode.scoreLabel}</span>
+              <span>Detail</span>
+            </div>
+            {lbEntries.slice(0, 15).map((entry, i) => (
+              <div className="cloud-lb-row" role="row" key={`${entry.ts}-${i}`}>
+                <span>{i + 1}</span>
+                <span>{entry.name}</span>
+                <b>{entry.score}</b>
+                <span>{entry.detail || '—'}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="awards-titles">
+        <div className="awards-titles__head">
+          <h2>Display &amp; Accessibility</h2>
+          <span className="builder-section-note">Saved on this device</span>
+        </div>
+        <div className="save-actions">
+          <button
+            type="button"
+            className={`btn ${profile.settings?.highContrast ? 'btn--active' : ''}`}
+            onClick={() => {
+              setProfile((prev) => ({
+                ...prev,
+                settings: {
+                  ...(prev.settings || {}),
+                  highContrast: !prev.settings?.highContrast,
+                },
+              }));
+              playSound('click');
+            }}
+            aria-pressed={!!profile.settings?.highContrast}
+          >
+            ◐ High Contrast: {profile.settings?.highContrast ? 'On' : 'Off'}
+          </button>
+          <button
+            type="button"
+            className={`btn ${profile.settings?.largeText ? 'btn--active' : ''}`}
+            onClick={() => {
+              setProfile((prev) => ({
+                ...prev,
+                settings: {
+                  ...(prev.settings || {}),
+                  largeText: !prev.settings?.largeText,
+                },
+              }));
+              playSound('click');
+            }}
+            aria-pressed={!!profile.settings?.largeText}
+          >
+            A+ Larger Text: {profile.settings?.largeText ? 'On' : 'Off'}
+          </button>
+          <button
+            type="button"
+            className={`btn ${profile.settings?.duplicateProtection !== false ? 'btn--active' : ''}`}
+            onClick={() => {
+              setProfile((prev) => ({
+                ...prev,
+                settings: {
+                  ...(prev.settings || {}),
+                  duplicateProtection: !(prev.settings?.duplicateProtection !== false),
+                },
+              }));
+              playSound('click');
+            }}
+            aria-pressed={profile.settings?.duplicateProtection !== false}
+          >
+            ♻ Duplicate Protection: {profile.settings?.duplicateProtection !== false ? 'On' : 'Off'}
+          </button>
+        </div>
+      </section>
+
+      {showReplay && profile.lastReplay && (
+        <ReplayViewer replay={profile.lastReplay} onClose={() => setShowReplay(false)} />
+      )}
     </div>
   );
 }

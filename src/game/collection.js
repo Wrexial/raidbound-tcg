@@ -6,6 +6,7 @@
 import {
   CARDS,
   BOSS_POOLS,
+  BOSS_LIST,
   RARITIES,
   RARITY_ORDER,
   getCard,
@@ -165,6 +166,9 @@ export function createStarterProfile() {
       dailyClears: 0,
       dailyStreakBest: 0,
       brawlClears: 0,
+      crawlRuns: 0,
+      crawlBest: 0,
+      crawlWins: 0,
     },
     collection: starterCollection(),
     decks: [deck],
@@ -173,16 +177,164 @@ export function createStarterProfile() {
     campaign: { cleared: {}, chapterRewarded: {}, difficulty: {}, stars: {} },
     achievements: { claimed: [] },
     activeTitle: '',
-    settings: { aiDifficulty: 'normal' },
+    settings: {
+      aiDifficulty: 'normal',
+      duplicateProtection: true,
+      highContrast: false,
+      largeText: false,
+    },
     leaderId: DEFAULT_LEADER_ID,
     xp: 0,
     cardBack: DEFAULT_CARD_BACK,
     theme: DEFAULT_THEME,
+    bonusCardBacks: [],
     history: [],
     dailyChallenge: { clearedDate: '' },
     weeklyBrawl: { clearedWeek: '' },
     puzzles: { solved: {} },
     login: { lastDate: '', streak: 0, best: 0 },
+    mastery: {},
+    wishlist: [],
+    expansionRewards: {},
+    shop: { date: '', cardId: '' },
+    lastReplay: null,
+    onlineName: '',
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Boss mastery, wishlist, expansion rewards, daily shop & replay helpers
+// ---------------------------------------------------------------------------
+
+export const MASTERY_GOLD_WINS = 10;
+export const COIN_EXCHANGE_COST = 100;
+export const COIN_EXCHANGE_DUST = 20;
+export const EXPANSION_REWARD_COINS = 300;
+export const EXPANSION_REWARD_DUST = 50;
+
+export function recordBossMastery(profile, bossIds = []) {
+  const mastery = { ...(profile.mastery || {}) };
+  let changed = false;
+  for (const id of new Set(bossIds)) {
+    const card = CARDS[id];
+    if (!card || card.kind !== 'boss') continue;
+    mastery[id] = (mastery[id] || 0) + 1;
+    changed = true;
+  }
+  return changed ? { ...profile, mastery } : profile;
+}
+
+export function masteredBossIds(profile) {
+  const mastery = profile?.mastery || {};
+  return Object.keys(mastery).filter((id) => (mastery[id] || 0) >= MASTERY_GOLD_WINS);
+}
+
+export function toggleWishlist(profile, cardId) {
+  if (!CARDS[cardId]) return profile;
+  const list = Array.isArray(profile.wishlist) ? profile.wishlist : [];
+  const next = list.includes(cardId)
+    ? list.filter((id) => id !== cardId)
+    : [...list, cardId];
+  return { ...profile, wishlist: next };
+}
+
+export function exchangeCoinsForDust(profile, batches = 1) {
+  const n = Math.max(1, Math.floor(batches || 1));
+  const cost = n * COIN_EXCHANGE_COST;
+  if ((profile.coins || 0) < cost) {
+    throw new Error(`You need ${cost} coins to exchange for ${n * COIN_EXCHANGE_DUST} dust.`);
+  }
+  return {
+    profile: {
+      ...profile,
+      coins: profile.coins - cost,
+      dust: (profile.dust || 0) + n * COIN_EXCHANGE_DUST,
+    },
+    spent: cost,
+    gained: n * COIN_EXCHANGE_DUST,
+  };
+}
+
+export function getExpansionCompletion(profile, expansionId) {
+  const pools = EXPANSION_BOSS_POOLS[expansionId];
+  if (!pools) return { total: 0, owned: 0, complete: false, claimed: false };
+  const ids = Object.values(pools).flat();
+  const collection = profile?.collection || {};
+  const owned = ids.filter((id) => (collection[id] || 0) > 0).length;
+  return {
+    total: ids.length,
+    owned,
+    complete: ids.length > 0 && owned === ids.length,
+    claimed: !!profile?.expansionRewards?.[expansionId],
+  };
+}
+
+export function claimExpansionReward(profile, expansionId) {
+  const pools = EXPANSION_BOSS_POOLS[expansionId];
+  if (!pools) throw new Error('Unknown expansion.');
+  const completion = getExpansionCompletion(profile, expansionId);
+  if (!completion.complete) {
+    throw new Error(`Discover all ${completion.total} bosses in this expansion first.`);
+  }
+  if (completion.claimed) throw new Error('Expansion completion reward already claimed.');
+  const ids = Object.values(pools).flat();
+  const cardId = pools.legendary?.[0] || pools.epic?.[0] || ids[0];
+  const collection = {
+    ...profile.collection,
+    [cardId]: (profile.collection?.[cardId] || 0) + 1,
+  };
+  const bonus = new Set(profile.bonusCardBacks || []);
+  bonus.add('collector');
+  return {
+    profile: {
+      ...profile,
+      coins: (profile.coins || 0) + EXPANSION_REWARD_COINS,
+      dust: (profile.dust || 0) + EXPANSION_REWARD_DUST,
+      collection,
+      bonusCardBacks: [...bonus],
+      expansionRewards: { ...(profile.expansionRewards || {}), [expansionId]: true },
+    },
+    reward: { coins: EXPANSION_REWARD_COINS, dust: EXPANSION_REWARD_DUST, cardId },
+  };
+}
+
+const SHOP_BASE_PRICE = { common: 100, rare: 200, epic: 350, legendary: 600 };
+
+export function getDailyShopOffer(date = new Date()) {
+  const key = resolveDateKey(date);
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i += 1) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const pool = BOSS_LIST.filter((b) => b.rarity === 'rare' || b.rarity === 'epic');
+  const card = pool[(h >>> 0) % pool.length];
+  const price = Math.round(((SHOP_BASE_PRICE[card.rarity] || 200) * 0.75) / 5) * 5;
+  const basePrice = SHOP_BASE_PRICE[card.rarity] || 200;
+  return { dateKey: key, cardId: card.id, price, basePrice, discountPct: 25 };
+}
+
+export function buyDailyShopOffer(profile, date = new Date()) {
+  const offer = getDailyShopOffer(date);
+  if (profile.shop?.date === offer.dateKey && profile.shop?.cardId === offer.cardId) {
+    throw new Error("You already bought today's shop card.");
+  }
+  const owned = profile.collection?.[offer.cardId] || 0;
+  if (owned >= MAX_COPIES) {
+    throw new Error(`You already own the maximum ${MAX_COPIES} copies of ${getCard(offer.cardId).name}.`);
+  }
+  if ((profile.coins || 0) < offer.price) {
+    throw new Error(`You need ${offer.price} coins for today's shop card.`);
+  }
+  return {
+    profile: {
+      ...profile,
+      coins: profile.coins - offer.price,
+      xp: (profile.xp || 0) + 10,
+      collection: { ...profile.collection, [offer.cardId]: owned + 1 },
+      shop: { date: offer.dateKey, cardId: offer.cardId },
+    },
+    offer,
   };
 }
 
@@ -229,6 +381,9 @@ export function recordMatch(profile, entry) {
     deckId: typeof raw.deckId === 'string' ? raw.deckId.slice(0, 40) : '',
     playerType: typeof raw.playerType === 'string' ? raw.playerType : '',
     opponentType: typeof raw.opponentType === 'string' ? raw.opponentType : '',
+    log: Array.isArray(raw.log)
+      ? raw.log.slice(-20).map((line) => String(line).slice(0, 220))
+      : [],
     timestamp: typeof raw.timestamp === 'string' ? raw.timestamp : new Date().toISOString(),
   };
   return {
@@ -263,8 +418,9 @@ export function setAiDifficulty(profile, difficulty) {
 
 export function setCardBack(profile, cardBack) {
   const level = levelInfo(profile.xp || 0).level;
-  const allowed = unlockedCardBacks(level).map((c) => c.id);
-  if (!allowed.includes(cardBack)) return profile;
+  const allowed = new Set(unlockedCardBacks(level).map((c) => c.id));
+  for (const id of profile.bonusCardBacks || []) allowed.add(id);
+  if (!allowed.has(cardBack)) return profile;
   return { ...profile, cardBack };
 }
 
@@ -786,8 +942,11 @@ function pickRarity(weights, pools, rng) {
   return options[options.length - 1];
 }
 
-function pickCard(poolIds, collection, rng) {
+function pickCard(poolIds, collection, rng, duplicateProtection = true) {
   // Soft-duplicate protection: prefer cards the player owns fewer than 2 of.
+  if (!duplicateProtection) {
+    return poolIds[Math.min(poolIds.length - 1, Math.floor(rng() * poolIds.length))];
+  }
   const preferred = poolIds.filter((id) => (collection[id] || 0) < MAX_COPIES);
   const pool = preferred.length ? preferred : poolIds;
   return pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
@@ -799,21 +958,29 @@ function pickCard(poolIds, collection, rng) {
  * `profile.stats.packsSinceLegendary` drives the legendary pity timer (a
  * legendary is forced on the 20th pack's wildcard slot).
  */
-export function generatePack(profile, expansionId = 'classic', rng = Math.random) {
+export function generatePack(
+  profile,
+  expansionId = 'classic',
+  rng = Math.random,
+  options = {},
+) {
   const pools = EXPANSION_BOSS_POOLS[expansionId];
   if (!pools) throw new Error('Unknown expansion pack.');
   const collection = profile.collection || {};
+  const duplicateProtection =
+    options.duplicateProtection ??
+    profile.settings?.duplicateProtection !== false;
   const sinceLegendary = profile.stats?.packsSinceLegendary || 0;
   const pityPack = sinceLegendary + 1 >= LEGENDARY_PITY;
   const cards = [];
 
   for (let i = 0; i < PACK_EXPANSION_SLOTS; i += 1) {
     const rarity = pickRarity(EXPANSION_SLOT_WEIGHTS, pools, rng);
-    cards.push(pickCard(pools[rarity], collection, rng));
+    cards.push(pickCard(pools[rarity], collection, rng, duplicateProtection));
   }
 
   const wildcardRarity = pityPack ? 'legendary' : pickRarity(WILDCARD_WEIGHTS, BOSS_POOLS, rng);
-  cards.push(pickCard(BOSS_POOLS[wildcardRarity], collection, rng));
+  cards.push(pickCard(BOSS_POOLS[wildcardRarity], collection, rng, duplicateProtection));
 
   return cards;
 }
@@ -1044,17 +1211,38 @@ export function normalizeProfile(raw) {
     dailyClears: statNum(rawStats.dailyClears),
     dailyStreakBest: statNum(rawStats.dailyStreakBest),
     brawlClears: statNum(rawStats.brawlClears),
+    crawlRuns: statNum(rawStats.crawlRuns),
+    crawlBest: statNum(rawStats.crawlBest),
+    crawlWins: statNum(rawStats.crawlWins),
   };
   const xp = statNum(raw.xp);
   const level = levelInfo(xp).level;
   const unlockedBacks = unlockedCardBacks(level).map((c) => c.id);
   const unlockedThemeIds = unlockedThemes(level).map((t) => t.id);
   const rawSettings = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
-  const settings = { aiDifficulty: normalizeAiDifficulty(rawSettings.aiDifficulty) };
+  const settings = {
+    aiDifficulty: normalizeAiDifficulty(rawSettings.aiDifficulty),
+    duplicateProtection: rawSettings.duplicateProtection !== false,
+    highContrast: !!rawSettings.highContrast,
+    largeText: !!rawSettings.largeText,
+  };
+  const rawBonusBacks = Array.isArray(raw.bonusCardBacks) ? raw.bonusCardBacks : [];
+  const rewardExpansions = {};
+  if (raw.expansionRewards && typeof raw.expansionRewards === 'object') {
+    for (const [id, done] of Object.entries(raw.expansionRewards)) {
+      if (EXPANSION_BOSS_POOLS[id] && done) rewardExpansions[id] = true;
+    }
+  }
+  const hasRewardExpansion = Object.keys(rewardExpansions).length > 0;
+  const bonusCardBacks = hasRewardExpansion
+    ? [...new Set(rawBonusBacks.filter((id) => id === 'collector'))]
+    : [];
   const leaderId = normalizeLeaderId(raw.leaderId);
-  const cardBack = unlockedBacks.includes(normalizeCardBack(raw.cardBack))
-    ? normalizeCardBack(raw.cardBack)
-    : DEFAULT_CARD_BACK;
+  const requestedBack = normalizeCardBack(raw.cardBack);
+  const cardBack =
+    unlockedBacks.includes(requestedBack) || bonusCardBacks.includes(requestedBack)
+      ? requestedBack
+      : DEFAULT_CARD_BACK;
   const theme = unlockedThemeIds.includes(normalizeTheme(raw.theme))
     ? normalizeTheme(raw.theme)
     : DEFAULT_THEME;
@@ -1071,6 +1259,9 @@ export function normalizeProfile(raw) {
       deckId: typeof h.deckId === 'string' ? h.deckId.slice(0, 40) : '',
       playerType: typeof h.playerType === 'string' ? h.playerType : '',
       opponentType: typeof h.opponentType === 'string' ? h.opponentType : '',
+      log: Array.isArray(h.log)
+        ? h.log.slice(-20).map((line) => String(line).slice(0, 220))
+        : [],
       timestamp:
         typeof h.timestamp === 'string' && h.timestamp
           ? h.timestamp
@@ -1098,12 +1289,40 @@ export function normalizeProfile(raw) {
   for (const [id, done] of Object.entries(rawPuzzleSolved)) {
     if (puzzleIds.has(id) && done) solvedPuzzles[id] = true;
   }
+  const weeklyClearedWeek =
+    raw.puzzles && typeof raw.puzzles.weeklyClearedWeek === 'string'
+      ? raw.puzzles.weeklyClearedWeek
+      : '';
   const rawLogin = raw.login && typeof raw.login === 'object' ? raw.login : {};
   const login = {
     lastDate: typeof rawLogin.lastDate === 'string' ? rawLogin.lastDate : '',
     streak: statNum(rawLogin.streak),
     best: statNum(rawLogin.best),
   };
+  const mastery = {};
+  if (raw.mastery && typeof raw.mastery === 'object') {
+    for (const [id, count] of Object.entries(raw.mastery)) {
+      if (CARDS[id]?.kind === 'boss' && Number.isFinite(count) && count > 0) {
+        mastery[id] = Math.floor(count);
+      }
+    }
+  }
+  const wishlist = Array.isArray(raw.wishlist)
+    ? [...new Set(raw.wishlist.filter((id) => CARDS[id]))]
+    : [];
+  const expansionRewards = rewardExpansions;
+  const shop = {
+    date: typeof raw.shop?.date === 'string' ? raw.shop.date : '',
+    cardId: typeof raw.shop?.cardId === 'string' && CARDS[raw.shop.cardId] ? raw.shop.cardId : '',
+  };
+  const lastReplay =
+    raw.lastReplay &&
+    typeof raw.lastReplay === 'object' &&
+    raw.lastReplay.initial &&
+    typeof raw.lastReplay.initial === 'object' &&
+    Array.isArray(raw.lastReplay.actions)
+      ? { initial: raw.lastReplay.initial, actions: raw.lastReplay.actions.slice(0, 400) }
+      : null;
 
   const missionIds = new Set(CAMPAIGN_MISSION_IDS);
   const chapterIds = new Set(Object.keys(CAMPAIGN_CHAPTER_BY_ID));
@@ -1161,6 +1380,7 @@ export function normalizeProfile(raw) {
     leaderId,
     cardBack,
     theme,
+    bonusCardBacks,
     history,
     collection: Object.keys(collection).length > 0 ? collection : base.collection,
     decks,
@@ -1171,8 +1391,14 @@ export function normalizeProfile(raw) {
     activeTitle: safeTitle,
     dailyChallenge,
     weeklyBrawl,
-    puzzles: { solved: solvedPuzzles },
+    puzzles: { solved: solvedPuzzles, weeklyClearedWeek },
     login,
+    mastery,
+    wishlist,
+    expansionRewards,
+    shop,
+    lastReplay,
+    onlineName: typeof raw.onlineName === 'string' ? raw.onlineName.trim().slice(0, 20) : '',
   };
 }
 

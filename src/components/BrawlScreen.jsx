@@ -17,7 +17,10 @@ import { playSound } from '../audio.js';
 export default function BrawlScreen({ profile, onStartBattle, onGoDecks }) {
   const [deckId, setDeckId] = useState(profile.activeDeckId || null);
   const [error, setError] = useState(null);
-  const brawl = getWeeklyBrawl(new Date());
+  const today = new Date();
+  const brawl = getWeeklyBrawl(today);
+  const lastWeek = getWeeklyBrawl(new Date(today.getTime() - 7 * 86400000));
+  const nextWeek = getWeeklyBrawl(new Date(today.getTime() + 7 * 86400000));
   const cleared = isBrawlCleared(profile);
   const validDecks = getValidDecks(profile);
   const selectedDeck =
@@ -137,6 +140,14 @@ export default function BrawlScreen({ profile, onStartBattle, onGoDecks }) {
           <p className="pack-note">
             The brawl modifier applies to both players — build a deck that takes advantage of it!
           </p>
+          <div className="brawl-rotation">
+            <span>
+              <b>Last week:</b> {lastWeek.modifierName}
+            </span>
+            <span>
+              <b>Next week:</b> {nextWeek.modifierName}
+            </span>
+          </div>
         </section>
       </div>
     </div>

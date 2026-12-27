@@ -37,6 +37,7 @@ export const SPELL_VISUALS = {
   mend: { emblem: 'leaf', label: 'Nature' },
   warhorn: { emblem: 'storm', label: 'Shout' },
   overload: { emblem: 'void', label: 'Elemental' },
+  silence: { emblem: 'void', label: 'Priest' },
 };
 
 function nameClassName(name) {
@@ -64,6 +65,7 @@ export function HandCard({
   const className = [
     'card',
     isBoss ? 'card--boss' : isTerrain ? 'card--terrain' : 'card--spell',
+    card.rarity === 'legendary' ? 'card--legendary' : '',
     playable ? 'card--playable' : '',
     selected ? 'card--selected' : '',
     dimmed ? 'card--dimmed' : '',

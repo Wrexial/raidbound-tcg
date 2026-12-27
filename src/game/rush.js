@@ -4,7 +4,7 @@
 // bank it. Losing ends the run, but waves already cleared still pay out.
 // ---------------------------------------------------------------------------
 
-import { SPELL_IDS, TERRAIN_IDS, getCard } from '../data/cards.js';
+import { SPELL_IDS, TERRAIN_IDS, getCard, getEliteBossId } from '../data/cards.js';
 import { EXPANSIONS, EXPANSION_BOSS_POOLS } from '../data/expansions.js';
 import { ARENAS } from '../data/arenas.js';
 
@@ -112,7 +112,9 @@ function pickWaveBosses(pools, wave, rng) {
 export function generateRushOpponent(wave = 1, rng = Math.random) {
   const exp = EXPANSIONS[Math.floor(rng() * EXPANSIONS.length)] || EXPANSIONS[0];
   const pools = EXPANSION_BOSS_POOLS[exp.id];
-  const bosses = pickWaveBosses(pools, wave, rng);
+  const pickedBosses = pickWaveBosses(pools, wave, rng);
+  // Endless waves past 8 field Elite variants (+20 HP, +5 second-attack damage).
+  const bosses = wave > 8 ? pickedBosses.map((id) => getEliteBossId(id)) : pickedBosses;
   const spells = shuffled(SPELL_IDS, rng).slice(0, 5);
   const expArenas = ARENAS.filter((a) => a.expansionId === exp.id);
   const terrain = expArenas.length

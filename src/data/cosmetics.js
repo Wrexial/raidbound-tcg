@@ -34,6 +34,12 @@ export const CARD_BACKS = [
     minLevel: 15,
     description: 'A gilded card back reserved for veteran raiders.',
   },
+  {
+    id: 'collector',
+    name: 'Set Collector',
+    minLevel: 999,
+    description: 'Reward for completing an entire expansion set.',
+  },
 ];
 
 export const THEMES = [

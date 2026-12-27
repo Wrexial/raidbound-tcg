@@ -31,6 +31,8 @@ export function metricValue(profile, metric) {
       return stats.dailyClears || 0;
     case 'brawlClears':
       return stats.brawlClears || 0;
+    case 'crawlWins':
+      return stats.crawlWins || 0;
     case 'loginBest':
       return profile?.login?.best || 0;
     case 'puzzlesSolved':

@@ -4,7 +4,7 @@
 
 import { getCard, TYPES } from '../data/cards.js';
 import { getArena } from '../data/arenas.js';
-import { hasKeyword } from '../data/keywords.js';
+import { hasKeyword, bossKeywords } from '../data/keywords.js';
 import { normalizeRules } from './rules.js';
 import { getLeader, normalizeLeaderId } from '../data/leaders.js';
 import { PASSIVES, hasPassive } from '../data/passives.js';
@@ -55,13 +55,18 @@ export function effectiveHp(boss) {
 
 /** True while a boss still has an unbroken Spell Shield keyword. */
 export function hasActiveShield(boss) {
-  return !!boss && hasKeyword(getCard(boss.cardId), 'spellshield') && !boss.shieldBroken;
+  return (
+    !!boss &&
+    !boss.silenced &&
+    hasKeyword(getCard(boss.cardId), 'spellshield') &&
+    !boss.shieldBroken
+  );
 }
 
 /** True when the opponent's active boss has Taunt, blocking retreats and switches. */
 export function tauntBlocksSwitch(state, side) {
   const foeActive = state.players[otherSide(side)]?.active;
-  return !!foeActive && hasKeyword(getCard(foeActive.cardId), 'taunt');
+  return !!foeActive && !foeActive.silenced && hasKeyword(getCard(foeActive.cardId), 'taunt');
 }
 
 export function findOwnBoss(playerState, uid) {
@@ -134,12 +139,15 @@ export function previewAttack(state, side = state.activePlayer, attackIndex = 0)
   const atk = attacker.attacks[attackIndex];
   if (!atk) return { base: 0, damage: 0, strong: false, bonus: 0 };
   let arenaBonus = 0;
+  const silenced = !!p.active.silenced;
+  const hasAnyKeyword = !silenced && bossKeywords(attacker).length > 0;
   for (const arena of activeTerrains(state)) {
     if (arena.effect === 'damage' && arena.type === attacker.type) arenaBonus += arena.amount;
+    else if (arena.effect === 'keywordDamage' && hasAnyKeyword) arenaBonus += arena.amount;
   }
-  const enrageBonus = hasKeyword(attacker, 'enrage') && p.active.damage > 0 ? 10 : 0;
+  const enrageBonus = !silenced && hasKeyword(attacker, 'enrage') && p.active.damage > 0 ? 10 : 0;
   const ruleBonus = state.rules?.[side]?.attackBonus || 0;
-  const passiveBonus = hasPassive(attacker, 'ferocious') ? PASSIVES.ferocious.amount : 0;
+  const passiveBonus = !silenced && hasPassive(attacker, 'ferocious') ? PASSIVES.ferocious.amount : 0;
   const bonus = (p.bloodlust ? 20 : 0) + arenaBonus + enrageBonus + ruleBonus + passiveBonus;
   const base = atk.damage + bonus;
   const defender = foe.active ? getCard(foe.active.cardId) : null;
@@ -193,6 +201,7 @@ function makePlayerState(deckIds, rng, nextUid) {
     retreated: false,
     bloodlust: false,
     leaderUsed: false,
+    mulliganUsed: false,
   };
 }
 
@@ -263,7 +272,7 @@ function applyRegeneration(s, side) {
   if (!p) return;
   for (const boss of [p.active, ...p.bench].filter(Boolean)) {
     const card = getCard(boss.cardId);
-    if (!hasKeyword(card, 'regenerate') || boss.damage <= 0) continue;
+    if (boss.silenced || !hasKeyword(card, 'regenerate') || boss.damage <= 0) continue;
     const healed = Math.min(10, boss.damage);
     boss.damage -= healed;
     addLog(s, `${card.name} regenerates ${healed} HP.`, 'heal');
@@ -373,6 +382,28 @@ function applyArenaEnter(s, boss) {
   }
 }
 
+export function mulligan(state, side, rng = Math.random) {
+  const s = clone(state);
+  if (s.phase !== 'setup') throw new Error('You can only mulligan during setup.');
+  const p = s.players[side];
+  if (p.active) throw new Error('You already chose a starting boss.');
+  if (p.mulliganUsed) throw new Error('You can only mulligan once per game.');
+  p.deck.push(...p.hand);
+  p.hand = [];
+  shuffleInPlace(p.deck, rng);
+  p.hand = p.deck.splice(0, HAND_SIZE);
+  let guard = 0;
+  while (!p.hand.some((c) => getCard(c.cardId).kind === 'boss') && p.deck.length > 0 && guard < 20) {
+    guard += 1;
+    p.deck.push(...p.hand);
+    shuffleInPlace(p.deck, rng);
+    p.hand = p.deck.splice(0, HAND_SIZE);
+  }
+  p.mulliganUsed = true;
+  addLog(s, `${label(side)} mulligan${side === PLAYER ? '' : 's'} their opening hand.`, 'setup');
+  return s;
+}
+
 export function chooseStarter(state, side, uid) {
   const s = clone(state);
   if (s.phase !== 'setup') throw new Error('The battle has already started.');
@@ -445,7 +476,7 @@ function dealDamage(s, targetSide, targetUid, amount, strong = false) {
   if (remaining > 0) {
     return { ko: false, activeKo: false, winner: null };
   }
-  if (hasPassive(card, 'undying') && !boss.passiveUsed) {
+  if (!boss.silenced && hasPassive(card, 'undying') && !boss.passiveUsed) {
     boss.passiveUsed = true;
     const surviveHp = Math.min(PASSIVES.undying.amount, max);
     boss.damage = max - surviveHp;
@@ -544,7 +575,7 @@ export function playSpell(state, side, handUid, targetUid = null) {
   const card = getCard(p.hand[idx].cardId);
   if (card.kind !== 'spell') throw new Error('That is not a spell card.');
   const spellBonus =
-    p.active && hasPassive(getCard(p.active.cardId), 'spellPower')
+    p.active && !p.active.silenced && hasPassive(getCard(p.active.cardId), 'spellPower')
       ? PASSIVES.spellPower.amount
       : 0;
 
@@ -833,6 +864,20 @@ export function playSpell(state, side, handUid, targetUid = null) {
       drawCards(s, side, card.draw || 1);
       break;
     }
+    case 'silence': {
+      if (targetUid == null) throw new Error("Choose one of your opponent's bosses.");
+      const found = findOwnBoss(foe, targetUid);
+      if (!found) throw new Error("Choose one of your opponent's bosses.");
+      const targetCard = getCard(found.boss.cardId);
+      found.boss.silenced = true;
+      found.boss.shieldBroken = true;
+      addLog(
+        s,
+        `${label(side)} cast${side === PLAYER ? '' : 's'} ${card.name} — ${targetCard.name} is silenced!`,
+        'spell',
+      );
+      break;
+    }
     default:
       throw new Error('Unknown spell effect.');
   }
@@ -996,6 +1041,7 @@ export function attack(state, side, attackIndex) {
   const defenderUid = foe.active.uid;
   const defenderName = defenderCard.name;
   const attackerUid = p.active.uid;
+  const defenderSilenced = !!foe.active.silenced;
 
   p.attacked = true;
   p.bloodlust = false;
@@ -1014,8 +1060,13 @@ export function attack(state, side, attackIndex) {
     s.lastHit.kind = 'attack';
   }
 
-  // Thorns: if the defender survived, retaliate against the attacker.
-  if (!result.ko && !result.winner && hasPassive(defenderCard, 'thorns')) {
+  // Thorns: if the defender survived and is not silenced, retaliate.
+  if (
+    !result.ko &&
+    !result.winner &&
+    !defenderSilenced &&
+    hasPassive(defenderCard, 'thorns')
+  ) {
     if (findOwnBoss(s.players[side], attackerUid)) {
       addLog(
         s,
@@ -1024,6 +1075,19 @@ export function attack(state, side, attackIndex) {
       );
       dealDamage(s, side, attackerUid, PASSIVES.thorns.amount);
     }
+  }
+
+  // Lifesteal: heal the attacker for 10 if it is still alive and not silenced.
+  const attackerBoss = s.players[side].active;
+  if (
+    attackerBoss &&
+    !attackerBoss.silenced &&
+    hasKeyword(getCard(attackerBoss.cardId), 'lifesteal') &&
+    attackerBoss.damage > 0
+  ) {
+    const healed = Math.min(10, attackerBoss.damage);
+    attackerBoss.damage -= healed;
+    addLog(s, `${attacker.name} lifesteals ${healed} HP.`, 'heal');
   }
 
   if (s.winner) return s;
@@ -1078,6 +1142,8 @@ export function applyAction(state, action) {
   switch (action.type) {
     case 'chooseStarter':
       return chooseStarter(state, side, action.uid);
+    case 'mulligan':
+      return mulligan(state, side);
     case 'attach':
       return attachMight(state, side, action.bossUid);
     case 'playBoss':

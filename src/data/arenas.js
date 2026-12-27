@@ -265,6 +265,32 @@ export const ARENAS = [
     text: "Fel bosses' attacks deal +15 damage.",
     flavor: 'The avatar of Sargeras rests within.',
   },
+  {
+    id: 'naxxramas',
+    name: 'Naxxramas',
+    raid: 'Naxxramas',
+    expansion: 'Wrath of the Lich King',
+    rarity: 'rare',
+    expansionId: 'wotlk',
+    type: 'shadow',
+    effect: 'keywordDamage',
+    amount: 5,
+    text: 'Active bosses with a keyword deal +5 attack damage.',
+    flavor: 'The necropolis hangs over the plaguelands.',
+  },
+  {
+    id: 'throne-of-thunder',
+    name: 'Throne of Thunder',
+    raid: 'Throne of Thunder',
+    expansion: 'Mists of Pandaria',
+    rarity: 'rare',
+    expansionId: 'mop',
+    type: 'nature',
+    effect: 'healStart',
+    amount: 10,
+    text: 'At the start of their turn, the active Nature boss heals 10 HP.',
+    flavor: 'Lightning dances across the Lei Shen.',
+  },
 ];
 
 export const ARENA_BY_ID = Object.fromEntries(ARENAS.map((arena) => [arena.id, arena]));

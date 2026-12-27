@@ -342,7 +342,7 @@ test('tavern brawl is deterministic weekly, rewards first clear once and records
 // ---------------------------------------------------------------------------
 
 test('all puzzle boards are solvable with the real engine', () => {
-  assert.equal(PUZZLES.length, 4);
+  assert.equal(PUZZLES.length, 6);
   for (const puzzle of PUZZLES) {
     assert.ok(PUZZLE_BY_ID[puzzle.id]);
     assert.ok(puzzle.rewardCoins > 0 && puzzle.rewardDust > 0);
@@ -495,6 +495,6 @@ test('new achievements track login streak, brawl clears, puzzle solves and histo
   const norm = normalizeProfile(withHistory);
   assert.equal(norm.history[norm.history.length - 1].playerType, 'fire');
   assert.equal(norm.stats.brawlClears, 0);
-  assert.deepEqual(norm.puzzles, { solved: {} });
+  assert.deepEqual(norm.puzzles, { solved: {}, weeklyClearedWeek: '' });
   assert.equal(norm.login.lastDate, '');
 });

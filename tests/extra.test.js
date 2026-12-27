@@ -380,8 +380,8 @@ test('world bosses and new terrains are integrated into the catalog', () => {
   const world = BOSS_LIST.filter((b) => b.raid === 'World Bosses');
   assert.equal(world.length, 69);
   assert.equal(BOSS_LIST.length, 1067 + 69);
-  assert.equal(SPELL_LIST.length, 20);
-  assert.equal(TERRAIN_LIST.length, 20);
+  assert.equal(SPELL_LIST.length, 21);
+  assert.equal(TERRAIN_LIST.length, 22);
   for (const boss of world) {
     assert.ok(boss.name && boss.hp >= 90 && boss.hp <= 150);
     assert.equal(boss.attacks.length, 2);
@@ -457,7 +457,10 @@ test('XP, levels, match history, leaders, settings and cosmetics persist', () =>
 
   // high level unlocks everything and allows equipping
   const high = addXp(start, 100000);
-  assert.ok(unlockedCardBacks(levelInfo(high.xp).level).length === CARD_BACKS.length);
+  assert.ok(
+    unlockedCardBacks(levelInfo(high.xp).level).length ===
+      CARD_BACKS.filter((cb) => cb.minLevel < 999).length,
+  );
   assert.ok(unlockedThemes(levelInfo(high.xp).level).length === THEMES.length);
   assert.equal(setCardBack(high, 'gold').cardBack, 'gold');
   assert.equal(setTheme(high, 'emerald').theme, 'emerald');
@@ -648,10 +651,10 @@ test('typeMatchup helper still works with new boss roster', () => {
 });
 
 test('data invariants for expanded catalog', () => {
-  assert.equal(KEYWORD_IDS.length, 6);
+  assert.equal(KEYWORD_IDS.length, 7);
   assert.equal(BOSS_LIST.every((b) => b.raid || b.dungeon), true);
-  assert.equal(TERRAIN_LIST.length, 20);
-  assert.equal(SPELL_LIST.length, 20);
+  assert.equal(TERRAIN_LIST.length, 22);
+  assert.equal(SPELL_LIST.length, 21);
   // no missing card definitions
   for (const boss of BOSS_LIST) {
     const card = getCard(boss.id);

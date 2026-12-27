@@ -17,6 +17,11 @@ import {
   dustExtras,
   dustAllExtras,
   craftCard,
+  exchangeCoinsForDust,
+  toggleWishlist,
+  masteredBossIds,
+  COIN_EXCHANGE_COST,
+  COIN_EXCHANGE_DUST,
 } from '../game/collection.js';
 import { HandCard, SPELL_VISUALS } from './CardView.jsx';
 import { Emblem, TypeIcon, MightIcon, RarityGem, DustIcon } from './icons.jsx';
@@ -47,6 +52,7 @@ export default function CollectionScreen({ profile, setProfile }) {
   const [keywordFilter, setKeywordFilter] = useState('all');
   const [rarityFilter, setRarityFilter] = useState('all');
   const [sortBy, setSortBy] = useState('type');
+  const [wishlistOnly, setWishlistOnly] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [toast, setToast] = useState(null);
@@ -58,6 +64,8 @@ export default function CollectionScreen({ profile, setProfile }) {
   }, [toast]);
 
   const collection = profile.collection || {};
+  const wishlist = new Set(profile.wishlist || []);
+  const mastered = new Set(masteredBossIds(profile));
   const dust = profile.dust || 0;
   const extrasSummary = getExtrasSummary(profile);
   const uniqueOwned = Object.keys(CARDS).filter((id) => (collection[id] || 0) > 0).length;
@@ -84,6 +92,7 @@ export default function CollectionScreen({ profile, setProfile }) {
     (rarityFilter === 'all' || card.rarity === rarityFilter) &&
     (keywordFilter === 'all' || bossKeywords(card).includes(keywordFilter));
   const bossMatches = (card) => {
+    if (wishlistOnly && !wishlist.has(card.id)) return false;
     if (filter !== 'all' && card.type !== filter) return false;
     if (expansionFilter !== 'all' && expansionForBoss(card) !== expansionFilter) return false;
     if (rarityFilter !== 'all' && card.rarity !== rarityFilter) return false;
@@ -111,12 +120,15 @@ export default function CollectionScreen({ profile, setProfile }) {
   const visibleBosses = sortedBosses;
   const visibleSpells =
     keywordFilter === 'all' && expansionFilter === 'all'
-      ? SPELLS_SORTED.filter((card) => passesCommon(card) && matches(card))
+      ? SPELLS_SORTED.filter(
+          (card) => (!wishlistOnly || wishlist.has(card.id)) && passesCommon(card) && matches(card),
+        )
       : [];
   const visibleTerrains =
     keywordFilter === 'all'
       ? TERRAINS_SORTED.filter(
           (card) =>
+            (!wishlistOnly || wishlist.has(card.id)) &&
             (filter === 'all' || card.type === filter) &&
             (expansionFilter === 'all' || card.expansion === expansionFilter) &&
             (rarityFilter === 'all' || card.rarity === rarityFilter) &&
@@ -134,6 +146,26 @@ export default function CollectionScreen({ profile, setProfile }) {
 
   function select(id) {
     setSelectedId(id);
+  }
+
+  function handleExchange() {
+    try {
+      const res = exchangeCoinsForDust(profile, 1);
+      setProfile(res.profile);
+      setToast(`Exchanged ${res.spent} coins for ${res.gained} Arcane Dust.`);
+      playSound('dust');
+    } catch (err) {
+      setToast(err.message);
+      playSound('click');
+    }
+  }
+
+  function handleWishlist(cardId) {
+    const card = getCard(cardId);
+    const on = wishlist.has(cardId);
+    setProfile((prev) => toggleWishlist(prev, cardId));
+    setToast(on ? `Removed ${card.name} from wishlist.` : `Added ${card.name} to wishlist.`);
+    playSound('click');
   }
 
   function handleCraft(cardId) {
@@ -216,6 +248,15 @@ export default function CollectionScreen({ profile, setProfile }) {
             {extrasSummary.copies}{' '}
             <small>worth {extrasSummary.dust} dust</small>
           </span>
+          <button
+            type="button"
+            className="btn collection-exchange-btn"
+            onClick={handleExchange}
+            disabled={profile.coins < COIN_EXCHANGE_COST}
+            title={`Convert ${COIN_EXCHANGE_COST} coins into ${COIN_EXCHANGE_DUST} Arcane Dust`}
+          >
+            {COIN_EXCHANGE_COST} coins → {COIN_EXCHANGE_DUST} dust
+          </button>
         </div>
       </div>
 
@@ -303,7 +344,15 @@ export default function CollectionScreen({ profile, setProfile }) {
               <option value="attack">Sort: Attack damage</option>
               <option value="cost">Sort: Attack cost</option>
             </select>
-            {(expansionFilter !== 'all' || keywordFilter !== 'all' || rarityFilter !== 'all') && (
+            <button
+              type="button"
+              className={`filter-chip ${wishlistOnly ? 'is-active' : ''}`}
+              onClick={() => setWishlistOnly((v) => !v)}
+              aria-pressed={wishlistOnly}
+            >
+              ★ Wishlist ({wishlist.size})
+            </button>
+            {(expansionFilter !== 'all' || keywordFilter !== 'all' || rarityFilter !== 'all' || wishlistOnly) && (
               <button
                 type="button"
                 className="link-btn"
@@ -311,6 +360,7 @@ export default function CollectionScreen({ profile, setProfile }) {
                   setExpansionFilter('all');
                   setKeywordFilter('all');
                   setRarityFilter('all');
+                  setWishlistOnly(false);
                 }}
               >
                 Clear filters
@@ -360,7 +410,7 @@ export default function CollectionScreen({ profile, setProfile }) {
                 return (
                   <div
                     key={card.id}
-                    className={`col-card ${owned === 0 ? 'is-locked' : ''} ${selectedId === card.id ? 'is-selected' : ''}`}
+                    className={`col-card ${owned === 0 ? 'is-locked' : ''} ${selectedId === card.id ? 'is-selected' : ''} ${mastered.has(card.id) ? 'is-mastered' : ''} ${wishlist.has(card.id) ? 'is-wishlisted' : ''}`}
                     style={{ '--tc': t.color, '--tc2': t.color2, '--rc': rarity.color }}
                     onClick={() => select(card.id)}
                     role="button"
@@ -379,6 +429,9 @@ export default function CollectionScreen({ profile, setProfile }) {
                       <Portrait id={card.id} className="col-art__portrait" />
                       {owned === 0 && <span className="col-lock">Not owned</span>}
                       <RarityGem rarity={card.rarity} />
+                      {mastered.has(card.id) && (
+                        <span className="col-mastery" title="Mastered: 10+ wins with this boss">★</span>
+                      )}
                       {bossKeywords(card).length > 0 && (
                         <div className="col-keywords">
                           {bossKeywords(card).map((kw) => (
@@ -420,6 +473,18 @@ export default function CollectionScreen({ profile, setProfile }) {
                         ))}
                       </div>
                       <div className="collect-controls">
+                        <button
+                          type="button"
+                          className={`collect-btn collect-btn--wish ${wishlist.has(card.id) ? 'is-active' : ''}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleWishlist(card.id);
+                          }}
+                          title={wishlist.has(card.id) ? 'Remove from wishlist' : 'Add to wishlist'}
+                          aria-label={wishlist.has(card.id) ? `Remove ${card.name} from wishlist` : `Add ${card.name} to wishlist`}
+                        >
+                          {wishlist.has(card.id) ? '★' : '☆'}
+                        </button>
                         {extras > 0 && (
                           <button
                             type="button"
@@ -513,6 +578,17 @@ export default function CollectionScreen({ profile, setProfile }) {
                       </div>
                     </div>
                     <div className="collect-controls">
+                      <button
+                        type="button"
+                        className={`collect-btn collect-btn--wish ${wishlist.has(card.id) ? 'is-active' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleWishlist(card.id);
+                        }}
+                        title={wishlist.has(card.id) ? 'Remove from wishlist' : 'Add to wishlist'}
+                      >
+                        {wishlist.has(card.id) ? '★' : '☆'}
+                      </button>
                       {extras > 0 && (
                         <button
                           type="button"
@@ -605,6 +681,17 @@ export default function CollectionScreen({ profile, setProfile }) {
                       </div>
                     </div>
                     <div className="collect-controls">
+                      <button
+                        type="button"
+                        className={`collect-btn collect-btn--wish ${wishlist.has(card.id) ? 'is-active' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleWishlist(card.id);
+                        }}
+                        title={wishlist.has(card.id) ? 'Remove from wishlist' : 'Add to wishlist'}
+                      >
+                        {wishlist.has(card.id) ? '★' : '☆'}
+                      </button>
                       {extras > 0 && (
                         <button
                           type="button"

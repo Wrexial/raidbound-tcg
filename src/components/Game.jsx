@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getCard } from '../data/cards.js';
+import { getCard, TYPES } from '../data/cards.js';
 import { deckList } from '../data/decks.js';
 import {
   PLAYER,
@@ -21,6 +21,7 @@ import { RulesModal } from './RulesModal.jsx';
 import { MightIcon, CoinIcon } from './icons.jsx';
 import SoundToggle from './SoundToggle.jsx';
 import ArenaBanner from './ArenaBanner.jsx';
+import { Portrait } from './Portrait.jsx';
 import { playSound } from '../audio.js';
 import {
   SPEED_OPTIONS,
@@ -56,6 +57,8 @@ export default function Game({
   aiLeaderId = null,
   aiDifficulty = 'normal',
   cardBack = 'default',
+  highContrast = false,
+  largeText = false,
   onNext = null,
   onExit,
   onResult,
@@ -65,6 +68,11 @@ export default function Game({
   const gameMode = modeProp || (arenaMode ? 'arena' : 'casual');
   const buildOpts = { rules, playerLeaderId, aiLeaderId };
   const [game, setGame] = useState(() => buildGame(playerDeck, aiDeck, buildOpts));
+  const initialGameRef = useRef(null);
+  if (initialGameRef.current == null) initialGameRef.current = structuredClone(game);
+  const actionsRef = useRef([]);
+  const vsShownRef = useRef(false);
+  const [vs, setVs] = useState(null);
   const [mode, setMode] = useState(null);
   const [toast, setToast] = useState(null);
   const [showRules, setShowRules] = useState(false);
@@ -99,14 +107,43 @@ export default function Game({
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // Escape cancels the current targeting mode.
+  // Keyboard shortcuts: Esc cancels targeting, M Might, E End Turn, L Leader.
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setMode(null);
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'Escape') {
+        setMode(null);
+        return;
+      }
+      if (showRules || !isMyTurn) return;
+      const k = e.key.toLowerCase();
+      if (k === 'm') {
+        toggleAttach();
+      } else if (k === 'e') {
+        handleEndTurn();
+      } else if (k === 'l' && playerLeader && !player.leaderUsed) {
+        if (tryRun({ type: 'leaderPower', side: PLAYER })) setMode(null);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [isMyTurn, showRules, game, playerLeader, player.leaderUsed]);
+
+  // Victory splash (VS) when the battle begins.
+  useEffect(() => {
+    if (game.phase !== 'battle' || !game.players[PLAYER].active || !game.players[AI].active) {
+      return undefined;
+    }
+    if (vsShownRef.current) return undefined;
+    vsShownRef.current = true;
+    setVs({
+      player: getCard(game.players[PLAYER].active.cardId),
+      ai: getCard(game.players[AI].active.cardId),
+    });
+    const timer = setTimeout(() => setVs(null), 1550);
+    return () => clearTimeout(timer);
+  }, [game.phase, player.active, ai.active]);
 
   // Play sound effects for new battle events (works for both player and AI actions).
   useEffect(() => {
@@ -168,7 +205,9 @@ export default function Game({
     const timer = setTimeout(() => {
       setGame((current) => {
         try {
-          return applyAction(current, action);
+          const next = applyAction(current, action);
+          actionsRef.current.push(action);
+          return next;
         } catch (err) {
           console.error('AI action failed:', action, err);
           // Safety net so the game can never wedge on the AI's turn.
@@ -207,6 +246,11 @@ export default function Game({
       stars: game.winner === PLAYER ? (survivors >= 3 ? 3 : survivors >= 2 ? 2 : 1) : 0,
       maxHit: maxHitRef.current,
       survivors,
+      log: game.log.slice(-15).map((entry) => entry.text),
+      replay: {
+        initial: initialGameRef.current,
+        actions: [...actionsRef.current],
+      },
     };
     if (onResult) onResult(game.winner, gameMode === 'casual' ? amount : 0, meta);
   }, [game.winner, game, onResult, gameMode]);
@@ -225,6 +269,7 @@ export default function Game({
   function tryRun(action) {
     try {
       const next = applyAction(game, action);
+      actionsRef.current.push(action);
       setGame(next);
       setToast(null);
       if (action.side === PLAYER) {
@@ -244,10 +289,15 @@ export default function Game({
   function restart() {
     reportedRef.current = false;
     maxHitRef.current = 0;
+    vsShownRef.current = false;
+    actionsRef.current = [];
+    const nextGame = buildGame(playerDeck, aiDeck, buildOpts);
+    initialGameRef.current = structuredClone(nextGame);
     setReward(null);
-    setGame(buildGame(playerDeck, aiDeck, buildOpts));
+    setGame(nextGame);
     setMode(null);
     setToast(null);
+    setVs(null);
   }
 
   // -------------------------------------------------------------------------
@@ -506,8 +556,31 @@ export default function Game({
   // Render
   // -------------------------------------------------------------------------
 
+  const ambientA = game.terrain?.player ? TYPES[game.terrain.player.type].glow : 'transparent';
+  const ambientB = game.terrain?.ai ? TYPES[game.terrain.ai.type].glow : 'transparent';
   return (
-    <div className="game" data-card-back={cardBack}>
+    <div
+      className={`game ${highContrast ? 'high-contrast' : ''} ${largeText ? 'large-text' : ''}`.trim()}
+      data-card-back={cardBack}
+      style={{ '--amb-a': ambientA, '--amb-b': ambientB }}
+    >
+      {vs && (
+        <div className="vs-splash" aria-hidden="true">
+          <div className="vs-splash__side vs-splash__side--player">
+            <span className="vs-splash__art">
+              <Portrait id={vs.player.id} alt="" />
+            </span>
+            <b>{vs.player.name}</b>
+          </div>
+          <span className="vs-splash__vs">VS</span>
+          <div className="vs-splash__side vs-splash__side--ai">
+            <span className="vs-splash__art">
+              <Portrait id={vs.ai.id} alt="" />
+            </span>
+            <b>{vs.ai.name}</b>
+          </div>
+        </div>
+      )}
       <header className="topbar">
         <div className="topbar__brand">
           <span className="topbar__logo">Raidbound</span>
@@ -733,7 +806,7 @@ export default function Game({
                   if (tryRun({ type: 'leaderPower', side: PLAYER })) setMode(null);
                 }}
                 disabled={!isMyTurn || player.leaderUsed}
-                title={`${playerLeader.name} — ${playerLeader.power.name}: ${playerLeader.power.text} (once per game)`}
+                title={`${playerLeader.name} — ${playerLeader.power.name}: ${playerLeader.power.text} (once per game) — shortcut L`}
               >
                 ✦ {playerLeader.power.name}
                 {player.leaderUsed ? ' ✓' : ''}
@@ -744,7 +817,7 @@ export default function Game({
               className={`btn action-btn ${mode?.kind === 'attach' ? 'btn--active' : ''}`}
               onClick={toggleAttach}
               disabled={!isMyTurn || (player.mightAttached && mode?.kind !== 'attach')}
-              title="Once per turn, attach 1 Might to one of your bosses."
+              title="Once per turn, attach 1 Might to one of your bosses. (Shortcut: M)"
             >
               <MightIcon size={12} /> Channel Might
               {player.mightAttached ? ' ✓' : ''}
@@ -754,7 +827,7 @@ export default function Game({
               className={`btn action-btn ${mode?.kind === 'retreat' ? 'btn--active' : ''}`}
               onClick={toggleRetreat}
               disabled={!canRetreat && mode?.kind !== 'retreat'}
-              title="Discard 1 Might from your active boss to swap it with a benched boss."
+              title="Discard 1 Might from your active boss to swap it with a benched boss. (Shortcut: R)"
             >
               Retreat <small>(1 Might)</small>
             </button>
@@ -763,6 +836,7 @@ export default function Game({
               className="btn action-btn"
               onClick={handleEndTurn}
               disabled={!isMyTurn}
+              title="End your turn. (Shortcut: E)"
             >
               End Turn
             </button>
@@ -828,6 +902,17 @@ export default function Game({
                         }
                       />
                     ))}
+                </div>
+                <div className="overlay__actions">
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={player.mulliganUsed}
+                    onClick={() => tryRun({ type: 'mulligan', side: PLAYER })}
+                    title="Redraw your opening hand once before choosing a starting boss"
+                  >
+                    ↻ {player.mulliganUsed ? 'Mulligan Used' : 'Mulligan Hand (once)'}
+                  </button>
                 </div>
                 <p className="overlay__hint">
                   Type wheel: Fire ▸ Frost ▸ Nature ▸ Shadow ▸ Arcane ▸ Fel ▸ Holy ▸ Physical ▸ Fire

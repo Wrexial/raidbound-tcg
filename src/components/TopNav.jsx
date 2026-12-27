@@ -11,6 +11,15 @@ const TABS = [
   { id: 'achievements', label: 'Awards' },
 ];
 
+const SHORT = {
+  play: 'Battle',
+  modes: 'Modes',
+  decks: 'Decks',
+  collection: 'Cards',
+  packs: 'Packs',
+  achievements: 'Awards',
+};
+
 export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {} }) {
   function go(id) {
     playSound('click');
@@ -18,6 +27,7 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {} }
   }
 
   return (
+    <>
     <header className="nav">
       <button type="button" className="nav__brand" onClick={() => go('play')}>
         <span className="nav__logo">Raidbound</span>
@@ -66,5 +76,20 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {} }
         </button>
       </div>
     </header>
+    <nav className="bottom-nav" aria-label="Mobile primary navigation">
+      {TABS.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          className={`bottom-nav__tab ${tab === t.id ? 'is-active' : ''}`}
+          onClick={() => go(t.id)}
+          aria-current={tab === t.id ? 'page' : undefined}
+        >
+          <span>{SHORT[t.id] || t.label}</span>
+          {badges[t.id] && <span className="nav__badge" aria-hidden="true" />}
+        </button>
+      ))}
+    </nav>
+    </>
   );
 }

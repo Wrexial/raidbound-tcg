@@ -6,11 +6,12 @@ import { MISSING_PORTRAITS } from '../data/missingPortraits.js';
  * (and we skip the request entirely for known missing portraits).
  */
 export function Portrait({ id, className = '', alt = '' }) {
-  if (MISSING_PORTRAITS.has(id)) return null;
+  const baseId = id.startsWith('elite-') ? id.slice(6) : id;
+  if (MISSING_PORTRAITS.has(baseId)) return null;
   return (
     <img
       className={className}
-      src={`/portraits/${id}.jpg`}
+      src={`/portraits/${baseId}.jpg`}
       alt={alt}
       loading="lazy"
       draggable={false}

@@ -18,9 +18,14 @@ import {
   claimQuestReward,
   rerollDailyQuest,
   getDailyState,
+  getExpansionCompletion,
+  claimExpansionReward,
+  getDailyShopOffer,
+  buyDailyShopOffer,
 } from '../game/collection.js';
 import { HandCard } from './CardView.jsx';
 import { Emblem, CoinIcon } from './icons.jsx';
+import { Portrait } from './Portrait.jsx';
 import { playSound } from '../audio.js';
 
 const TOTAL_CARDS = BOSS_LIST.length + SPELL_LIST.length + TERRAIN_LIST.length;
@@ -80,7 +85,15 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
   const expansionPct = selectedExpansionCount
     ? Math.round((expansionOwned / selectedExpansionCount) * 100)
     : 0;
+  const expansionCompletion = getExpansionCompletion(profile, expansionId);
+  const shopOffer = getDailyShopOffer(new Date());
+  const shopCard = getCard(shopOffer.cardId);
+  const shopBought =
+    profile.shop?.date === shopOffer.dateKey && profile.shop?.cardId === shopOffer.cardId;
+  const shopOwned = profile.collection[shopOffer.cardId] || 0;
+  const duplicateProtection = profile.settings?.duplicateProtection !== false;
   const canAffordFive = profile.coins >= PACK_COST * 5;
+  const canAffordTen = profile.coins >= PACK_COST * 10;
 
   function handleSelectExpansion(id) {
     if (!EXPANSION_BY_ID[id] || id === expansionId) return;
@@ -147,11 +160,11 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
     }
   }
 
-  function handleOpenFive() {
+  function handleOpenMany(count) {
     try {
       let current = profile;
       const packs = [];
-      for (let i = 0; i < 5; i += 1) {
+      for (let i = 0; i < count; i += 1) {
         if (current.coins < PACK_COST) break;
         const result = openPack(current, expansionId, Math.random);
         current = result.profile;
@@ -167,10 +180,45 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
       setRevealKey((k) => k + 1);
       setSkipReveal(autoSkip);
       setToast(null);
-      playPackSounds(packs.flat(), false, 110);
+      playPackSounds(packs.flat(), false, count > 5 ? 70 : 110);
     } catch (err) {
       setToast(err.message);
     }
+  }
+
+  function handleClaimExpansionReward() {
+    try {
+      const res = claimExpansionReward(profile, expansionId);
+      setProfile(res.profile);
+      setToast(
+        `Set complete! +${res.reward.coins} coins, +${res.reward.dust} dust, ${getCard(res.reward.cardId).name} and the Set Collector card back!`,
+      );
+      playSound('daily');
+    } catch (err) {
+      setToast(err.message);
+    }
+  }
+
+  function handleBuyShopOffer() {
+    try {
+      const res = buyDailyShopOffer(profile, new Date());
+      setProfile(res.profile);
+      setToast(`Bought ${getCard(res.offer.cardId).name} for ${res.offer.price} coins!`);
+      playSound('coin');
+    } catch (err) {
+      setToast(err.message);
+    }
+  }
+
+  function toggleDuplicateProtection() {
+    setProfile((prev) => ({
+      ...prev,
+      settings: {
+        ...(prev.settings || {}),
+        duplicateProtection: !(prev.settings?.duplicateProtection !== false),
+      },
+    }));
+    playSound('click');
   }
 
   function handleDailyPack() {
@@ -261,6 +309,18 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
           <div className="ach-progress__bar">
             <span style={{ width: `${expansionPct}%` }} />
           </div>
+          {expansionCompletion.complete && !expansionCompletion.claimed && (
+            <button
+              type="button"
+              className="btn btn--primary expansion-claim-btn"
+              onClick={handleClaimExpansionReward}
+            >
+              🎁 Claim {selectedExpansion.name} Set Reward (+300 coins, +50 dust, Legendary + Set Collector card back)
+            </button>
+          )}
+          {expansionCompletion.claimed && (
+            <span className="expansion-claimed">✓ Set reward claimed · Set Collector card back unlocked</span>
+          )}
         </div>
       </section>
 
@@ -374,6 +434,40 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
         </div>
       </section>
 
+      <section className="daily-shop-card" aria-label="Daily shop">
+        <div className="daily-shop-card__info">
+          <div className="section-label">Daily Shop · {shopOffer.dateKey}</div>
+          <div className="daily-shop-card__row">
+            <span className="daily-shop-card__art">
+              <Emblem name={shopCard.emblem} />
+              <Portrait id={shopCard.id} />
+            </span>
+            <div>
+              <b>{shopCard.name}</b>
+              <span>
+                {shopCard.rarity} {shopCard.type} boss · {shopOwned}/2 owned
+              </span>
+            </div>
+          </div>
+          <p className="pack-note">
+            One discounted boss card each day — {shopOffer.discountPct}% off ({shopOffer.basePrice}{' '}
+            → {shopOffer.price} coins).
+          </p>
+        </div>
+        <button
+          type="button"
+          className="btn btn--primary daily-shop-card__btn"
+          onClick={handleBuyShopOffer}
+          disabled={shopBought || shopOwned >= 2 || profile.coins < shopOffer.price}
+        >
+          {shopBought
+            ? 'Bought today ✓'
+            : shopOwned >= 2
+              ? 'Max copies owned'
+              : `Buy — ${shopOffer.price} coins`}
+        </button>
+      </section>
+
       {reveal ? (
         <section
           className={`pack-open ${skipReveal ? 'pack-open--skipped' : ''}`}
@@ -459,10 +553,18 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
             <button
               type="button"
               className="btn"
-              onClick={handleOpenFive}
+              onClick={() => handleOpenMany(5)}
               disabled={!canAffordFive}
             >
               <CoinIcon size={14} /> Open 5 Packs — {PACK_COST * 5} coins
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => handleOpenMany(10)}
+              disabled={!canAffordTen}
+            >
+              <CoinIcon size={14} /> Open 10 Packs — {PACK_COST * 10} coins
             </button>
             <button type="button" className="btn" onClick={() => setReveal(null)}>
               Done
@@ -502,22 +604,42 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
               <button
                 type="button"
                 className="btn"
-                onClick={handleOpenFive}
+                onClick={() => handleOpenMany(5)}
                 disabled={!canAffordFive}
                 title="Open 5 packs at once (25 cards)"
               >
                 <CoinIcon size={13} /> Open 5 Packs — {PACK_COST * 5} coins
               </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => handleOpenMany(10)}
+                disabled={!canAffordTen}
+                title="Open 10 packs at once (50 cards)"
+              >
+                <CoinIcon size={13} /> Open 10 Packs — {PACK_COST * 10}
+              </button>
             </div>
-            <button
-              type="button"
-              className={`btn pack-pref-btn ${autoSkip ? 'btn--active' : ''}`}
-              onClick={toggleAutoSkip}
-              aria-pressed={autoSkip}
-              title="When on, packs open with no flip animation and reveal all cards immediately."
-            >
-              {autoSkip ? '⏭ Reveal animations: Off' : '⏭ Reveal animations: On'}
-            </button>
+            <div className="pack-pref-row">
+              <button
+                type="button"
+                className={`btn pack-pref-btn ${autoSkip ? 'btn--active' : ''}`}
+                onClick={toggleAutoSkip}
+                aria-pressed={autoSkip}
+                title="When on, packs open with no flip animation and reveal all cards immediately."
+              >
+                {autoSkip ? '⏭ Reveal animations: Off' : '⏭ Reveal animations: On'}
+              </button>
+              <button
+                type="button"
+                className={`btn pack-pref-btn ${duplicateProtection ? 'btn--active' : ''}`}
+                onClick={toggleDuplicateProtection}
+                aria-pressed={duplicateProtection}
+                title="When on, packs prefer cards you own fewer than 2 copies of."
+              >
+                ♻ Duplicate protection: {duplicateProtection ? 'On' : 'Off'}
+              </button>
+            </div>
             {!canAfford ? (
               <p className="pack-note">
                 Not enough coins — win battles to earn more (+{WIN_REWARD} per win, +{LOSS_REWARD}{' '}

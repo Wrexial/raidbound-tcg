@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import TopNav from './components/TopNav.jsx';
 import { RulesModal } from './components/RulesModal.jsx';
 import TutorialModal from './components/TutorialModal.jsx';
+import UpdateBanner from './components/UpdateBanner.jsx';
 import {
   loadProfile,
   saveProfile,
@@ -11,6 +12,7 @@ import {
   ensureDaily,
   getDailyState,
   recordDailyLogin,
+  recordBossMastery,
 } from './game/collection.js';
 import { recordArenaBattle, ARENA_MAX_WINS } from './game/arena.js';
 import {
@@ -26,6 +28,7 @@ import {
 import { recordDailyChallengeResult, isDailyCleared } from './game/daily.js';
 import { recordBrawlResult, isBrawlCleared } from './game/brawl.js';
 import { recordPuzzleSolve, getSolvedCount } from './game/puzzles.js';
+import { CRAWL_FIGHTS, advanceCrawlRun, settleCrawlRun } from './game/crawl.js';
 import { PUZZLES } from './data/puzzles.js';
 import { getAchievementsState } from './game/achievements.js';
 import { CAMPAIGN_CHAPTERS, CAMPAIGN_CHAPTER_BY_ID } from './data/campaign.js';
@@ -49,10 +52,13 @@ const BrawlScreen = lazy(() => import('./components/BrawlScreen.jsx'));
 const PuzzlesScreen = lazy(() => import('./components/PuzzlesScreen.jsx'));
 const TutorialBattle = lazy(() => import('./components/TutorialBattle.jsx'));
 const PuzzleBattle = lazy(() => import('./components/PuzzleBattle.jsx'));
+const CrawlScreen = lazy(() => import('./components/CrawlScreen.jsx'));
+const SandboxScreen = lazy(() => import('./components/SandboxScreen.jsx'));
 
 const ARENA_KEY = 'raidbound-arena-run-v1';
 const RUSH_KEY = 'raidbound-rush-run-v1';
 const CHAPTER_KEY = 'raidbound-campaign-chapter-v1';
+const CRAWL_KEY = 'raidbound-crawl-run-v1';
 const TUTORIAL_KEY = 'raidbound-tutorial-v1';
 
 function readStored(key) {
@@ -128,27 +134,49 @@ const MODE_TABS = [
   { id: 'arena', label: 'Arena Draft' },
   { id: 'daily', label: 'Daily Challenge' },
   { id: 'brawl', label: 'Tavern Brawl' },
+  { id: 'crawl', label: 'Raid Crawl' },
   { id: 'puzzles', label: 'Puzzles' },
+  { id: 'sandbox', label: 'Sandbox' },
   { id: 'pass', label: 'Pass & Play' },
 ];
 
 export default function App() {
   const [profile, setProfile] = useState(() => loadProfile());
-  const [tab, setTab] = useState('play');
+  const [tab, setTab] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('deck') ? 'decks' : 'play';
+    } catch {
+      return 'play';
+    }
+  });
   const [modeTab, setModeTab] = useState('campaign');
   const [builderDeckId, setBuilderDeckId] = useState(null);
   const [match, setMatch] = useState(null);
   const [passPlay, setPassPlay] = useState(null);
   const [guidedBattle, setGuidedBattle] = useState(null);
+  const [initialImportCode, setInitialImportCode] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('deck') || null;
+    } catch {
+      return null;
+    }
+  });
   const [showRules, setShowRules] = useState(false);
   const [showTutorial, setShowTutorial] = useState(() => !hasSeenTutorial());
   const [arena, setArena] = useState(() => readStored(ARENA_KEY));
   const [rush, setRush] = useState(() => readStored(RUSH_KEY));
+  const [crawl, setCrawl] = useState(() => readStored(CRAWL_KEY));
   const [campaignChapterId, setCampaignChapterId] = useState(readChapter);
 
   useEffect(() => {
     saveProfile(profile);
   }, [profile]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('high-contrast', !!profile.settings?.highContrast);
+    root.classList.toggle('large-text', !!profile.settings?.largeText);
+  }, [profile.settings?.highContrast, profile.settings?.largeText]);
 
   useEffect(() => {
     ensureMusicStarted();
@@ -161,6 +189,10 @@ export default function App() {
   useEffect(() => {
     writeStored(RUSH_KEY, rush);
   }, [rush]);
+
+  useEffect(() => {
+    writeStored(CRAWL_KEY, crawl);
+  }, [crawl]);
 
   useEffect(() => {
     try {
@@ -179,15 +211,17 @@ export default function App() {
     }
   }
 
-  function startBattle({ playerDeck, aiDeck }) {
+  function startBattle({ playerDeck, aiDeck, rules = null, modifierName = null }) {
     const playerLeaderId = playerDeck.leaderId || profile.leaderId || 'ragnaros';
     setMatch({
       playerDeck,
       aiDeck,
+      rules,
       mode: 'casual',
       playerLeaderId,
       aiLeaderId: pickAiLeader(playerLeaderId, aiDeck),
       aiDifficulty: profile.settings?.aiDifficulty || 'normal',
+      modeInfo: modifierName ? { label: `Casual · ${modifierName}` } : null,
       serial: Date.now(),
     });
   }
@@ -357,6 +391,81 @@ export default function App() {
     });
   }
 
+  function finishBattleProfile(updated, meta, won) {
+    let next = updated;
+    if (won) next = recordBossMastery(next, match?.playerDeck?.bosses || []);
+    if (meta?.replay) next = { ...next, lastReplay: meta.replay };
+    return next;
+  }
+
+  function startCrawlBattle(payload) {
+    const playerLeaderId = payload.playerDeck?.leaderId || 'ragnaros';
+    setMatch({
+      ...payload,
+      mode: 'crawl',
+      serial: Date.now(),
+      playerLeaderId,
+      aiLeaderId: pickAiLeader(playerLeaderId, payload.aiDeck),
+      aiDifficulty: profile.settings?.aiDifficulty || 'normal',
+      modeInfo: {
+        label: `Raid Crawl · Fight ${payload.crawlFight || 1}/${CRAWL_FIGHTS}`,
+        winSubtitle: `Fight ${payload.crawlFight || 1} cleared!`,
+        loseSubtitle: `The Raid Crawl ends at fight ${payload.crawlFight || 1}.`,
+        winNote: 'Return to Raid Crawl to pick your reward.',
+        loseNote: 'Return to Raid Crawl to collect your payout.',
+        nextLabel: null,
+      },
+    });
+  }
+
+  function startSandboxBattle(payload) {
+    setMatch({
+      ...payload,
+      mode: 'sandbox',
+      serial: Date.now(),
+      playerLeaderId: payload.playerDeck.leaderId || 'ragnaros',
+      aiLeaderId: payload.aiDeck.leaderId || 'ragnaros',
+      aiDifficulty: payload.aiDifficulty || 'normal',
+      rules: payload.rules || null,
+      modeInfo: { label: 'Sandbox · Custom Game' },
+    });
+  }
+
+  function handleCrawlResult(winner, meta = {}) {
+    if (!crawl || crawl.finished) return;
+    const won = winner === 'player';
+    const next = advanceCrawlRun(crawl, won, Math.random);
+    setCrawl(next);
+    setProfile((prev) => {
+      let updated = {
+        ...prev,
+        stats: {
+          ...prev.stats,
+          wins: (prev.stats.wins || 0) + (won ? 1 : 0),
+          losses: (prev.stats.losses || 0) + (won ? 0 : 1),
+          bestHit: Math.max(prev.stats.bestHit || 0, meta.maxHit || 0),
+        },
+        xp: (prev.xp || 0) + (won ? 30 : 15),
+      };
+      if (won) updated = recordQuestProgress(updated, 'wins');
+      if (next.finished) updated = settleCrawlRun(updated, next).profile;
+      updated = recordMatch(updated, {
+        mode: 'crawl',
+        won,
+        turns: meta.turns || 0,
+        deckName: match?.playerDeck?.name || '',
+        opponentName: match?.aiDeck?.name || '',
+        maxHit: meta.maxHit || 0,
+        deckId: match?.playerDeck?.id || 'crawl-deck',
+        playerType: leadTypeOf(match?.playerDeck),
+        opponentType: leadTypeOf(match?.aiDeck),
+        log: meta.log || [],
+      });
+      return finishBattleProfile(updated, meta, won);
+    });
+    if (next.finished) setTimeout(() => playSound('coin'), 700);
+  }
+
   function handleArenaResult(winner, meta = {}) {
     if (!arena || arena.finished) return;
     const won = winner === 'player';
@@ -396,8 +505,9 @@ export default function App() {
         deckId: match?.playerDeck?.id || 'arena-deck',
         playerType: leadTypeOf(match?.playerDeck),
         opponentType: leadTypeOf(match?.aiDeck),
+        log: meta.log || [],
       });
-      return updated;
+      return finishBattleProfile(updated, meta, won);
     });
     if (next.finished) setTimeout(() => playSound('coin'), 700);
   }
@@ -411,7 +521,7 @@ export default function App() {
         stars: meta.stars,
         maxHit: meta.maxHit,
       });
-      return recordMatch(res.profile, {
+      const recorded = recordMatch(res.profile, {
         mode: 'campaign',
         won: winner === 'player',
         turns: meta.turns || 0,
@@ -421,7 +531,9 @@ export default function App() {
         deckId: match?.playerDeck?.id || '',
         playerType: leadTypeOf(match?.playerDeck),
         opponentType: leadTypeOf(match?.aiDeck),
+        log: meta.log || [],
       });
+      return finishBattleProfile(recorded, meta, winner === 'player');
     });
   }
 
@@ -453,8 +565,9 @@ export default function App() {
         deckId: match?.playerDeck?.id || '',
         playerType: leadTypeOf(match?.playerDeck),
         opponentType: leadTypeOf(match?.aiDeck),
+        log: meta.log || [],
       });
-      return updated;
+      return finishBattleProfile(updated, meta, won);
     });
     if (next.finished) setTimeout(() => playSound('coin'), 700);
   }
@@ -462,7 +575,7 @@ export default function App() {
   function handleDailyResult(winner, meta = {}) {
     setProfile((prev) => {
       const res = recordDailyChallengeResult(prev, winner, new Date());
-      return recordMatch(res.profile, {
+      const recorded = recordMatch(res.profile, {
         mode: 'daily',
         won: winner === 'player',
         turns: meta.turns || 0,
@@ -472,14 +585,16 @@ export default function App() {
         deckId: match?.playerDeck?.id || '',
         playerType: leadTypeOf(match?.playerDeck),
         opponentType: leadTypeOf(match?.aiDeck),
+        log: meta.log || [],
       });
+      return finishBattleProfile(recorded, meta, winner === 'player');
     });
   }
 
   function handleBrawlResult(winner, meta = {}) {
     setProfile((prev) => {
       const res = recordBrawlResult(prev, winner, new Date());
-      return recordMatch(res.profile, {
+      const recorded = recordMatch(res.profile, {
         mode: 'brawl',
         won: winner === 'player',
         turns: meta.turns || 0,
@@ -489,11 +604,18 @@ export default function App() {
         deckId: match?.playerDeck?.id || '',
         playerType: leadTypeOf(match?.playerDeck),
         opponentType: leadTypeOf(match?.aiDeck),
+        log: meta.log || [],
       });
+      return finishBattleProfile(recorded, meta, winner === 'player');
     });
   }
 
   function handleGameResult(winner, amount, meta = {}) {
+    if (match?.mode === 'sandbox') return;
+    if (match?.mode === 'crawl') {
+      handleCrawlResult(winner, meta);
+      return;
+    }
     if (match?.arena || match?.mode === 'arena') {
       handleArenaResult(winner, meta);
       return;
@@ -516,7 +638,7 @@ export default function App() {
     }
     setProfile((prev) => {
       const updated = recordGameResult(prev, winner, new Date(), { maxHit: meta.maxHit }).profile;
-      return recordMatch(updated, {
+      const recorded = recordMatch(updated, {
         mode: 'casual',
         won: winner === 'player',
         turns: meta.turns || 0,
@@ -526,7 +648,9 @@ export default function App() {
         deckId: match?.playerDeck?.id || '',
         playerType: leadTypeOf(match?.playerDeck),
         opponentType: leadTypeOf(match?.aiDeck),
+        log: meta.log || [],
       });
+      return finishBattleProfile(recorded, meta, winner === 'player');
     });
   }
 
@@ -568,6 +692,8 @@ export default function App() {
           aiLeaderId={match.aiLeaderId || null}
           aiDifficulty={match.aiDifficulty || 'normal'}
           cardBack={profile.cardBack || 'default'}
+          highContrast={!!profile.settings?.highContrast}
+          largeText={!!profile.settings?.largeText}
           onNext={handleNext}
           onExit={() => setMatch(null)}
           onResult={handleGameResult}
@@ -593,6 +719,8 @@ export default function App() {
           playerLabel={passPlay.playerLabel || 'Player 1'}
           aiLabel={passPlay.aiLabel || 'Player 2'}
           cardBack={profile.cardBack || 'default'}
+          highContrast={!!profile.settings?.highContrast}
+          largeText={!!profile.settings?.largeText}
           onExit={() => setPassPlay(null)}
         />
       </Suspense>
@@ -630,7 +758,9 @@ export default function App() {
       getSolvedCount(profile) < PUZZLES.length,
   };
 
-  const appClass = `app theme-${profile.theme || 'default'}`;
+  const appClass = `app theme-${profile.theme || 'default'} ${
+    profile.settings?.highContrast ? 'high-contrast' : ''
+  } ${profile.settings?.largeText ? 'large-text' : ''}`.trim();
   const cardBack = profile.cardBack || 'default';
 
   return (
@@ -655,6 +785,7 @@ export default function App() {
             onStart={startBattle}
             onEditDeck={goToDecks}
             onGoDecks={() => goToDecks(null)}
+            onGoCollection={() => setTab('collection')}
             onTutorial={() => setShowTutorial(true)}
             onTutorialBattle={() => setGuidedBattle({ type: 'tutorial' })}
           />
@@ -699,6 +830,25 @@ export default function App() {
                 rush={rush}
                 setRush={setRush}
                 onStartBattle={startRushBattle}
+                onGoDecks={() => goToDecks(null)}
+              />
+            )}
+
+            {modeTab === 'crawl' && (
+              <CrawlScreen
+                profile={profile}
+                setProfile={setProfile}
+                crawl={crawl}
+                setCrawl={setCrawl}
+                onStartBattle={startCrawlBattle}
+                onGoDecks={() => goToDecks(null)}
+              />
+            )}
+
+            {modeTab === 'sandbox' && (
+              <SandboxScreen
+                profile={profile}
+                onStartSandbox={startSandboxBattle}
                 onGoDecks={() => goToDecks(null)}
               />
             )}
@@ -751,6 +901,8 @@ export default function App() {
             profile={profile}
             setProfile={setProfile}
             initialDeckId={builderDeckId}
+            initialImportCode={initialImportCode}
+            onImportCodeConsumed={() => setInitialImportCode(null)}
             onGoPlay={() => setTab('play')}
           />
         )}
@@ -773,6 +925,7 @@ export default function App() {
         )}
       </Suspense>
 
+      <UpdateBanner />
       {showRules && <RulesModal onClose={() => setShowRules(false)} />}
       {showTutorial && (
         <TutorialModal

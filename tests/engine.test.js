@@ -1026,15 +1026,18 @@ test('AI vs simple player finishes for every deck pairing', () => {
 // ---------------------------------------------------------------------------
 
 test('battle arena catalog covers every type with valid definitions', () => {
-  assert.equal(ARENAS.length, 20);
-  assert.equal(new Set(ARENAS.map((a) => a.id)).size, 20);
+  assert.equal(ARENAS.length, 22);
+  assert.equal(new Set(ARENAS.map((a) => a.id)).size, 22);
   for (const type of TYPE_ORDER) {
     assert.ok(ARENAS.filter((a) => a.type === type).length >= 2, type);
   }
   for (const arena of ARENAS) {
     assert.ok(arena.name && arena.raid && arena.expansion && arena.text && arena.flavor, arena.id);
     assert.ok(TYPES[arena.type], arena.id);
-    assert.ok(['damage', 'mightStart', 'healStart', 'mightOnPlay'].includes(arena.effect), arena.id);
+    assert.ok(
+    ['damage', 'mightStart', 'healStart', 'mightOnPlay', 'keywordDamage'].includes(arena.effect),
+    arena.id,
+  );
     assert.ok(arena.amount > 0, arena.id);
     assert.equal(getArena(arena.id), arena);
   }
