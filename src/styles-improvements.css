@@ -3372,3 +3372,25 @@
   border-color: rgba(255, 224, 153, 0.85);
   box-shadow: 0 0 12px rgba(255, 204, 120, 0.5), 0 0 20px rgba(180, 140, 255, 0.35);
 }
+
+/* Battle page config: Raid Leader preview removed, keep setup options compact */
+.play-config {
+  grid-template-columns: minmax(0, 1fr);
+}
+.play-config__side {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+.play-config__tutorials {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+@media (max-width: 1000px) {
+  .play-config__side {
+    grid-template-columns: 1fr;
+  }
+}

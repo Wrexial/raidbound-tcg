@@ -148,33 +148,6 @@ export default function PlayScreen({
       </header>
 
       <section className="play-config">
-        <div className="play-config__block play-config__block--leader">
-          <div className="play-config__head">
-            <h3>Raid Leaders</h3>
-            <span>Picked per deck</span>
-          </div>
-          {selectedLeader ? (
-            <div className="selected-leader-preview">
-              <span
-                className="leader-option__top"
-                style={{ color: TYPES[selectedLeader.type].color }}
-              >
-                <TypeIcon type={selectedLeader.type} size={12} />
-                <b>{selectedLeader.name}</b>
-              </span>
-              <span className="leader-option__power">{selectedLeader.power.name}</span>
-              <span className="play-config__note">
-                {selectedLeader.power.text} (once per game). Each deck keeps its own Raid Leader
-                — change it for this deck in the Deck Builder.
-              </span>
-            </div>
-          ) : (
-            <p className="play-config__note">
-              Each deck carries its own Raid Leader with a once-per-game commander power. Open the
-              Deck Builder to choose a leader for a deck.
-            </p>
-          )}
-        </div>
         <div className="play-config__side">
           <div className="play-config__block">
             <div className="play-config__head">
