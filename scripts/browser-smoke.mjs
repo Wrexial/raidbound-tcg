@@ -241,7 +241,7 @@ async function main() {
     const collectionExtras = await cdp.evaluate(`(() => {
       const rarityRows = document.querySelectorAll('.collection-rarity__row').length;
       const initialBossCards = document.querySelectorAll('.collection-grid .col-card').length;
-      const hasLoadMore = !!document.querySelector('.collection-more');
+      const hasLoadMore = !!document.querySelector('.collection-sentinel');
       const kindButtons = [...document.querySelectorAll('.kind-filter button')];
       const spellsBtn = kindButtons.find((b) => b.textContent.trim() === 'Spells');
       if (spellsBtn) spellsBtn.click();
@@ -260,6 +260,20 @@ async function main() {
     check(
       'Collection rarity breakdown + card-kind filter work',
       collectionExtras.rarityRows === 4 && collectionExtras.hasKindFilter && collectionExtras.hasMastered && collectionExtras.hasSort && collectionExtras.initialBossCards > 0 && collectionExtras.initialBossCards <= 60 && collectionExtras.hasLoadMore && spellsOnly,
+    );
+
+    await sleep(200);
+    const beforeAutoLoad = await cdp.evaluate(`document.querySelectorAll('.collection-grid .col-card').length`);
+    await cdp.evaluate(`(() => {
+      const sentinel = document.querySelector('.collection-sentinel');
+      if (sentinel) sentinel.scrollIntoView({ block: 'center' });
+      return !!sentinel;
+    })()`);
+    await sleep(500);
+    const afterAutoLoad = await cdp.evaluate(`document.querySelectorAll('.collection-grid .col-card').length`);
+    check(
+      'Collection infinite scroll loads the next batch automatically',
+      afterAutoLoad > beforeAutoLoad,
     );
 
     // Legendary foil treatment check in Collection.

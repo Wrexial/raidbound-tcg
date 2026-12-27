@@ -177,8 +177,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   Legend ✦ 50 wins) with collection filter and preview progress, match-history mode/result/
   search filters + Recent Form strip, Pack Legendary pity progress bar, and trade filters/expiry/
   summaries.
-- **Performance** — Collection and Deck Builder paginate boss grids (48 at a time instead of rendering
-  all 1,136 cards), heavy collection filtering/summaries are memoized, dense legendary foil sheens
+- **Performance** — Collection and Deck Builder progressively infinite-scroll boss grids in
+  48-card batches via IntersectionObserver (instead of rendering all 1,136 cards or showing a Load
+  More button), heavy collection filtering/summaries are memoized, dense legendary foil sheens
   animate on hover only, and sticky nav/modal backdrop blurs were removed for smoother scrolling.
 - **Polish & accessibility** — achievement filters + Claim All Ready, Claim All quest buttons,
   Raid Boss **Next Boss** result shortcut, PvP match logs, leaderboard own-row highlight,

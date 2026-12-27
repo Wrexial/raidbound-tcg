@@ -29,6 +29,7 @@ import {
   COIN_EXCHANGE_DUST,
 } from '../game/collection.js';
 import { HandCard, SPELL_VISUALS } from './CardView.jsx';
+import LoadMoreSentinel from './LoadMoreSentinel.jsx';
 import { Emblem, TypeIcon, MightIcon, RarityGem, DustIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { SpellIcon } from './SpellIcon.jsx';
@@ -718,18 +719,10 @@ export default function CollectionScreen({ profile, setProfile }) {
             </div>
           )}
           {displayedBosses.length < sortedBosses.length && (
-            <div className="collection-more">
-              <span>
-                Showing {displayedBosses.length} of {sortedBosses.length} bosses
-              </span>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setVisibleBossLimit((n) => n + PAGE_SIZE)}
-              >
-                Load {Math.min(PAGE_SIZE, sortedBosses.length - displayedBosses.length)} more
-              </button>
-            </div>
+            <LoadMoreSentinel
+              onVisible={() => setVisibleBossLimit((n) => n + PAGE_SIZE)}
+              label={`Loading more bosses… (${displayedBosses.length} of ${sortedBosses.length})`}
+            />
           )}
 
           </>

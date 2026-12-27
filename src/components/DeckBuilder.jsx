@@ -31,6 +31,7 @@ import {
   presetToBattleDeck,
 } from '../game/collection.js';
 import { HandCard, SPELL_VISUALS } from './CardView.jsx';
+import LoadMoreSentinel from './LoadMoreSentinel.jsx';
 import { Emblem, TypeIcon, MightIcon, RarityGem } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { SpellIcon } from './SpellIcon.jsx';
@@ -1112,18 +1113,10 @@ export default function DeckBuilder({
             })}
           </div>
           {displayedBosses.length < visibleBosses.length && (
-            <div className="collection-more">
-              <span>
-                Showing {displayedBosses.length} of {visibleBosses.length} bosses
-              </span>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setVisibleCardLimit((n) => n + 48)}
-              >
-                Load {Math.min(48, visibleBosses.length - displayedBosses.length)} more
-              </button>
-            </div>
+            <LoadMoreSentinel
+              onVisible={() => setVisibleCardLimit((n) => n + 48)}
+              label={`Loading more bosses… (${displayedBosses.length} of ${visibleBosses.length})`}
+            />
           )}
 
           <div className="builder-section-head builder-section-head--spells">
