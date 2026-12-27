@@ -23,7 +23,7 @@ export async function handler(event) {
   let store;
   try {
     connectLambda(event);
-    store = getStore('raidbound');
+    store = getStore({ name: 'raidbound', consistency: 'strong' });
     const raw = await store.get(`leaderboard-${mode}`, { type: 'json' });
     entries = Array.isArray(raw) ? raw : [];
   } catch (err) {
