@@ -27,7 +27,7 @@ export const TRADE_EXPIRY_DAYS = 7;
 async function tradeFetch(query, options = {}, timeoutMs = 8000) {
   // Blob writes are eventually consistent; retry a freshly-created offer lookup
   // briefly so codes work immediately after creation.
-  const attempts = options.retryOn404 === false ? 1 : 6;
+  const attempts = options.retryOn404 === false ? 1 : 8;
   let lastError = null;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const controller = new AbortController();
@@ -46,8 +46,11 @@ async function tradeFetch(query, options = {}, timeoutMs = 8000) {
       }
       if (!res.ok) {
         lastError = new Error(data?.error || 'Trading service request failed.');
-        if (res.status === 404 && attempt < attempts - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+        const retryable =
+          res.status === 404 ||
+          (res.status === 409 && /not been accepted yet/i.test(lastError.message));
+        if (retryable && attempt < attempts - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 400 + attempt * 300));
           continue;
         }
         throw lastError;
