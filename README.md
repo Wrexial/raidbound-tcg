@@ -159,8 +159,8 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Trading Post & Daily Trade Caravan** — a real TCG trading layer: create async trade offers
   backed by a Netlify Function + Blobs (shareable `RBX-XXXXXX` codes, escrowed cards, cancel/
   claim flows), plus offline daily barter deals that swap duplicate cards for new ones.
-- **Optional cloud save sync (Supabase)** — sign in with an email magic link or Google/Discord
-  OAuth to sync your save across devices (Awards → Stats, Cosmetics & Save → Cloud Sync).
+- **Optional cloud save sync (Supabase)** — sign in with an email magic link or Discord OAuth
+  to sync your save across devices (Awards → Stats, Cosmetics & Save → Cloud Sync).
   Local-first: disconnected/offline play is unchanged; conflicts are resolved with clear
   “Use Cloud Save” / “Upload This Device” choices.
 - **160 unit tests** covering the battle engine, boss keywords (including Summon tokens,
@@ -741,16 +741,10 @@ server). Without config the feature stays hidden/disabled and the game remains l
    `https://raidbound-tcg.netlify.app` and add Redirect URLs for
    `https://raidbound-tcg.netlify.app/**` and `http://localhost:5173/**`.
 4. **Email magic links** work out of the box (configure the email template if you like).
-   For **Google/Discord** buttons, enable those providers under **Authentication → Providers**
-   with your own OAuth credentials (never commit secrets):
-   - **Google**: create an OAuth 2.0 Web client at https://console.cloud.google.com/apis/credentials
-     with Authorized redirect URI
-     `https://uyzycaxxpfjtcbebdrzs.supabase.co/auth/v1/callback` (and JavaScript origin
-     `https://uyzycaxxpfjtcbebdrzs.supabase.co`), then paste the Client ID/Secret into
-     Supabase Auth → Providers → Google.
-   - **Discord**: create an application at https://discord.com/developers/applications,
-     add redirect `https://uyzycaxxpfjtcbebdrzs.supabase.co/auth/v1/callback` under OAuth2,
-     then paste the Client ID/Secret into Supabase Auth → Providers → Discord.
+   For the **Discord** button, create an application at
+   https://discord.com/developers/applications, add redirect
+   `https://uyzycaxxpfjtcbebdrzs.supabase.co/auth/v1/callback` under OAuth2, then paste the
+   Client ID/Secret into Supabase Auth → Providers → Discord (never commit secrets).
 5. In Netlify → Site configuration → Environment variables add:
    - `VITE_SUPABASE_URL` — project URL from Supabase → Project Settings → API
    - `VITE_SUPABASE_ANON_KEY` — the public anon key (safe in the browser; RLS protects rows)

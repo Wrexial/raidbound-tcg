@@ -219,14 +219,6 @@ export default function CloudSyncPanel({ sync }) {
               <button
                 type="button"
                 className="btn"
-                onClick={() => handleOAuth('google')}
-                disabled={busy}
-              >
-                Continue with Google
-              </button>
-              <button
-                type="button"
-                className="btn"
                 onClick={() => handleOAuth('discord')}
                 disabled={busy}
               >
