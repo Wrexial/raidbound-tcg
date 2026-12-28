@@ -341,31 +341,6 @@ export default function PlayScreen({
                   title={valid ? undefined : 'Unfinished deck — open in Deck Builder'}
                 >
                   <div className="deck-tile__glow" aria-hidden="true" />
-                  <div className="deck-tile__top">
-                    <span className="deck-tile__name">
-                      {(profile.favoriteDecks || []).includes(deck.id) ? '★ ' : ''}
-                      {deck.name || 'Untitled Deck'}
-                    </span>
-                    <span className="deck-tile__badge">{meta.badgeLabel}</span>
-                    {isSelected && <span className="deck-tile__check">Selected</span>}
-                    {!valid && (
-                      <span className="deck-tile__check deck-tile__check--warn">
-                        Finish in builder
-                      </span>
-                    )}
-                  </div>
-                  <p className="deck-tile__tag">
-                    {bossIds.length
-                      ? `${bossIds
-                          .slice(0, 2)
-                          .map((id) => getCard(id).name)
-                          .join(' · ')}${bossIds.length > 2 ? ` +${bossIds.length - 2} more` : ''}`
-                      : 'Empty deck — add cards in the Deck Builder'}
-                  </p>
-                  <div className="deck-tile__leader">
-                    <TypeIcon type={getLeader(battle.leaderId).type} size={9} /> Leader ·{' '}
-                    {getLeader(battle.leaderId).name}
-                  </div>
                   <div className="deck-tile__emblems">
                     {bossIds.map((id, idx) => {
                       const card = getCard(id);
@@ -383,6 +358,35 @@ export default function PlayScreen({
                         </span>
                       );
                     })}
+                  </div>
+                  <div className="deck-tile__info">
+                    <div className="deck-tile__top">
+                      <span className="deck-tile__name">
+                        {(profile.favoriteDecks || []).includes(deck.id) ? '★ ' : ''}
+                        {deck.name || 'Untitled Deck'}
+                      </span>
+                      <span className="deck-tile__badge">{meta.badgeLabel}</span>
+                    </div>
+                    <p className="deck-tile__tag">
+                      {bossIds.length
+                        ? `${bossIds
+                            .slice(0, 2)
+                            .map((id) => getCard(id).name)
+                            .join(' · ')}${bossIds.length > 2 ? ` +${bossIds.length - 2} more` : ''}`
+                        : 'Empty deck — add cards in the Deck Builder'}
+                    </p>
+                    <div className="deck-tile__leader">
+                      <TypeIcon type={getLeader(battle.leaderId).type} size={9} /> Leader ·{' '}
+                      {getLeader(battle.leaderId).name}
+                    </div>
+                  </div>
+                  <div className="deck-tile__status">
+                    {isSelected && <span className="deck-tile__check">Selected</span>}
+                    {!valid && (
+                      <span className="deck-tile__check deck-tile__check--warn">
+                        Finish in builder
+                      </span>
+                    )}
                   </div>
                 </button>
               );
