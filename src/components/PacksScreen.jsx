@@ -30,7 +30,7 @@ import {
 import { HandCard } from './CardView.jsx';
 import { Emblem, CoinIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
-import { playSound } from '../audio.js';
+import { playSound, flipSoundForRarity } from '../audio.js';
 
 const TOTAL_CARDS = BOSS_LIST.length + SPELL_LIST.length + TERRAIN_LIST.length;
 const PACK_EXPANSION_KEY = 'raidbound-pack-expansion-v1';
@@ -131,10 +131,12 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
     if (autoSkip) return;
     clearSoundTimers();
     playSound(free ? 'daily' : 'pack');
-    // Match the CSS pack-flip animation delay exactly so each tick lands on its card.
-    cards.forEach((_, i) => {
+    // Match the CSS pack-flip animation delay exactly so each tick lands on its card,
+    // and let the sound scale with the revealed card's rarity.
+    cards.forEach((result, i) => {
+      const rarity = getCard(result.id)?.rarity;
       const timer = setTimeout(
-        () => playSound('flip'),
+        () => playSound(flipSoundForRarity(rarity)),
         Math.round(FLIP_START_MS + i * FLIP_STAGGER_MS),
       );
       soundTimersRef.current.push(timer);

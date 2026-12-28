@@ -57,8 +57,8 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   on your damaging spells while active) and **Giant Slayer** (+10 damage against a boss with
   more max HP).
 - **Collection, packs & deck building** — earn coins from battles, open illustrated booster
-  packs with an animated card-flip reveal, **Open 5 Packs** at once, or set a remembered
-  **Reveal animations Off** preference. Track expansion completion bars, filter/sort cards by
+  packs with an animated card-flip reveal and rarity-specific reveal sounds, **Open 5 Packs**
+  at once, or set a remembered **Reveal animations Off** preference. Track expansion completion bars, filter/sort cards by
   expansion, keyword, rarity, HP, attack damage or attack cost, and build decks in a full
   builder: **owned cards only** in the catalog, hover/tap card preview, a side panel with
   your **Current Deck** (grouped, one-click removal) and **Deck Analysis** (average HP/attack,

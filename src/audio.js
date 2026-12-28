@@ -212,6 +212,18 @@ export function ensureMusicStarted() {
   }
 }
 
+const RARITY_FLIP_SOUNDS = {
+  common: 'flip-common',
+  rare: 'flip-rare',
+  epic: 'flip-epic',
+  legendary: 'flip-legendary',
+};
+
+/** Pick the pack-reveal sound for a card rarity. */
+export function flipSoundForRarity(rarity) {
+  return RARITY_FLIP_SOUNDS[rarity] || 'flip';
+}
+
 /** Play a short synthesized sound effect. Silently no-ops when muted or unsupported. */
 export function playSound(name) {
   if (!isSoundEnabled() || audioSettings.sfxVolume <= 0) return;
@@ -232,6 +244,24 @@ export function playSound(name) {
         break;
       case 'flip':
         n(880, 0, 0.05, 'square', 0.02);
+        break;
+      case 'flip-common':
+        n(740, 0, 0.045, 'triangle', 0.022);
+        break;
+      case 'flip-rare':
+        n(784, 0, 0.055, 'triangle', 0.032);
+        n(1046, 0.045, 0.09, 'sine', 0.03);
+        break;
+      case 'flip-epic':
+        [659, 880, 1109].forEach((f, i) => n(f, i * 0.055, 0.14, 'triangle', 0.038));
+        n(1318, 0.14, 0.16, 'sine', 0.028);
+        break;
+      case 'flip-legendary':
+        [523, 659, 784, 1046, 1318].forEach((f, i) =>
+          n(f, i * 0.07, 0.28, 'triangle', 0.05),
+        );
+        n(1568, 0.28, 0.34, 'sine', 0.045);
+        n(261.63, 0, 0.42, 'sawtooth', 0.018);
         break;
       case 'daily':
         [523, 659, 784].forEach((f, i) => n(f, i * 0.08, 0.16, 'sine', 0.05));
