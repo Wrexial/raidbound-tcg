@@ -1700,20 +1700,41 @@ button {
   color: var(--gold);
 }
 
-.deck-grid {
+.play-decks {
+  display: grid;
+  grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.play-decks__picker {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: 640px;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(230, 195, 114, 0.3) transparent;
+}
+
+.deck-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .deck-tile {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'emblems status'
+    'info info';
+  align-items: start;
+  gap: 7px 8px;
   overflow: hidden;
-  padding: 12px 16px;
+  padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(36, 27, 62, 0.85), rgba(18, 13, 32, 0.92));
@@ -1737,25 +1758,57 @@ button {
 
 .deck-tile__glow {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 190px;
-  background: radial-gradient(closest-side at 0% 50%, var(--accent, rgba(255, 140, 80, 0.35)), transparent);
-  opacity: 0.45;
+  inset: 0 auto auto 0;
+  width: 140px;
+  height: 80px;
+  background: radial-gradient(closest-side at 0% 0%, var(--accent, rgba(255, 140, 80, 0.35)), transparent);
+  opacity: 0.4;
   pointer-events: none;
+}
+
+.deck-tile__emblems {
+  position: relative;
+  grid-area: emblems;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: nowrap;
+}
+
+.deck-tile__emblems .deck-emblem {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+.deck-tile__emblems .deck-emblem svg {
+  width: 13px;
+  height: 13px;
+}
+
+.deck-tile__info {
+  position: relative;
+  grid-area: info;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .deck-tile__top {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
 .deck-tile__name {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.03em;
   color: #fbf3df;
@@ -1767,20 +1820,14 @@ button {
   margin-right: 0;
 }
 
-.deck-tile__info {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
 .deck-tile__status {
   position: relative;
+  grid-area: status;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: flex-end;
   gap: 4px;
+  min-height: 19px;
 }
 
 .deck-tile__check {
@@ -1801,19 +1848,17 @@ button {
   position: relative;
   margin: 0;
   overflow: hidden;
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.4;
   color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.deck-tile__emblems {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  flex-wrap: nowrap;
+.deck-tile__leader {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .deck-emblem {
@@ -1826,6 +1871,13 @@ button {
   border-radius: 8px;
   background: radial-gradient(125% 125% at 50% 0%, var(--tc), var(--tc2) 60%, #0c0916);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.deck-emblem:hover {
+  transform: scale(1.2);
+  z-index: 2;
 }
 
 .deck-emblem svg {
@@ -1855,6 +1907,10 @@ button {
   border-radius: 16px;
   border: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(26, 20, 46, 0.78), rgba(13, 10, 24, 0.88));
+}
+
+.play-decks .deck-detail {
+  margin-top: 0;
 }
 
 .deck-detail__head h2 {
@@ -1902,6 +1958,17 @@ button {
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.07);
   background: rgba(255, 255, 255, 0.025);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.roster-item:hover,
+.roster-item.is-previewed,
+.roster-item:focus-visible {
+  border-color: rgba(233, 200, 119, 0.4);
+  background: rgba(233, 200, 119, 0.07);
+  transform: translateX(2px);
+  outline: none;
 }
 
 .roster-item__art {
@@ -2015,6 +2082,21 @@ button {
 }
 
 .deck-side__meta b {
+  color: var(--gold-bright);
+}
+
+.deck-side__preview-note {
+  margin-top: -6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 200, 119, 0.28);
+  background: rgba(233, 200, 119, 0.08);
+  font-size: 10px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.deck-side__preview-note b {
   color: var(--gold-bright);
 }
 
@@ -4579,18 +4661,12 @@ button {
     padding: 28px 14px 40px;
   }
 
-  .deck-tile {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 10px;
-    padding: 10px 12px;
+  .play-decks {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .deck-tile__emblems {
-    display: none;
-  }
-
-  .deck-tile__top {
-    flex-wrap: wrap;
+  .play-decks__picker {
+    max-height: 380px;
   }
 
   .deck-detail {

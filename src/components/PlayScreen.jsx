@@ -67,6 +67,7 @@ export default function PlayScreen({
   const [deckQuery, setDeckQuery] = useState('');
   const [deckSort, setDeckSort] = useState('default');
   const [showUnfinished, setShowUnfinished] = useState(false);
+  const [previewBossId, setPreviewBossId] = useState(null);
 
   const validDecks = profile.decks.filter(
     (d) => validateDeck(d.cards, profile.collection).valid,
@@ -95,6 +96,10 @@ export default function PlayScreen({
     selectedBattle && selectedBattle.bosses.length
       ? getCard(selectedBattle.bosses[0])
       : null;
+  const previewBoss =
+    previewBossId && selectedBattle?.bosses.includes(previewBossId)
+      ? getCard(previewBossId)
+      : featured;
 
   function start() {
     if (!selected) return;
@@ -311,53 +316,57 @@ export default function PlayScreen({
             </button>
           </div>
 
-          {visibleDeckItems.length === 0 ? (
-            <p className="collection-empty">No decks match your search or filters.</p>
-          ) : (
-          <div className="deck-grid">
-            {visibleDeckItems.map(({ deck, meta, valid }) => {
-              const battle = deckToBattleDeck(deck);
-              const isSelected = valid && !!selected && deck.id === selected.id;
-              const bossIds = battle.bosses.filter((id) => CARDS[id]);
-              const accent = bossIds.length
-                ? TYPES[getCard(bossIds[0]).type]
-                : TYPES.arcane;
-              return (
-                <button
-                  type="button"
-                  key={deck.id}
-                  className={`deck-tile ${isSelected ? 'deck-tile--selected' : ''} ${
-                    valid ? '' : 'deck-tile--unfinished'
-                  }`}
-                  style={{ '--accent': accent.glow }}
-                  onClick={() => {
-                    if (!valid) {
-                      if (onEditDeck) onEditDeck(deck.id);
-                      return;
-                    }
-                    setSelectedId(deck.id);
-                  }}
-                  aria-pressed={isSelected}
-                  title={valid ? undefined : 'Unfinished deck — open in Deck Builder'}
-                >
-                  <div className="deck-tile__glow" aria-hidden="true" />
-                  <div className="deck-tile__emblems">
-                    {bossIds.map((id, idx) => {
-                      const card = getCard(id);
-                      const t = TYPES[card.type];
-                      const m = masteryProgress(profile, id);
-                      return (
-                        <span
-                          key={`${id}-${idx}`}
-                          className={`deck-emblem ${m.tier > 0 ? `is-mastered mastery-${m.key}` : ''}`}
-                          style={{ '--tc': t.color, '--tc2': t.color2 }}
-                          title={`${card.name} (${t.name})${m.tier > 0 ? ` · ${m.label} mastery (${m.wins} wins)` : ''}`}
-                        >
-                          <Emblem name={card.emblem} />
-                          <Portrait id={id} className="deck-emblem__img" />
-                        </span>
-                      );
-                    })}
+          <div className="play-decks">
+            <aside className="play-decks__picker" aria-label="Your decks">
+              {visibleDeckItems.length === 0 ? (
+                <p className="collection-empty">No decks match your search or filters.</p>
+              ) : (
+                <div className="deck-grid">
+                  {visibleDeckItems.map(({ deck, meta, valid }) => {
+                  const battle = deckToBattleDeck(deck);
+                  const isSelected = valid && !!selected && deck.id === selected.id;
+                  const bossIds = battle.bosses.filter((id) => CARDS[id]);
+                  const accent = bossIds.length
+                    ? TYPES[getCard(bossIds[0]).type]
+                    : TYPES.arcane;
+                  return (
+                    <button
+                      type="button"
+                      key={deck.id}
+                      className={`deck-tile ${isSelected ? 'deck-tile--selected' : ''} ${
+                        valid ? '' : 'deck-tile--unfinished'
+                      }`}
+                      style={{ '--accent': accent.glow }}
+                      onClick={() => {
+                        if (!valid) {
+                          if (onEditDeck) onEditDeck(deck.id);
+                          return;
+                        }
+                        setSelectedId(deck.id);
+                      }}
+                      aria-pressed={isSelected}
+                      title={valid ? undefined : 'Unfinished deck — open in Deck Builder'}
+                    >
+                      <div className="deck-tile__glow" aria-hidden="true" />
+                      <div className="deck-tile__emblems">
+                        {bossIds.map((id, idx) => {
+                          const card = getCard(id);
+                          const t = TYPES[card.type];
+                          const m = masteryProgress(profile, id);
+                          return (
+                            <span
+                              key={`${id}-${idx}`}
+                              className={`deck-emblem ${m.tier > 0 ? `is-mastered mastery-${m.key}` : ''}`}
+                              style={{ '--tc': t.color, '--tc2': t.color2 }}
+                              title={`${card.name} (${t.name})${m.tier > 0 ? ` · ${m.label} mastery (${m.wins} wins)` : ''}`}
+                              onMouseEnter={() => setPreviewBossId(id)}
+                              onMouseLeave={() => setPreviewBossId(null)}
+                            >
+                              <Emblem name={card.emblem} />
+                              <Portrait id={id} className="deck-emblem__img" />
+                            </span>
+                          );
+                        })}
                   </div>
                   <div className="deck-tile__info">
                     <div className="deck-tile__top">
@@ -391,112 +400,124 @@ export default function PlayScreen({
                 </button>
               );
             })}
-          </div>
-          )}
-
-          {selected && selectedBattle && (
-            <section className="deck-detail">
-              <div className="deck-detail__main">
-                <div className="deck-detail__head">
-                  <h2>{selected.name || 'Untitled Deck'}</h2>
-                  <p>
-                    Your raid deck — 6 bosses, 5 spells and 1 terrain. Raid Leader:{' '}
-                    <b>{selectedLeader?.name}</b> — {selectedLeader?.power.name}. Win battles to
-                    earn coins for packs.
-                  </p>
                 </div>
+              )}
+            </aside>
 
-                <h3 className="detail-label">
-                  Bosses <span>{selectedBattle.bosses.length}</span>
-                </h3>
-                <div className="roster-grid">
-                  {selectedBattle.bosses.map((id, idx) => {
-                    const card = getCard(id);
-                    const t = TYPES[card.type];
-                    return (
-                      <div
-                        className={`roster-item ${mastered.has(id) ? 'is-mastered' : ''}`}
-                        key={`${id}-${idx}`}
-                        style={{ '--tc': t.color, '--tc2': t.color2 }}
-                        title={`${card.name} — ${card.title}. ${card.hp} HP. Strong against ${TYPES[t.strong].name}, weak to ${TYPES[t.weak].name}.`}
-                      >
-                        <div className="roster-item__art">
-                          <Emblem name={card.emblem} />
-                          <Portrait id={id} className="roster-item__portrait" />
-                        </div>
-                        <div className="roster-item__info">
-                          <div className="roster-item__name">{card.name}</div>
-                          <div className="roster-item__meta">
-                            <span style={{ color: t.color }}>
-                              <TypeIcon type={card.type} size={10} /> {t.name}
-                            </span>
-                            <span>· {card.hp} HP</span>
+            {selected && selectedBattle && (
+              <section className="deck-detail">
+                <div className="deck-detail__main">
+                  <div className="deck-detail__head">
+                    <h2>{selected.name || 'Untitled Deck'}</h2>
+                    <p>
+                      Your raid deck — 6 bosses, 5 spells and 1 terrain. Raid Leader:{' '}
+                      <b>{selectedLeader?.name}</b> — {selectedLeader?.power.name}. Win battles to
+                      earn coins for packs.
+                    </p>
+                  </div>
+  
+                  <h3 className="detail-label">
+                    Bosses <span>{selectedBattle.bosses.length}</span>
+                  </h3>
+                  <div className="roster-grid">
+                    {selectedBattle.bosses.map((id, idx) => {
+                      const card = getCard(id);
+                      const t = TYPES[card.type];
+                      return (
+                        <div
+                          className={`roster-item ${mastered.has(id) ? 'is-mastered' : ''} ${previewBossId === id ? 'is-previewed' : ''}`}
+                          key={`${id}-${idx}`}
+                          style={{ '--tc': t.color, '--tc2': t.color2 }}
+                          title={`${card.name} — ${card.title}. ${card.hp} HP. Strong against ${TYPES[t.strong].name}, weak to ${TYPES[t.weak].name}.`}
+                          tabIndex={0}
+                          onMouseEnter={() => setPreviewBossId(id)}
+                          onMouseLeave={() => setPreviewBossId(null)}
+                          onFocus={() => setPreviewBossId(id)}
+                          onBlur={() => setPreviewBossId(null)}
+                        >
+                          <div className="roster-item__art">
+                            <Emblem name={card.emblem} />
+                            <Portrait id={id} className="roster-item__portrait" />
+                          </div>
+                          <div className="roster-item__info">
+                            <div className="roster-item__name">{card.name}</div>
+                            <div className="roster-item__meta">
+                              <span style={{ color: t.color }}>
+                                <TypeIcon type={card.type} size={10} /> {t.name}
+                              </span>
+                              <span>· {card.hp} HP</span>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <h3 className="detail-label">
-                  Spells <span>{selectedSpells.length}</span>
-                </h3>
-                <div className="spell-list">
-                  {Object.entries(spellCounts).map(([id, count]) => {
-                    const spell = getCard(id);
-                    return (
-                      <div className="spell-chip" key={id} title={spell.text}>
-                        <b>{spell.name}</b>
-                        <span>×{count}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {selectedBattle.terrain && (() => {
-                  const terrain = getCard(selectedBattle.terrain);
-                  return (
-                    <>
-                      <h3 className="detail-label">
-                        Terrain <span>1</span>
-                      </h3>
-                      <div className="spell-list">
-                        <div className="spell-chip" title={terrain.text}>
-                          <b>{terrain.name}</b>
-                          <span>{TYPES[terrain.type].name}</span>
-                        </div>
-                      </div>
-                    </>
-                  );
-                })()}
-              </div>
-
-              <aside className="deck-side">
-                <div className="featured-card" aria-hidden="true">
-                  {featured && <HandCard card={featured} />}
-                </div>
-                <div className="deck-side__meta">
-                  <b>{selected.cards.length} cards</b> · 6 bosses · 5 spells · 1 terrain
-                </div>
-                {selectedLeader && (
-                  <div className="deck-side__leader">
-                    Raid Leader · <b>{selectedLeader.name}</b> ({selectedLeader.power.name})
+                      );
+                    })}
                   </div>
-                )}
-                <button type="button" className="btn btn--primary btn--big" onClick={start}>
-                  Enter the Raid
-                </button>
-                <button type="button" className="btn" onClick={() => onEditDeck(selected.id)}>
-                  Edit Deck
-                </button>
-                <p className="deck-side__note">
-                  The enemy picks from five classic raid presets or twelve expansion theme decks
-                  at random — each comes with its own Raid Leader. This deck brings{' '}
-                  {selectedLeader?.name}. Both terrain cards shape the battlefield for both sides.
-                </p>
-              </aside>
-            </section>
-          )}
+  
+                  <h3 className="detail-label">
+                    Spells <span>{selectedSpells.length}</span>
+                  </h3>
+                  <div className="spell-list">
+                    {Object.entries(spellCounts).map(([id, count]) => {
+                      const spell = getCard(id);
+                      return (
+                        <div className="spell-chip" key={id} title={spell.text}>
+                          <b>{spell.name}</b>
+                          <span>×{count}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+  
+                  {selectedBattle.terrain && (() => {
+                    const terrain = getCard(selectedBattle.terrain);
+                    return (
+                      <>
+                        <h3 className="detail-label">
+                          Terrain <span>1</span>
+                        </h3>
+                        <div className="spell-list">
+                          <div className="spell-chip" title={terrain.text}>
+                            <b>{terrain.name}</b>
+                            <span>{TYPES[terrain.type].name}</span>
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+  
+                <aside className="deck-side">
+                  <div className="featured-card" aria-hidden="true">
+                    {previewBoss && <HandCard card={previewBoss} />}
+                  </div>
+                  {previewBossId && selectedBattle.bosses.includes(previewBossId) && (
+                    <div className="deck-side__preview-note">
+                      Previewing <b>{previewBoss?.name}</b>
+                    </div>
+                  )}
+                  <div className="deck-side__meta">
+                    <b>{selected.cards.length} cards</b> · 6 bosses · 5 spells · 1 terrain
+                  </div>
+                  {selectedLeader && (
+                    <div className="deck-side__leader">
+                      Raid Leader · <b>{selectedLeader.name}</b> ({selectedLeader.power.name})
+                    </div>
+                  )}
+                  <button type="button" className="btn btn--primary btn--big" onClick={start}>
+                    Enter the Raid
+                  </button>
+                  <button type="button" className="btn" onClick={() => onEditDeck(selected.id)}>
+                    Edit Deck
+                  </button>
+                  <p className="deck-side__note">
+                    The enemy picks from five classic raid presets or twelve expansion theme decks
+                    at random — each comes with its own Raid Leader. This deck brings{' '}
+                    {selectedLeader?.name}. Both terrain cards shape the battlefield for both sides.
+                  </p>
+                </aside>
+              </section>
+            )}
+          </div>
         </>
       )}
     </div>
