@@ -122,8 +122,10 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   create a 6-character match code, and a friend joins with their own deck. Turn-based matches
   sync live through Supabase Realtime (with polling fallback), are saved for resume later,
   and support forfeit/cancel, invite links (`?pvp=CODE`), rematches, turn alerts (tab title +
-  toast), copyable result summaries and win/loss/best-streak tracking. Host is engine side
+  toast), copyable result summaries and win/loss/best-streak tracking. Both players earn
+  coins (+200 win / +100 loss) and the first player is chosen randomly. Host is engine side
   `player`, guest is swapped for display.
+- **Battle feedback & pacing** — floating damage, healing, Might and status numbers, attack/spell/leader callouts, a dramatic KO callout and flash when a boss dies, turn-transition banners, and a short pause before promotion/result overlays cover the board.
 - **Boss mastery & collection QOL** — win tracking per boss upgrades portraits with gold mastery
   frames at 10 wins (plus a mastered-boss counter on the Battle screen); mark wishlist cards and
   see their total crafting dust cost on the Battle screen; filter the Collection by Owned /
@@ -455,8 +457,8 @@ every type, so AI matchups stay varied.
 
 | Action | Coins |
 | --- | --- |
-| Win a battle | **+200** |
-| Lose a battle | **+100** |
+| Win a battle (including PvP) | **+200** |
+| Lose a battle (including PvP) | **+100** |
 | Open an expansion pack (6 bosses) | **−50** |
 
 You start with **1500 coins** (enough for 30 packs), a **Starter Deck** (which includes the
@@ -864,7 +866,8 @@ preview), the panel shows an unavailable notice and local play is unaffected.
   Battle**. The canonical match state is created from both decks/leaders/terrains and stored
   in `pvp_matches`.
 - **Alerts**: waiting-room joins and incoming turns trigger in-app toasts and a `⚔ Your turn`
-  tab-title update; finished matches offer a copyable result summary.
+  tab-title update; finished matches offer a copyable result summary. The starting player is
+  randomized per match with the seeded engine RNG.
 - **Sync**: each move is validated locally with the real engine and sent through the
   `pvp_apply_state` RPC (row-level security + version/turn checks); the opponent receives it
   through Supabase Realtime, with a 5-second polling fallback. Both clients display their own
@@ -874,7 +877,8 @@ preview), the panel shows an unavailable notice and local play is unaffected.
   host match. The result screen has a **Rematch** button that creates a fresh waiting match
   with the same deck snapshot and a new shareable code.
 - **Records**: finished duels are recorded once per profile with PvP wins/losses and best
-  streak (plus XP, general win/loss totals, history and daily quest wins), feeding the
+  streak (plus coins for both winner and loser, XP, general win/loss totals, history and daily
+  quest wins), feeding the
   **Duelist**, **Gladiator** and **Hat Trick** achievements/titles and the **PvP Duel** cloud
   leaderboard.
 - **Caveat**: like local saves, the engine state is client-authoritative; the database

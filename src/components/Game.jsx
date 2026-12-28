@@ -21,6 +21,8 @@ import { RulesModal } from './RulesModal.jsx';
 import { MightIcon, CoinIcon } from './icons.jsx';
 import SoundToggle from './SoundToggle.jsx';
 import ArenaBanner from './ArenaBanner.jsx';
+import BattleFxLayer from './BattleFxLayer.jsx';
+import { useBattleFx, unitFxFor } from './useBattleFx.js';
 import { Portrait } from './Portrait.jsx';
 import { playSound } from '../audio.js';
 import { buildBattleSummary } from '../game/share.js';
@@ -97,6 +99,8 @@ export default function Game({
   const logRef = useRef(null);
   const maxHitRef = useRef(0);
   const sndRef = useRef({ logSeq: game.logSeq || 0, hitSeq: game.hitSeq || 0 });
+  const aiTurnKeyRef = useRef('');
+  const { unitFx, callouts, turnBanner } = useBattleFx(game);
 
   const player = game.players[PLAYER];
   const ai = game.players[AI];
@@ -244,7 +248,12 @@ export default function Game({
     const action = nextAiAction(game, AI, aiDifficulty);
     if (!action) return undefined;
 
-    const delay = aiActionDelay(action.type, speed);
+    let delay = aiActionDelay(action.type, speed);
+    const turnKey = `${game.turn}:${game.activePlayer}`;
+    if (aiTurnKeyRef.current !== turnKey) {
+      aiTurnKeyRef.current = turnKey;
+      if (speed !== 'instant') delay += speed === 'fast' ? 180 : 380;
+    }
 
     const timer = setTimeout(() => {
       setGame((current) => {
@@ -358,6 +367,7 @@ export default function Game({
     vsShownRef.current = false;
     actionsRef.current = [];
     sndRef.current = { logSeq: 0, hitSeq: 0 };
+    aiTurnKeyRef.current = '';
     const nextGame = buildGame(playerDeck, aiDeck, buildOpts);
     initialGameRef.current = structuredClone(nextGame);
     setReward(null);
@@ -551,7 +561,7 @@ export default function Game({
 
   const playerAttacks = player.active
     ? {
-        enabled: true,
+        enabled: isMyTurn && !mode,
         canUse: (i) => canUseAttack(game, PLAYER, i),
         showEffective: !!ai.active,
         preview: (i) => previewAttack(game, PLAYER, i),
@@ -664,6 +674,7 @@ export default function Game({
           </div>
         </div>
       )}
+      <BattleFxLayer callouts={callouts} turnBanner={turnBanner} />
       <header className="topbar topbar--v2">
         <div className="topbar__brand">
           <span className="topbar__logo">Raidbound</span>
@@ -792,6 +803,7 @@ export default function Game({
                     highlight={isHighlighted(AI, 'bench', b)}
                     onClick={mode ? () => handleUnitClick(AI, 'bench', b) : undefined}
                     hit={game.lastHit}
+                    fx={unitFxFor(unitFx, AI, b.uid)}
                   />
                 );
               })}
@@ -807,6 +819,7 @@ export default function Game({
                   onClick={mode ? () => handleUnitClick(AI, 'active', ai.active) : undefined}
                   attacks={aiAttacks}
                   hit={game.lastHit}
+                  fx={unitFxFor(unitFx, AI, ai.active.uid)}
                 />
               ) : (
                 <div className="active-empty">No active boss</div>
@@ -831,6 +844,7 @@ export default function Game({
                   onClick={mode ? () => handleUnitClick(PLAYER, 'active', player.active) : undefined}
                   attacks={playerAttacks}
                   hit={game.lastHit}
+                  fx={unitFxFor(unitFx, PLAYER, player.active.uid)}
                 />
               ) : (
                 <div className="active-empty">No active boss</div>
@@ -856,6 +870,7 @@ export default function Game({
                     highlight={isHighlighted(PLAYER, 'bench', b)}
                     onClick={mode ? () => handleUnitClick(PLAYER, 'bench', b) : undefined}
                     hit={game.lastHit}
+                    fx={unitFxFor(unitFx, PLAYER, b.uid)}
                   />
                 );
               })}
@@ -1035,7 +1050,7 @@ export default function Game({
       )}
 
       {pendingForPlayer && (
-        <div className="overlay">
+        <div className="overlay overlay--deferred">
           <div className="overlay__panel">
             <h2 className="overlay__title">Your Boss Has Fallen</h2>
             <p className="overlay__sub">Send in a benched boss to take the field.</p>
@@ -1064,7 +1079,7 @@ export default function Game({
       )}
 
       {game.winner && (
-        <div className="overlay">
+        <div className="overlay overlay--deferred">
           <div className="overlay__panel">
             <div className={`outcome outcome--${game.winner}`}>
               {isWin ? 'Victory' : 'Defeat'}

@@ -6,6 +6,8 @@ import {
   deckToBattleDeck,
   recordMatch,
   recordQuestProgress,
+  WIN_REWARD,
+  LOSS_REWARD,
 } from '../game/collection.js';
 import {
   createInitialPvpState,
@@ -495,6 +497,9 @@ export default function PvpScreen({ profile, setProfile, cloudSync, initialCode 
           <span className="reward-chip">Turn-based</span>
           <span className="reward-chip">Realtime sync</span>
           <span className="reward-chip">Resume anytime</span>
+          <span className="reward-chip">
+            Win +{WIN_REWARD} · Loss +{LOSS_REWARD} coins
+          </span>
           {signedIn && (
             <span className="reward-chip">
               PvP record: {profile.stats?.pvpWins || 0}W · {profile.stats?.pvpLosses || 0}L

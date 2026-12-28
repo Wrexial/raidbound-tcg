@@ -40,6 +40,14 @@ function addLog(s, text, kind = 'info') {
   if (s.log.length > LOG_LIMIT) s.log.splice(0, s.log.length - LOG_LIMIT);
 }
 
+/** Append a structured visual-feedback event for the battle UI. */
+function addFx(s, event) {
+  s.fxSeq = (s.fxSeq || 0) + 1;
+  if (!Array.isArray(s.fx)) s.fx = [];
+  s.fx.push({ id: s.fxSeq, ...event });
+  if (s.fx.length > LOG_LIMIT) s.fx.splice(0, s.fx.length - LOG_LIMIT);
+}
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -232,6 +240,7 @@ export function createGame({
   terrainIds = {},
   rules = null,
   leaders = null,
+  firstPlayer = PLAYER,
 }) {
   let uidCounter = 0;
   const nextUid = () => {
@@ -252,13 +261,15 @@ export function createGame({
     phase: 'setup',
     turn: 1,
     activePlayer: null,
-    firstPlayer: PLAYER,
+    firstPlayer: firstPlayer === AI ? AI : PLAYER,
     winner: null,
     pending: null,
     lastHit: null,
     hitSeq: 0,
     logSeq: 0,
     log: [],
+    fxSeq: 0,
+    fx: [],
     players: {
       [PLAYER]: makePlayerState(playerDeck, rng, nextUid),
       [AI]: makePlayerState(aiDeck, rng, nextUid),
@@ -504,6 +515,7 @@ function dealDamage(s, targetSide, targetUid, amount, strong = false) {
   if (boss.damage > max) boss.damage = max;
   s.hitSeq += 1;
   s.lastHit = { seq: s.hitSeq, uid: targetUid, targetSide, amount, strong };
+  addFx(s, { type: 'damage', side: targetSide, uid: targetUid, amount, strong });
 
   const remaining = max - boss.damage;
   if (remaining > 0) {
@@ -527,6 +539,14 @@ function dealDamage(s, targetSide, targetUid, amount, strong = false) {
   }
   tp.discard.push({ uid: boss.uid, cardId: boss.cardId });
   addLog(s, `${card.name} is defeated!`, 'ko');
+  addFx(s, {
+    type: 'ko',
+    side: targetSide,
+    uid: targetUid,
+    cardId: boss.cardId,
+    name: card.name,
+    zone,
+  });
 
   if (!tp.active && tp.bench.length === 0) {
     s.winner = otherSide(targetSide);
@@ -705,6 +725,14 @@ export function playSpell(state, side, handUid, targetUid = null) {
     p.active && !p.active.silenced && hasPassive(getCard(p.active.cardId), 'spellPower')
       ? PASSIVES.spellPower.amount
       : 0;
+  addFx(s, {
+    type: 'ability',
+    variant: 'spell',
+    side,
+    name: card.name,
+    effect: card.effect,
+    targetUid,
+  });
 
   switch (card.effect) {
     case 'heal': {
@@ -1027,6 +1055,12 @@ export function useLeaderPower(state, side) {
   const amount = power.amount || 0;
   const foeSide = otherSide(side);
   const foe = s.players[foeSide];
+  addFx(s, {
+    type: 'ability',
+    variant: 'leader',
+    side,
+    name: `${leader.name}: ${power.name}`,
+  });
 
   switch (power.effect) {
     case 'damage': {
@@ -1170,6 +1204,13 @@ export function attack(state, side, attackIndex) {
   const attackerUid = p.active.uid;
   const defenderSilenced = !!foe.active.silenced;
 
+  addFx(s, {
+    type: 'ability',
+    variant: 'attack',
+    side,
+    uid: attackerUid,
+    name: atk.name,
+  });
   p.attacked = true;
   p.bloodlust = false;
   addLog(

@@ -16,8 +16,11 @@ import { BossUnit } from './BossUnit.jsx';
 import { RulesModal } from './RulesModal.jsx';
 import { MightIcon } from './icons.jsx';
 import { viewStateForSide, toCanonicalAction } from '../game/pvp.js';
+import { WIN_REWARD, LOSS_REWARD } from '../game/collection.js';
 import SoundToggle from './SoundToggle.jsx';
 import ArenaBanner from './ArenaBanner.jsx';
+import BattleFxLayer from './BattleFxLayer.jsx';
+import { useBattleFx, unitFxFor } from './useBattleFx.js';
 import { Portrait } from './Portrait.jsx';
 import { playSound } from '../audio.js';
 import { buildBattleSummary } from '../game/share.js';
@@ -49,6 +52,7 @@ export default function PvpBattle({
   const logRef = useRef(null);
   const sndRef = useRef({ logSeq: game.logSeq || 0, hitSeq: game.hitSeq || 0 });
   const hadOpponentTurnRef = useRef(false);
+  const { unitFx, callouts, turnBanner } = useBattleFx(game);
 
   const player = game.players[PLAYER];
   const ai = game.players[AI];
@@ -421,7 +425,7 @@ export default function PvpBattle({
 
   const playerAttacks = player.active
     ? {
-        enabled: true,
+        enabled: isMyTurn && !mode,
         canUse: (i) => canUseAttack(game, PLAYER, i),
         showEffective: !!ai.active,
         preview: (i) => previewAttack(game, PLAYER, i),
@@ -554,6 +558,7 @@ export default function PvpBattle({
           </div>
         </div>
       )}
+      <BattleFxLayer callouts={callouts} turnBanner={turnBanner} />
       <header className="topbar topbar--v2">
         <div className="topbar__brand">
           <span className="topbar__logo">Raidbound</span>
@@ -679,6 +684,7 @@ export default function PvpBattle({
                     highlight={isHighlighted(AI, 'bench', b)}
                     onClick={mode ? () => handleUnitClick(AI, 'bench', b) : undefined}
                     hit={game.lastHit}
+                    fx={unitFxFor(unitFx, AI, b.uid)}
                   />
                 );
               })}
@@ -694,6 +700,7 @@ export default function PvpBattle({
                   onClick={mode ? () => handleUnitClick(AI, 'active', ai.active) : undefined}
                   attacks={aiAttacks}
                   hit={game.lastHit}
+                  fx={unitFxFor(unitFx, AI, ai.active.uid)}
                 />
               ) : (
                 <div className="active-empty">No active boss</div>
@@ -718,6 +725,7 @@ export default function PvpBattle({
                   onClick={mode ? () => handleUnitClick(PLAYER, 'active', player.active) : undefined}
                   attacks={playerAttacks}
                   hit={game.lastHit}
+                  fx={unitFxFor(unitFx, PLAYER, player.active.uid)}
                 />
               ) : (
                 <div className="active-empty">No active boss</div>
@@ -743,6 +751,7 @@ export default function PvpBattle({
                     highlight={isHighlighted(PLAYER, 'bench', b)}
                     onClick={mode ? () => handleUnitClick(PLAYER, 'bench', b) : undefined}
                     hit={game.lastHit}
+                    fx={unitFxFor(unitFx, PLAYER, b.uid)}
                   />
                 );
               })}
@@ -922,7 +931,7 @@ export default function PvpBattle({
       )}
 
       {pendingForPlayer && (
-        <div className="overlay">
+        <div className="overlay overlay--deferred">
           <div className="overlay__panel">
             <h2 className="overlay__title">Your Boss Has Fallen</h2>
             <p className="overlay__sub">Send in a benched boss to take the field.</p>
@@ -951,7 +960,7 @@ export default function PvpBattle({
       )}
 
       {game.winner && (
-        <div className="overlay">
+        <div className="overlay overlay--deferred">
           <div className="overlay__panel">
             <div className={`outcome outcome--${game.winner}`}>
               {isWin ? 'Victory' : 'Defeat'}
@@ -960,7 +969,8 @@ export default function PvpBattle({
               {isWin ? `You defeated ${opponentName}!` : `${opponentName} won this duel.`}
             </p>
             <p className="pack-note outcome-note pvp-outcome-stats">
-              Match {matchCode || '—'} · {game.turn} turns
+              Match {matchCode || '—'} · {game.turn} turns · +{isWin ? WIN_REWARD : LOSS_REWARD}{' '}
+              coins
             </p>
             <div className="overlay__actions">
               {onRematch && (

@@ -10211,3 +10211,423 @@ html.large-text .deck-item__meta {
 .game[data-card-back='raid-breaker'] .mini-back {
   filter: hue-rotate(-35deg) saturate(1.5);
 }
+
+/* ==========================================================================
+   Battle feedback FX — floating numbers, ability callouts, KO flash, turn banner
+   ========================================================================== */
+
+.unit-fx-pops {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  pointer-events: none;
+}
+
+.unit-pop {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1.05;
+  white-space: nowrap;
+  text-shadow: 0 2px 7px rgba(0, 0, 0, 0.88);
+  animation: unit-pop 1.05s ease-out forwards;
+  animation-delay: calc(var(--pop-index, 0) * 80ms);
+}
+
+.unit-pop--damage {
+  font-size: 22px;
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9), 0 0 12px rgba(255, 85, 85, 0.75);
+}
+
+.unit-pop--damage.is-strong {
+  font-size: 27px;
+  color: #ffe4a3;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9), 0 0 18px rgba(255, 190, 80, 1);
+}
+
+.unit-pop--heal {
+  font-size: 20px;
+  color: #8ff0b0;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9), 0 0 14px rgba(80, 230, 140, 0.8);
+}
+
+.unit-pop--buff {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: #ffe08a;
+  text-shadow: 0 2px 7px rgba(0, 0, 0, 0.9), 0 0 12px rgba(255, 205, 100, 0.75);
+}
+
+.unit-pop--debuff {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: #ff9d9d;
+  text-shadow: 0 2px 7px rgba(0, 0, 0, 0.9), 0 0 12px rgba(255, 90, 90, 0.7);
+}
+
+.unit-pop--status {
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #d9c2ff;
+  background: rgba(16, 10, 28, 0.82);
+  border: 1px solid rgba(190, 150, 255, 0.4);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+
+.unit--bench .unit-pop--damage {
+  font-size: 18px;
+}
+
+.unit--bench .unit-pop--damage.is-strong {
+  font-size: 21px;
+}
+
+.unit--bench .unit-pop--heal {
+  font-size: 16px;
+}
+
+.unit--bench .unit-pop--buff,
+.unit--bench .unit-pop--debuff {
+  font-size: 11px;
+}
+
+.unit--bench .unit-pop--status {
+  font-size: 8px;
+}
+
+@keyframes unit-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(7px) scale(0.75);
+  }
+  16% {
+    opacity: 1;
+    transform: translateY(0) scale(1.16);
+  }
+  30% {
+    transform: translateY(-2px) scale(1);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(-12px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.94);
+  }
+}
+
+.unit.is-deploying {
+  animation: unit-deploy 0.55s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+
+@keyframes unit-deploy {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+    filter: brightness(1.5);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(0) scale(1.025);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.battle-fx-layer {
+  position: fixed;
+  top: 68px;
+  left: 50%;
+  z-index: 76;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(560px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.battle-callout {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  padding: 7px 15px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(17, 12, 28, 0.94);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.52);
+  color: var(--text);
+  animation: battle-callout-in 1.2s ease-out forwards;
+}
+
+.battle-callout__glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.battle-callout__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+}
+
+.battle-callout--attack {
+  border-color: rgba(255, 125, 105, 0.62);
+  background: linear-gradient(180deg, rgba(74, 24, 26, 0.95), rgba(17, 10, 22, 0.95));
+}
+
+.battle-callout--attack .battle-callout__glyph {
+  color: #ffb09d;
+}
+
+.battle-callout--spell {
+  border-color: rgba(170, 130, 255, 0.68);
+  background: linear-gradient(180deg, rgba(48, 28, 84, 0.95), rgba(15, 10, 28, 0.95));
+}
+
+.battle-callout--spell .battle-callout__glyph {
+  color: #d8b6ff;
+}
+
+.battle-callout--leader {
+  border-color: rgba(255, 205, 120, 0.7);
+  background: linear-gradient(180deg, rgba(68, 46, 16, 0.95), rgba(18, 12, 24, 0.95));
+}
+
+.battle-callout--leader .battle-callout__glyph {
+  color: #ffe4a3;
+}
+
+.battle-callout--ko {
+  padding: 11px 20px;
+  border-color: rgba(255, 105, 90, 0.86);
+  background: linear-gradient(180deg, rgba(78, 22, 26, 0.97), rgba(18, 9, 17, 0.97));
+  box-shadow: 0 14px 42px rgba(0, 0, 0, 0.6), 0 0 28px rgba(255, 70, 55, 0.28);
+  animation: battle-callout-ko 1.7s ease-out forwards;
+}
+
+.battle-callout--ko .battle-callout__glyph {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+  font-size: 20px;
+  color: #ffb2a1;
+  background: rgba(255, 90, 70, 0.16);
+}
+
+.battle-callout--ko .battle-callout__text b {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffe4a3;
+}
+
+.battle-callout--ko .battle-callout__text small {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #ffc4bc;
+}
+
+@keyframes battle-callout-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.94);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1.04);
+  }
+  22% {
+    transform: translateY(0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+@keyframes battle-callout-ko {
+  0% {
+    opacity: 0;
+    transform: scale(0.8) rotate(-2deg);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(1.08) rotate(1deg);
+  }
+  20% {
+    transform: scale(1) rotate(0);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+.battle-ko-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 88, 68, 0.34), transparent 62%);
+  animation: battle-ko-flash 0.65s ease-out forwards;
+}
+
+@keyframes battle-ko-flash {
+  0% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.turn-banner {
+  position: fixed;
+  top: 42%;
+  left: 50%;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 200, 119, 0.5);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(18, 13, 32, 0.93) 18%,
+    rgba(18, 13, 32, 0.93) 82%,
+    transparent
+  );
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: turn-banner-in 1.4s ease-out forwards;
+}
+
+.turn-banner span {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 3vw, 28px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75), 0 0 20px rgba(233, 200, 119, 0.3);
+  white-space: nowrap;
+}
+
+.turn-banner--ai {
+  border-color: rgba(255, 120, 105, 0.5);
+}
+
+.turn-banner--ai span {
+  color: #ff9c9c;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75), 0 0 20px rgba(255, 90, 90, 0.3);
+}
+
+.turn-banner b {
+  font-family: var(--font-body);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+@keyframes turn-banner-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.02);
+  }
+  28% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.03);
+  }
+}
+
+/* Let KO feedback breathe before promotion / outcome prompts cover the board. */
+.overlay.overlay--deferred {
+  animation: overlay-deferred 0.24s ease-out 0.55s both;
+}
+
+@keyframes overlay-deferred {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unit-pop,
+  .battle-callout,
+  .battle-ko-flash,
+  .turn-banner {
+    animation: none;
+    opacity: 1;
+  }
+
+  .battle-ko-flash {
+    opacity: 0;
+  }
+
+  .unit.is-deploying {
+    animation: none;
+  }
+
+  .overlay.overlay--deferred {
+    animation: none;
+  }
+}

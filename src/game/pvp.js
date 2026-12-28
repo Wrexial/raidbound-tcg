@@ -5,6 +5,7 @@
 // ---------------------------------------------------------------------------
 
 import { createGame, PLAYER, AI } from './engine.js';
+import { WIN_REWARD, LOSS_REWARD } from './collection.js';
 import { getSupabaseClient } from './sync.js';
 
 const SIDE_SWAP = { player: 'ai', ai: 'player' };
@@ -29,6 +30,7 @@ export function pvpDeckList(deck) {
 }
 
 export function createInitialPvpState(hostDeck, guestDeck, rng = Math.random) {
+  const firstPlayer = rng() < 0.5 ? PLAYER : AI;
   return createGame({
     playerDeck: pvpDeckList(hostDeck),
     aiDeck: pvpDeckList(guestDeck),
@@ -42,6 +44,7 @@ export function createInitialPvpState(hostDeck, guestDeck, rng = Math.random) {
       player: hostDeck?.leaderId || null,
       ai: guestDeck?.leaderId || null,
     },
+    firstPlayer,
   });
 }
 
@@ -83,6 +86,12 @@ export function swapPvpSides(state) {
   if (Array.isArray(s.log)) {
     s.log = s.log.map((entry) => ({ ...entry, text: swapLogText(entry.text) }));
   }
+  if (Array.isArray(s.fx)) {
+    s.fx = s.fx.map((entry) => ({
+      ...entry,
+      side: entry.side ? swapSide(entry.side) : entry.side,
+    }));
+  }
   return s;
 }
 
@@ -103,15 +112,19 @@ export function buildPvpInviteUrl(code, origin, pathname) {
   return `${origin}${pathname}?pvp=${encodeURIComponent(clean)}`;
 }
 
-/** Record a finished PvP match once per profile; returns { profile, recorded }. */
+/** Record a finished PvP match once per profile; returns { profile, recorded, coinsEarned }. */
 export function recordPvpResult(profile, matchId, won) {
   const pvp = profile?.pvp || {};
   const recorded = Array.isArray(pvp.recorded) ? pvp.recorded : [];
-  if (!matchId || recorded.includes(matchId)) return { profile, recorded: false };
+  if (!matchId || recorded.includes(matchId)) {
+    return { profile, recorded: false, coinsEarned: 0 };
+  }
   const stats = profile.stats || {};
   const streak = won ? (stats.pvpStreak || 0) + 1 : 0;
+  const coinsEarned = won ? WIN_REWARD : LOSS_REWARD;
   const nextProfile = {
     ...profile,
+    coins: (profile.coins || 0) + coinsEarned,
     xp: (profile.xp || 0) + (won ? 50 : 20),
     pvp: { ...pvp, recorded: [...recorded, matchId].slice(-80) },
     stats: {
@@ -124,7 +137,7 @@ export function recordPvpResult(profile, matchId, won) {
       pvpBestStreak: Math.max(stats.pvpBestStreak || 0, streak),
     },
   };
-  return { profile: nextProfile, recorded: true };
+  return { profile: nextProfile, recorded: true, coinsEarned };
 }
 
 /* ------------------------------------------------------------------------- */

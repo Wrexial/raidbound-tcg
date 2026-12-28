@@ -7,20 +7,22 @@ import { effectiveHp, maxHp, typeMatchup } from '../game/engine.js';
 import { Emblem, MightIcon, TypeIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 
-function hitFor(hit, boss) {
-  return hit && hit.uid === boss.uid ? hit : null;
-}
-
-function HitPop({ hit }) {
+function UnitFxPop({ event, index = 0 }) {
+  let text = '';
+  if (event.type === 'damage') text = `-${event.amount}${event.strong ? '!' : ''}`;
+  else if (event.type === 'heal') text = `+${event.amount}`;
+  else if (event.type === 'buff') text = `+${event.amount} Might`;
+  else if (event.type === 'debuff') text = `-${event.amount} Might`;
+  else if (event.type === 'status') text = event.text || 'Status';
+  if (!text) return null;
   return (
-    <div
-      key={hit.seq}
-      className={`hit-pop ${hit.strong ? 'is-strong' : ''}`}
+    <span
+      className={`unit-pop unit-pop--${event.type} ${event.strong ? 'is-strong' : ''}`}
+      style={{ '--pop-index': index }}
       aria-hidden="true"
     >
-      -{hit.amount}
-      {hit.strong ? '!' : ''}
-    </div>
+      {text}
+    </span>
   );
 }
 
@@ -77,9 +79,12 @@ export function BossUnit({
   onClick,
   attacks,
   hit,
+  fx = [],
   matchupCard = null,
 }) {
-  const [fx, setFx] = useState(null);
+  const [hitFx, setHitFx] = useState(null);
+  const fxItems = Array.isArray(fx) ? fx : [];
+  const newestDamage = [...fxItems].reverse().find((ev) => ev.type === 'damage');
 
   useEffect(() => {
     if (!hit || !hit.seq) return undefined;
@@ -87,17 +92,27 @@ export function BossUnit({
     if (hit.attackerUid === boss.uid && hit.attackerSide === side) nextFx = 'attacking';
     else if (hit.uid === boss.uid) nextFx = hit.strong ? 'hit-strong' : 'hit';
     if (!nextFx) return undefined;
-    setFx(nextFx);
-    const timer = setTimeout(() => setFx(null), 480);
+    setHitFx(nextFx);
+    const timer = setTimeout(() => setHitFx(null), 480);
     return () => clearTimeout(timer);
   }, [hit?.seq, hit?.uid, hit?.attackerUid, hit?.attackerSide, hit?.strong, boss.uid, side]);
+
+  // Damage events also drive hit shake on multi-target spells where lastHit
+  // only remembers the final target.
+  useEffect(() => {
+    if (!newestDamage) return undefined;
+    setHitFx(newestDamage.strong ? 'hit-strong' : 'hit');
+    const timer = setTimeout(() => setHitFx(null), 480);
+    return () => clearTimeout(timer);
+  }, [newestDamage?.fxId, newestDamage?.id]);
 
   const card = getCard(boss.cardId);
   const isLegendary = card.rarity === 'legendary';
   const type = TYPES[card.type];
   const hp = effectiveHp(boss);
   const max = maxHp(boss);
-  const localHit = hitFor(hit, boss);
+  const isDeploying = fxItems.some((ev) => ev.type === 'deploy');
+  const popEvents = fxItems.filter((ev) => ev.type !== 'deploy');
   const isSilenced = !!boss.silenced;
   const keywords = isSilenced ? [] : bossKeywords(card);
   const keywordInfo = isSilenced ? ['Silenced: keywords and passives disabled.'] : keywordTextList(card);
@@ -157,18 +172,19 @@ export function BossUnit({
   const matchupClass = matchup ? `is-matchup-${matchup}` : '';
   const sideClass = side === 'ai' ? 'unit--ai' : 'unit--player';
   const fxClass =
-    fx === 'attacking'
+    hitFx === 'attacking'
       ? 'is-attacking'
-      : fx === 'hit-strong'
+      : hitFx === 'hit-strong'
         ? 'is-hit is-hit-strong'
-        : fx === 'hit'
+        : hitFx === 'hit'
           ? 'is-hit'
           : '';
+  const deployClass = isDeploying ? 'is-deploying' : '';
 
   if (zone === 'bench') {
     return (
       <div
-        className={`unit unit--bench ${isLegendary ? 'unit--legendary' : ''} ${sideClass} ${targetClass} ${matchupClass} ${fxClass}`}
+        className={`unit unit--bench ${isLegendary ? 'unit--legendary' : ''} ${sideClass} ${targetClass} ${matchupClass} ${fxClass} ${deployClass}`}
         style={style}
         onClick={onClick}
         title={titleWithMatchup}
@@ -231,7 +247,13 @@ export function BossUnit({
               {matchup === 'strong' ? '▲ Strong' : '▼ Weak'}
             </span>
           )}
-          {localHit && <HitPop hit={localHit} />}
+          {popEvents.length > 0 && (
+            <div className="unit-fx-pops">
+              {popEvents.map((ev, i) => (
+                <UnitFxPop key={ev.fxId || ev.key} event={ev} index={i} />
+              ))}
+            </div>
+          )}
         </div>
         <div className="unit__bench-head">
           <span className="unit__bench-type" title={type.name}>
@@ -275,7 +297,7 @@ export function BossUnit({
 
   return (
     <div
-      className={`unit unit--active ${isLegendary ? 'unit--legendary' : ''} ${sideClass} ${targetClass} ${fxClass}`}
+      className={`unit unit--active ${isLegendary ? 'unit--legendary' : ''} ${sideClass} ${targetClass} ${fxClass} ${deployClass}`}
       style={style}
       onClick={onClick}
       title={titleWithMatchup}
@@ -285,7 +307,13 @@ export function BossUnit({
         <Emblem name={card.emblem} className="unit__emblem unit__emblem--fallback" />
         <Portrait id={card.id} className="unit__portrait" />
         <div className="unit__art-shade" aria-hidden="true" />
-        {localHit && <HitPop hit={localHit} />}
+        {popEvents.length > 0 && (
+          <div className="unit-fx-pops">
+            {popEvents.map((ev, i) => (
+              <UnitFxPop key={ev.fxId || ev.key} event={ev} index={i} />
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="unit__body">

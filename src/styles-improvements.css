@@ -3439,3 +3439,22 @@
 .deck-item.is-legendary.is-active .deck-item__art::after {
   animation: foilBand 2.8s ease-out infinite;
 }
+
+/* Keep battle FX information visible when Reduced Motion is enabled. */
+.reduced-motion .unit-pop,
+.reduced-motion .battle-callout,
+.reduced-motion .turn-banner {
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+.reduced-motion .battle-ko-flash,
+.reduced-motion .unit.is-deploying {
+  animation: none !important;
+}
+
+.reduced-motion .overlay.overlay--deferred {
+  animation: none !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}

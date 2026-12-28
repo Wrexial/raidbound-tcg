@@ -18,6 +18,8 @@ import { BossUnit } from './BossUnit.jsx';
 import { MightIcon } from './icons.jsx';
 import SoundToggle from './SoundToggle.jsx';
 import ArenaBanner from './ArenaBanner.jsx';
+import BattleFxLayer from './BattleFxLayer.jsx';
+import { useBattleFx, unitFxFor } from './useBattleFx.js';
 import { playSound } from '../audio.js';
 
 function buildHotseatGame(playerDeck, aiDeck, playerLeaderId, aiLeaderId) {
@@ -51,6 +53,7 @@ export default function PassPlayGame({
   const [passed, setPassed] = useState(true);
   const [mode, setMode] = useState(null);
   const [toast, setToast] = useState(null);
+  const { unitFx, callouts, turnBanner } = useBattleFx(game);
 
   const viewPlayer = game.players[viewSide];
   const oppSide = otherSide(viewSide);
@@ -248,7 +251,7 @@ export default function PassPlayGame({
       side === viewSide
         ? active
           ? {
-              enabled: passed,
+              enabled: passed && !mode,
               canUse: (i) => canUseAttack(game, viewSide, i),
               showEffective: !!oppPlayer.active,
               preview: (i) => previewAttack(game, viewSide, i),
@@ -293,6 +296,7 @@ export default function PassPlayGame({
                   onClick={canClick ? () => handleUnitClick(side, 'active', active) : undefined}
                   attacks={attacks}
                   hit={game.lastHit}
+                  fx={unitFxFor(unitFx, side, active.uid)}
                 />
               ) : (
                 <div className="active-empty">No active boss</div>
@@ -318,6 +322,7 @@ export default function PassPlayGame({
                     highlight={isHighlighted(side, 'bench', b)}
                     onClick={canClick ? () => handleUnitClick(side, 'bench', b) : undefined}
                     hit={game.lastHit}
+                    fx={unitFxFor(unitFx, side, b.uid)}
                   />
                 );
               })}
@@ -345,6 +350,7 @@ export default function PassPlayGame({
                     highlight={isHighlighted(side, 'bench', b)}
                     onClick={canClick ? () => handleUnitClick(side, 'bench', b) : undefined}
                     hit={game.lastHit}
+                    fx={unitFxFor(unitFx, side, b.uid)}
                   />
                 );
               })}
@@ -360,6 +366,7 @@ export default function PassPlayGame({
                   onClick={canClick ? () => handleUnitClick(side, 'active', active) : undefined}
                   attacks={attacks}
                   hit={game.lastHit}
+                  fx={unitFxFor(unitFx, side, active.uid)}
                 />
               ) : (
                 <div className="active-empty">No active boss</div>
@@ -378,6 +385,7 @@ export default function PassPlayGame({
       className={`game pass-play-game ${highContrast ? 'high-contrast' : ''} ${largeText ? 'large-text' : ''}`.trim()}
       data-card-back={cardBack}
     >
+      <BattleFxLayer callouts={callouts} turnBanner={turnBanner} />
       <header className="topbar">
         <div className="topbar__brand">
           <span className="topbar__logo">Raidbound</span>
@@ -624,7 +632,7 @@ export default function PassPlayGame({
 
       {/* Promotion */}
       {passed && pendingForView && !game.winner && (
-        <div className="overlay">
+        <div className="overlay overlay--deferred">
           <div className="overlay__panel">
             <div className="section-label">{labelOf(viewSide)}</div>
             <h2 className="overlay__title">Your Boss Has Fallen</h2>
@@ -653,7 +661,7 @@ export default function PassPlayGame({
 
       {/* Winner */}
       {game.winner && (
-        <div className="overlay">
+        <div className="overlay overlay--deferred">
           <div className="overlay__panel">
             <div className="section-label">Pass &amp; Play</div>
             <div className={`outcome outcome--${game.winner}`}>

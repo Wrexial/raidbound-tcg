@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createStarterProfile, deckToBattleDeck, getValidDecks } from '../src/game/collection.js';
+import {
+  createStarterProfile,
+  deckToBattleDeck,
+  getValidDecks,
+  WIN_REWARD,
+  LOSS_REWARD,
+} from '../src/game/collection.js';
 import { THEME_DECKS } from '../src/data/themeDecks.js';
 import { PLAYER, AI, applyAction } from '../src/game/engine.js';
 import {
@@ -54,9 +60,32 @@ test('createInitialPvpState builds a canonical host-vs-guest setup from both dec
   assert.deepEqual([...guestCards].sort(), [...pvpDeckList(guest)].sort());
 });
 
+test('createInitialPvpState randomizes the first player from the rng', () => {
+  const { host, guest } = decks();
+  const fixedFirst = (value, seed = 3) => {
+    const base = seededRng(seed);
+    let first = true;
+    return () => {
+      if (first) {
+        first = false;
+        return value;
+      }
+      return base();
+    };
+  };
+  assert.equal(createInitialPvpState(host, guest, fixedFirst(0.1)).firstPlayer, PLAYER);
+  assert.equal(createInitialPvpState(host, guest, fixedFirst(0.9)).firstPlayer, AI);
+  const firstPlayers = new Set();
+  for (let seed = 1; seed <= 20; seed += 1) {
+    firstPlayers.add(createInitialPvpState(host, guest, seededRng(seed)).firstPlayer);
+  }
+  assert.deepEqual([...firstPlayers].sort(), [AI, PLAYER]);
+});
+
 test('PvP view swapping mirrors sides, leaders, terrains and actions', () => {
   const { host, guest } = decks();
   let state = createInitialPvpState(host, guest, seededRng(11));
+  state.firstPlayer = PLAYER;
 
   // Both players choose their starter; canonical host is PLAYER, guest is AI.
   const hostBoss = state.players.player.hand.find((c) => !c.cardId.includes('potion'));
@@ -114,13 +143,16 @@ test('PvP view swapping mirrors sides, leaders, terrains and actions', () => {
 
 test('recordPvpResult records each match once and tracks PvP streaks and totals', () => {
   let profile = {
+    coins: 0,
     xp: 0,
     stats: { wins: 0, losses: 0, pvpWins: 0, pvpLosses: 0, pvpStreak: 0, pvpBestStreak: 0 },
     pvp: { recorded: [] },
   };
   const first = recordPvpResult(profile, 'match-1', true);
   assert.equal(first.recorded, true);
+  assert.equal(first.coinsEarned, WIN_REWARD);
   profile = first.profile;
+  assert.equal(profile.coins, WIN_REWARD);
   assert.equal(profile.xp, 50);
   assert.equal(profile.stats.pvpWins, 1);
   assert.equal(profile.stats.wins, 1);
@@ -130,15 +162,20 @@ test('recordPvpResult records each match once and tracks PvP streaks and totals'
 
   const duplicate = recordPvpResult(profile, 'match-1', true);
   assert.equal(duplicate.recorded, false);
+  assert.equal(duplicate.coinsEarned, 0);
   assert.equal(duplicate.profile, profile);
 
   profile = recordPvpResult(profile, 'match-2', true).profile;
   assert.equal(profile.stats.pvpWins, 2);
   assert.equal(profile.stats.pvpStreak, 2);
   assert.equal(profile.stats.pvpBestStreak, 2);
+  assert.equal(profile.coins, WIN_REWARD * 2);
   assert.equal(profile.xp, 100);
 
-  profile = recordPvpResult(profile, 'match-3', false).profile;
+  const loss = recordPvpResult(profile, 'match-3', false);
+  assert.equal(loss.coinsEarned, LOSS_REWARD);
+  profile = loss.profile;
+  assert.equal(profile.coins, WIN_REWARD * 2 + LOSS_REWARD);
   assert.equal(profile.stats.pvpWins, 2);
   assert.equal(profile.stats.pvpLosses, 1);
   assert.equal(profile.stats.losses, 1);

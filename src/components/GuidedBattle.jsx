@@ -16,6 +16,8 @@ import { BossUnit } from './BossUnit.jsx';
 import { MightIcon } from './icons.jsx';
 import SoundToggle from './SoundToggle.jsx';
 import ArenaBanner from './ArenaBanner.jsx';
+import BattleFxLayer from './BattleFxLayer.jsx';
+import { useBattleFx, unitFxFor } from './useBattleFx.js';
 import { playSound } from '../audio.js';
 
 /**
@@ -40,6 +42,7 @@ export default function GuidedBattle({
   const [toast, setToast] = useState(null);
   const reportedRef = useRef(false);
   const logRef = useRef(null);
+  const { unitFx, callouts, turnBanner } = useBattleFx(game);
 
   const player = game.players[PLAYER];
   const ai = game.players[AI];
@@ -234,7 +237,7 @@ export default function GuidedBattle({
 
   const playerAttacks = player.active
     ? {
-        enabled: true,
+        enabled: isMyTurn && !mode,
         canUse: (i) => {
           if (!canUseAttack(game, PLAYER, i)) return false;
           if (guide?.allowed) {
@@ -292,6 +295,7 @@ export default function GuidedBattle({
                   onClick={canClick ? () => handleUnitClick(side, 'active', active) : undefined}
                   attacks={playerAttacks}
                   hit={game.lastHit}
+                  fx={unitFxFor(unitFx, side, active.uid)}
                 />
               ) : (
                 <div className="active-empty">No active boss</div>
@@ -317,6 +321,7 @@ export default function GuidedBattle({
                     highlight={isHighlighted(side, 'bench', b)}
                     onClick={canClick ? () => handleUnitClick(side, 'bench', b) : undefined}
                     hit={game.lastHit}
+                    fx={unitFxFor(unitFx, side, b.uid)}
                   />
                 );
               })}
@@ -344,6 +349,7 @@ export default function GuidedBattle({
                     highlight={isHighlighted(side, 'bench', b)}
                     onClick={canClick ? () => handleUnitClick(side, 'bench', b) : undefined}
                     hit={game.lastHit}
+                    fx={unitFxFor(unitFx, side, b.uid)}
                   />
                 );
               })}
@@ -359,6 +365,7 @@ export default function GuidedBattle({
                   onClick={canClick ? () => handleUnitClick(side, 'active', active) : undefined}
                   attacks={aiAttacks}
                   hit={game.lastHit}
+                  fx={unitFxFor(unitFx, side, active.uid)}
                 />
               ) : (
                 <div className="active-empty">No active boss</div>
@@ -372,6 +379,7 @@ export default function GuidedBattle({
 
   return (
     <div className="game guided-battle">
+      <BattleFxLayer callouts={callouts} turnBanner={turnBanner} />
       <header className="topbar">
         <div className="topbar__brand">
           <span className="topbar__logo">Raidbound</span>
@@ -552,7 +560,7 @@ export default function GuidedBattle({
       )}
 
       {pendingForPlayer && !game.winner && (
-        <div className="overlay">
+        <div className="overlay overlay--deferred">
           <div className="overlay__panel">
             <h2 className="overlay__title">Your Boss Has Fallen</h2>
             <p className="overlay__sub">Send in a benched boss to take the field.</p>
@@ -598,7 +606,7 @@ export default function GuidedBattle({
       )}
 
       {game.winner && (
-        <div className="overlay">
+        <div className="overlay overlay--deferred">
           <div className="overlay__panel">
             <div className={`outcome outcome--${game.winner}`}>
               {game.winner === PLAYER ? winTitle : 'Not Quite'}
