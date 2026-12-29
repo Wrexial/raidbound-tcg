@@ -338,6 +338,13 @@ async function main() {
 
     await clickNav('Modes');
     await waitFor(() => cdp.evaluate(`!!document.querySelector('.modes-hub')`), 8000, 'Modes hub');
+    const groupClicked = await cdp.evaluate(`(() => {
+      const btn = [...document.querySelectorAll('.modes-group-tab')].find((b) => b.textContent.includes('Draft & Multiplayer'));
+      if (!btn) return false;
+      btn.click();
+      return true;
+    })()`);
+    await sleep(200);
     const pvpClicked = await cdp.evaluate(`(() => {
       const btn = [...document.querySelectorAll('.modes-tab')].find((b) => b.textContent.includes('PvP Duel'));
       if (!btn) return false;
@@ -347,7 +354,9 @@ async function main() {
     await sleep(500);
     check(
       'PvP Duel screen renders from Modes hub',
-      pvpClicked && (await cdp.evaluate(`document.body.textContent.includes('PvP Duel') && !!document.querySelector('.pvp-screen')`)),
+      groupClicked &&
+        pvpClicked &&
+        (await cdp.evaluate(`document.body.textContent.includes('PvP Duel') && !!document.querySelector('.pvp-screen')`)),
     );
 
     await clickNav('Awards');

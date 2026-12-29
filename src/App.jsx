@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import TopNav from './components/TopNav.jsx';
 import { RulesModal } from './components/RulesModal.jsx';
 import TutorialModal from './components/TutorialModal.jsx';
@@ -161,9 +161,9 @@ const MODE_TABS = [
 ];
 
 const MODE_GROUPS = [
-  { id: 'raids', label: 'Campaigns & Runs' },
-  { id: 'challenges', label: 'Daily & Challenges' },
-  { id: 'more', label: 'Draft & Multiplayer' },
+  { id: 'raids', label: 'Campaigns & Runs', icon: '🗺️' },
+  { id: 'challenges', label: 'Daily & Challenges', icon: '🎯' },
+  { id: 'more', label: 'Draft & Multiplayer', icon: '🎲' },
 ];
 
 function readPvpCode() {
@@ -200,6 +200,7 @@ export default function App() {
     }
   });
   const [modeTab, setModeTab] = useState(() => (readPvpCode() ? 'pvp' : 'campaign'));
+  const lastModeByGroup = useRef({});
   const [builderDeckId, setBuilderDeckId] = useState(null);
   const [match, setMatch] = useState(null);
   const [passPlay, setPassPlay] = useState(null);
@@ -937,6 +938,11 @@ export default function App() {
     const completion = getExpansionCompletion(profile, exp.id);
     return completion.complete && !completion.claimed;
   });
+  const modeBadges = {
+    daily: !isDailyCleared(profile),
+    brawl: !isBrawlCleared(profile),
+    puzzles: getSolvedCount(profile) < PUZZLES.length,
+  };
   const badges = {
     packs:
       dailyState.packAvailable ||
@@ -945,10 +951,7 @@ export default function App() {
       expansionRewardReady,
     trade: (profile.trades?.created || []).some((t) => t.status === 'accepted'),
     achievements: achState.some((a) => a.complete && !a.claimed),
-    modes:
-      !isDailyCleared(profile) ||
-      !isBrawlCleared(profile) ||
-      getSolvedCount(profile) < PUZZLES.length,
+    modes: Object.values(modeBadges).some(Boolean),
   };
 
   const appClass = `app theme-${profile.theme || 'default'} ${
@@ -976,6 +979,17 @@ export default function App() {
     }
   })();
   const cardBack = profile.cardBack || 'default';
+  const activeMode = MODE_TABS.find((m) => m.id === modeTab) || MODE_TABS[0];
+  const activeGroup = MODE_GROUPS.find((g) => g.id === activeMode.group) || MODE_GROUPS[0];
+  const activeGroupModes = MODE_TABS.filter((m) => m.group === activeGroup.id);
+
+  function selectModeGroup(groupId) {
+    if (activeGroup.id === groupId) return;
+    const next = lastModeByGroup.current[groupId] || MODE_TABS.find((m) => m.group === groupId);
+    if (!next) return;
+    setModeTab(next.id);
+    playSound('click');
+  }
 
   return (
     <div className={appClass} data-card-back={cardBack}>
@@ -1032,45 +1046,56 @@ export default function App() {
 
         {tab === 'modes' && (
           <div className="modes-hub">
-            <nav className="modes-tabs" aria-label="Game modes">
-              {MODE_GROUPS.map((group) => {
-                const groupModes = MODE_TABS.filter((m) => m.group === group.id);
-                return (
-                <div className="modes-group" key={group.id}>
-                  <div className="modes-group__head">
-                    <div className="modes-group__label">{group.label}</div>
-                    <span className="modes-group__count">{groupModes.length}</span>
-                  </div>
-                  <div className="modes-group__items">
-                    {groupModes.map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        className={`modes-tab ${modeTab === m.id ? 'is-active' : ''}`}
-                        aria-current={modeTab === m.id ? 'page' : undefined}
-                        title={`${m.label} — ${m.blurb}`}
-                        onClick={() => {
-                          setModeTab(m.id);
-                          playSound('click');
-                        }}
-                      >
-                        <span className="modes-tab__icon" aria-hidden="true">
-                          {m.icon}
-                        </span>
-                        <span className="modes-tab__text">
-                          <b>{m.label}</b>
-                          <small>{m.blurb}</small>
-                        </span>
-                        {m.id === 'daily' && badges.modes && (
-                          <span className="nav__badge" aria-hidden="true" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                );
-              })}
-            </nav>
+            <div className="modes-nav">
+              <nav className="modes-groups" aria-label="Mode categories">
+                {MODE_GROUPS.map((group) => {
+                  const groupModes = MODE_TABS.filter((m) => m.group === group.id);
+                  const groupHasBadge = groupModes.some((m) => modeBadges[m.id]);
+                  return (
+                    <button
+                      key={group.id}
+                      type="button"
+                      className={`modes-group-tab ${activeGroup.id === group.id ? 'is-active' : ''}`}
+                      aria-pressed={activeGroup.id === group.id}
+                      onClick={() => selectModeGroup(group.id)}
+                    >
+                      <span className="modes-group-tab__icon" aria-hidden="true">
+                        {group.icon}
+                      </span>
+                      <span className="modes-group-tab__label">{group.label}</span>
+                      <span className="modes-group-tab__count">{groupModes.length}</span>
+                      {groupHasBadge && <span className="nav__badge" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <nav className="modes-modes" aria-label={`${activeGroup.label} modes`}>
+                {activeGroupModes.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className={`modes-tab ${modeTab === m.id ? 'is-active' : ''}`}
+                    aria-current={modeTab === m.id ? 'page' : undefined}
+                    title={`${m.label} — ${m.blurb}`}
+                    onClick={() => {
+                      lastModeByGroup.current[m.group] = m.id;
+                      setModeTab(m.id);
+                      playSound('click');
+                    }}
+                  >
+                    <span className="modes-tab__icon" aria-hidden="true">
+                      {m.icon}
+                    </span>
+                    <span className="modes-tab__text">
+                      <b>{m.label}</b>
+                      <small>{m.blurb}</small>
+                    </span>
+                    {modeBadges[m.id] && <span className="nav__badge" aria-hidden="true" />}
+                  </button>
+                ))}
+              </nav>
+            </div>
 
             {modeTab === 'campaign' && (
               <CampaignScreen
