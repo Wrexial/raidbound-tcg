@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BOSS_LIST, SPELL_LIST, TERRAIN_LIST, CARDS, RARITIES, getCard } from '../data/cards.js';
+import { BOSS_LIST, RARITIES, getCard } from '../data/cards.js';
 import {
   EXPANSIONS,
   EXPANSION_BY_ID,
@@ -7,7 +7,6 @@ import {
   EXPANSION_BOSS_POOLS,
 } from '../data/expansions.js';
 import {
-  MAX_COPIES,
   PACK_SIZE,
   PACK_EXPANSION_SLOTS,
   RANDOM_PACK_ID,
@@ -35,7 +34,6 @@ import { Emblem, CoinIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { playSound, flipSoundForRarity } from '../audio.js';
 
-const TOTAL_CARDS = BOSS_LIST.length + SPELL_LIST.length + TERRAIN_LIST.length;
 const PACK_EXPANSION_KEY = 'raidbound-pack-expansion-v1';
 const SKIP_REVEAL_KEY = 'raidbound-skip-reveal-v1';
 // Shared timing for the CSS card-flip animation and the per-card flip sound.
@@ -77,17 +75,8 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const packsOpened = profile.stats.packsOpened || 0;
   const sinceLegendary = profile.stats.packsSinceLegendary || 0;
   const pityLeft = Math.max(1, LEGENDARY_PITY - sinceLegendary);
-
-  const uniqueOwned = Object.keys(CARDS).filter(
-    (id) => (profile.collection[id] || 0) > 0,
-  ).length;
-  const playsetProgress = Object.entries(profile.collection).reduce(
-    (sum, [id, n]) => (CARDS[id] ? sum + Math.min(n, MAX_COPIES) : sum),
-    0,
-  );
   const canAfford = profile.coins >= PACK_COST;
   const daily = getDailyState(profile);
   const weekly = getWeeklyState(profile);
@@ -347,18 +336,13 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
             dust.
           </p>
         </div>
-        <div className="packs-summary" aria-label="Pack and collection summary">
-          <span className="packs-summary__chip packs-summary__chip--coins" title="Coins">
-            <CoinIcon size={15} /> <b>{profile.coins}</b> coins
+        <div className="packs-balance" aria-label={`${profile.coins} coins available`}>
+          <span className="packs-balance__icon" aria-hidden="true">
+            <CoinIcon size={22} />
           </span>
-          <span className="packs-summary__chip" title="Packs opened">
-            {packsOpened} packs opened
-          </span>
-          <span className="packs-summary__chip" title="Cards discovered">
-            {uniqueOwned}/{TOTAL_CARDS} cards
-          </span>
-          <span className="packs-summary__chip" title="Playsets collected">
-            {playsetProgress}/{TOTAL_CARDS * MAX_COPIES} playsets
+          <span className="packs-balance__text">
+            <small>Coins</small>
+            <b>{profile.coins}</b>
           </span>
         </div>
       </header>
@@ -644,8 +628,8 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
                   </p>
                 ) : (
                   <p className="pack-note">
-                    You have {profile.coins} coins. Duplicates become extra copies (max 2 per deck)
-                    and new cards are added to your collection automatically.
+                    Duplicates become extra copies (max 2 per deck) and new cards are added to your
+                    collection automatically.
                   </p>
                 )}
                 <p className="pack-note">
@@ -707,30 +691,42 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
             </button>
           </div>
 
-          <section className="daily-shop-card daily-shop-card--compact" aria-label="Daily shop">
-            <div className="daily-shop-card__info">
-              <div className="section-label">Daily Shop · {shopOffer.dateKey}</div>
-              <div className="daily-shop-card__row">
-                <span className="daily-shop-card__art">
-                  <Emblem name={shopCard.emblem} />
-                  <Portrait id={shopCard.id} />
+          <section
+            className="daily-shop-card daily-shop-card--featured"
+            aria-label="Daily shop"
+            style={{
+              '--rc': RARITIES[shopCard.rarity]?.color || '#e9c877',
+              '--rglow': RARITIES[shopCard.rarity]?.glow || 'rgba(233, 200, 119, 0.3)',
+            }}
+          >
+            <div className="daily-shop-card__banner">
+              <span className="section-label">Daily Deal</span>
+              <span className="daily-shop-card__discount">-{shopOffer.discountPct}%</span>
+            </div>
+            <div className="daily-shop-card__showcase">
+              <span className="daily-shop-card__art">
+                <Emblem name={shopCard.emblem} />
+                <Portrait id={shopCard.id} />
+              </span>
+              <div className="daily-shop-card__meta">
+                <b className="daily-shop-card__name">
+                  {shopCard.name}
+                  {(profile.wishlist || []).includes(shopOffer.cardId) && (
+                    <span className="wishlist-badge" title="On your wishlist"> ★ Wishlist</span>
+                  )}
+                </b>
+                <span className="daily-shop-card__sub">
+                  <span className="daily-shop-card__rarity">{RARITIES[shopCard.rarity]?.name}</span>{' '}
+                  {shopCard.type} boss · {shopOwned}/2 owned
                 </span>
-                <div>
-                  <b>
-                    {shopCard.name}
-                    {(profile.wishlist || []).includes(shopOffer.cardId) && (
-                      <span className="wishlist-badge" title="On your wishlist"> ★ Wishlist</span>
-                    )}
-                  </b>
-                  <span>
-                    {shopCard.rarity} {shopCard.type} boss · {shopOwned}/2 owned
-                  </span>
-                </div>
               </div>
-              <p className="pack-note">
-                {shopOffer.discountPct}% off today only ({shopOffer.basePrice} → {shopOffer.price}{' '}
-                coins).
-              </p>
+            </div>
+            <div className="daily-shop-card__price-row">
+              <span className="daily-shop-card__old">{shopOffer.basePrice} coins</span>
+              <span className="daily-shop-card__price">
+                <CoinIcon size={14} /> {shopOffer.price}
+              </span>
+              <span className="daily-shop-card__timer">Today only · {shopOffer.dateKey}</span>
             </div>
             <button
               type="button"
