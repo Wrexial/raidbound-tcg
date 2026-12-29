@@ -1,25 +1,9 @@
+import { useEffect, useRef, useState } from 'react';
 import { CoinIcon, DustIcon } from './icons.jsx';
 import AudioSettings from './AudioSettings.jsx';
 import { playSound } from '../audio.js';
 import { APP_VERSION_LABEL } from '../version.js';
-
-const TABS = [
-  { id: 'play', label: 'Battle' },
-  { id: 'decks', label: 'Decks' },
-  { id: 'collection', label: 'Collection' },
-  { id: 'trade', label: 'Trade' },
-  { id: 'packs', label: 'Packs' },
-  { id: 'achievements', label: 'Awards' },
-];
-
-const SHORT = {
-  play: 'Battle',
-  decks: 'Decks',
-  collection: 'Cards',
-  trade: 'Trade',
-  packs: 'Packs',
-  achievements: 'Awards',
-};
+import { NAV_SECTIONS, SECTION_BY_ITEM } from '../navigation.js';
 
 function TabIcon({ id }) {
   const common = {
@@ -34,7 +18,7 @@ function TabIcon({ id }) {
     'aria-hidden': true,
   };
   switch (id) {
-    case 'play':
+    case 'battle':
       return (
         <svg {...common}>
           <path d="M14.5 17.5 3 6V3h3l11.5 11.5" />
@@ -43,11 +27,21 @@ function TabIcon({ id }) {
           <path d="M11 19l-6-6M8 16l-4 4M5 21l-2-2" />
         </svg>
       );
-    case 'decks':
+    case 'challenges':
       return (
         <svg {...common}>
-          <rect x="4" y="5" width="12" height="16" rx="2" />
-          <path d="M8 5V3h10a2 2 0 0 1 2 2v12h-2" />
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      );
+    case 'multiplayer':
+      return (
+        <svg {...common}>
+          <circle cx="9" cy="8" r="3" />
+          <path d="M3 20a6 6 0 0 1 12 0" />
+          <path d="M16 5a3 3 0 0 1 0 6M18 20a6 6 0 0 0-3-5.2" />
         </svg>
       );
     case 'collection':
@@ -57,41 +51,65 @@ function TabIcon({ id }) {
           <path d="M8 7h8M8 11h8" />
         </svg>
       );
-    case 'trade':
-      return (
-        <svg {...common}>
-          <path d="M4 8h14l-3-3M20 16H6l3 3" />
-          <path d="M17 5l3 3M7 19l-3-3" />
-        </svg>
-      );
-    case 'packs':
-      return (
-        <svg {...common}>
-          <path d="M3 8l9-4 9 4-9 4-9-4z" />
-          <path d="M3 8v8l9 4 9-4V8" />
-        </svg>
-      );
-    case 'achievements':
-      return (
-        <svg {...common}>
-          <path d="M8 4h8v5a4 4 0 0 1-8 0V4z" />
-          <path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M8 21h8M10 17h4" />
-        </svg>
-      );
     default:
       return null;
   }
 }
 
 export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, sync = null, activeTitle = '' }) {
+  const [openSection, setOpenSection] = useState(null);
+  const [mobileOpen, setMobileOpen] = useState(null);
+  const navRef = useRef(null);
+  const activeSectionId = SECTION_BY_ITEM[tab] || null;
+
+  useEffect(() => {
+    setOpenSection(null);
+    setMobileOpen(null);
+  }, [tab]);
+
+  useEffect(() => {
+    function onPointerDown(event) {
+      if (navRef.current && !navRef.current.contains(event.target)) {
+        setOpenSection(null);
+      }
+    }
+    function onKeyDown(event) {
+      if (event.key === 'Escape') {
+        setOpenSection(null);
+        setMobileOpen(null);
+      }
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
   function go(id) {
     playSound('click');
+    setOpenSection(null);
+    setMobileOpen(null);
     onTab(id);
   }
 
+  function toggleSection(id) {
+    playSound('click');
+    setOpenSection((prev) => (prev === id ? null : id));
+  }
+
+  function sectionHasBadge(section) {
+    return section.items.some((item) => badges[item.id]);
+  }
+
+  const mobileSection = mobileOpen
+    ? NAV_SECTIONS.find((section) => section.id === mobileOpen)
+    : null;
+
   return (
     <>
-    <header className="nav">
+    <header className="nav" ref={navRef}>
       <button type="button" className="nav__brand" onClick={() => go('play')}>
         <span className="nav__logo">Raidbound</span>
         <span className="nav__tag">TCG</span>
@@ -101,21 +119,53 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, 
       </button>
 
       <nav className="nav__tabs" aria-label="Main">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={`nav__tab ${tab === t.id ? 'is-active' : ''}`}
-            onClick={() => go(t.id)}
-            aria-current={tab === t.id ? 'page' : undefined}
-          >
-            <TabIcon id={t.id} />
-            <span>{t.label}</span>
-            {badges[t.id] && (
-              <span className="nav__badge" aria-label="Notification" title="Something to claim!" />
-            )}
-          </button>
-        ))}
+        {NAV_SECTIONS.map((section) => {
+          const isActive = activeSectionId === section.id;
+          const isOpen = openSection === section.id;
+          return (
+            <div
+              key={section.id}
+              className={`nav__section ${isActive ? 'is-active' : ''} ${isOpen ? 'is-open' : ''}`}
+            >
+              <button
+                type="button"
+                className={`nav__tab nav__section-btn ${isActive ? 'is-active' : ''}`}
+                aria-expanded={isOpen}
+                aria-haspopup="menu"
+                onClick={() => toggleSection(section.id)}
+              >
+                <TabIcon id={section.id} />
+                <span>{section.label}</span>
+                {sectionHasBadge(section) && <span className="nav__badge" aria-hidden="true" />}
+                <span className="nav__caret" aria-hidden="true">▾</span>
+              </button>
+
+              {isOpen && (
+                <div className="nav__menu" role="menu" aria-label={section.label}>
+                  {section.items.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="menuitem"
+                      className={`nav__menu-item ${tab === item.id ? 'is-active' : ''}`}
+                      aria-current={tab === item.id ? 'page' : undefined}
+                      onClick={() => go(item.id)}
+                    >
+                      <span className="nav__menu-icon" aria-hidden="true">
+                        {item.icon}
+                      </span>
+                      <span className="nav__menu-text">
+                        <b>{item.label}</b>
+                        <small>{item.blurb}</small>
+                      </span>
+                      {badges[item.id] && <span className="nav__badge" aria-hidden="true" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </nav>
 
       <div className="nav__right">
@@ -164,20 +214,68 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, 
       </div>
     </header>
     <nav className="bottom-nav" aria-label="Mobile primary navigation">
-      {TABS.map((t) => (
+      {NAV_SECTIONS.map((section) => (
         <button
-          key={t.id}
+          key={section.id}
           type="button"
-          className={`bottom-nav__tab ${tab === t.id ? 'is-active' : ''}`}
-          onClick={() => go(t.id)}
-          aria-current={tab === t.id ? 'page' : undefined}
+          className={`bottom-nav__tab ${activeSectionId === section.id ? 'is-active' : ''} ${
+            mobileOpen === section.id ? 'is-open' : ''
+          }`}
+          aria-expanded={mobileOpen === section.id}
+          onClick={() => {
+            playSound('click');
+            setMobileOpen((prev) => (prev === section.id ? null : section.id));
+          }}
         >
-          <TabIcon id={t.id} />
-          <span>{SHORT[t.id] || t.label}</span>
-          {badges[t.id] && <span className="nav__badge" aria-hidden="true" />}
+          <TabIcon id={section.id} />
+          <span>{section.label}</span>
+          {sectionHasBadge(section) && <span className="nav__badge" aria-hidden="true" />}
         </button>
       ))}
     </nav>
+    {mobileSection && (
+      <div className="mobile-menu-backdrop" onClick={() => setMobileOpen(null)}>
+        <div
+          className="mobile-menu"
+          role="menu"
+          aria-label={mobileSection.label}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <div className="mobile-menu__head">
+            <span>{mobileSection.label}</span>
+            <button
+              type="button"
+              className="mobile-menu__close"
+              onClick={() => setMobileOpen(null)}
+              aria-label="Close menu"
+            >
+              ×
+            </button>
+          </div>
+          <div className="mobile-menu__items">
+            {mobileSection.items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="menuitem"
+                className={`nav__menu-item ${tab === item.id ? 'is-active' : ''}`}
+                aria-current={tab === item.id ? 'page' : undefined}
+                onClick={() => go(item.id)}
+              >
+                <span className="nav__menu-icon" aria-hidden="true">
+                  {item.icon}
+                </span>
+                <span className="nav__menu-text">
+                  <b>{item.label}</b>
+                  <small>{item.blurb}</small>
+                </span>
+                {badges[item.id] && <span className="nav__badge" aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    )}
     </>
   );
 }

@@ -171,14 +171,22 @@ async function main() {
       if (!ok) console.error(`✖ ${name}${detail ? ` — ${detail}` : ''}`);
       else console.log(`✓ ${name}`);
     };
-    const clickNav = async (label) => {
-      const ok = await cdp.evaluate(`(() => {
-        const btn = [...document.querySelectorAll('.nav__tab')].find((b) => b.textContent.trim() === ${JSON.stringify(label)});
+    const clickMenu = async (sectionLabel, itemLabel) => {
+      const opened = await cdp.evaluate(`(() => {
+        const btn = [...document.querySelectorAll('.nav__section-btn')].find((b) => b.textContent.includes(${JSON.stringify(sectionLabel)}));
         if (!btn) return false;
         btn.click();
         return true;
       })()`);
-      if (!ok) throw new Error(`Nav tab not found: ${label}`);
+      if (!opened) throw new Error(`Nav section not found: ${sectionLabel}`);
+      await sleep(120);
+      const clicked = await cdp.evaluate(`(() => {
+        const item = [...document.querySelectorAll('.nav__menu-item')].find((b) => b.textContent.includes(${JSON.stringify(itemLabel)}));
+        if (!item) return false;
+        item.click();
+        return true;
+      })()`);
+      if (!clicked) throw new Error(`Nav item not found: ${itemLabel}`);
     };
 
     check(
@@ -194,7 +202,7 @@ async function main() {
       await cdp.evaluate(`!!document.querySelector('.skip-link') && !!document.querySelector('#main-content')`),
     );
 
-    await clickNav('Decks');
+    await clickMenu('Collection', 'Decks');
     await waitFor(() => cdp.evaluate(`!!document.querySelector('.analysis-hands')`), 8000, 'Deck Builder opening-hand simulator');
     check(
       'Deck Builder opening-hand simulator renders stats + samples',
@@ -227,7 +235,7 @@ async function main() {
       deckLab.search && deckLab.lab && deckLab.clicked,
     );
 
-    await clickNav('Collection');
+    await clickMenu('Collection', 'Cards');
     await waitFor(() => cdp.evaluate(`!!document.querySelector('.collection-screen')`), 8000, 'Collection screen');
     check(
       'Collection has Owned/Missing filters and owned sort',
@@ -300,7 +308,7 @@ async function main() {
       legendaryCards > 0 && (await cdp.evaluate(`!!document.querySelector('.builder-preview-card .card--legendary .card__foil')`)),
     );
 
-    await clickNav('Packs');
+    await clickMenu('Collection', 'Packs');
     await waitFor(() => cdp.evaluate(`!!document.querySelector('.packs-screen')`), 8000, 'Packs screen');
     check(
       'Packs screen shows weekly quests, login calendar, claim-all and pity meter',
@@ -329,37 +337,21 @@ async function main() {
       openPackClicked && packCardsOk,
     );
 
-    await clickNav('Trade');
+    await clickMenu('Collection', 'Trade Post');
     await waitFor(() => cdp.evaluate(`!!document.querySelector('.trade-screen')`), 8000, 'Trade Post');
     check(
       'Trade Post renders create / redeem / caravan panels',
       await cdp.evaluate(`!!document.querySelector('.trade-panel') && document.body.textContent.includes('Trade Caravan')`),
     );
 
-    await clickNav('Battle');
-    await waitFor(() => cdp.evaluate(`!!document.querySelector('.play-subtabs')`), 8000, 'Battle hub');
-    const groupClicked = await cdp.evaluate(`(() => {
-      const btn = [...document.querySelectorAll('.modes-group-tab')].find((b) => b.textContent.includes('Draft & Multiplayer'));
-      if (!btn) return false;
-      btn.click();
-      return true;
-    })()`);
-    await sleep(200);
-    const pvpClicked = await cdp.evaluate(`(() => {
-      const btn = [...document.querySelectorAll('.modes-tab')].find((b) => b.textContent.includes('PvP Duel'));
-      if (!btn) return false;
-      btn.click();
-      return true;
-    })()`);
-    await sleep(500);
+    await clickMenu('Multiplayer', 'PvP Duel');
+    await waitFor(() => cdp.evaluate(`!!document.querySelector('.pvp-screen')`), 8000, 'PvP Duel screen');
     check(
-      'PvP Duel screen renders from Battle hub',
-      groupClicked &&
-        pvpClicked &&
-        (await cdp.evaluate(`document.body.textContent.includes('PvP Duel') && !!document.querySelector('.pvp-screen')`)),
+      'PvP Duel screen renders from nav menu',
+      await cdp.evaluate(`document.body.textContent.includes('PvP Duel') && !!document.querySelector('.pvp-screen')`),
     );
 
-    await clickNav('Awards');
+    await clickMenu('Collection', 'Awards');
     await waitFor(() => cdp.evaluate(`!!document.querySelector('.awards-screen .ach-toolbar')`), 8000, 'Awards screen');
     check(
       'Awards screen renders achievement filters and Claim All',
@@ -373,16 +365,30 @@ async function main() {
       deviceScaleFactor: 1,
       mobile: true,
     });
-    await clickNav('Battle');
+    const mobileOpened = await cdp.evaluate(`(() => {
+      const btn = [...document.querySelectorAll('.bottom-nav__tab')].find((b) => b.textContent.includes('Battle'));
+      if (!btn) return false;
+      btn.click();
+      return true;
+    })()`);
+    await sleep(150);
+    const mobileQuickBattle = await cdp.evaluate(`(() => {
+      const item = [...document.querySelectorAll('.mobile-menu .nav__menu-item')].find((b) => b.textContent.includes('Quick Battle'));
+      if (!item) return false;
+      item.click();
+      return true;
+    })()`);
     await sleep(300);
     check(
       'Mobile bottom nav visible with no horizontal overflow',
-      await cdp.evaluate(`(() => {
-        const nav = document.querySelector('.bottom-nav');
-        const vis = nav && getComputedStyle(nav).display !== 'none';
-        const overflow = document.documentElement.scrollWidth <= window.innerWidth + 2;
-        return vis && overflow;
-      })()`),
+      mobileOpened &&
+        mobileQuickBattle &&
+        (await cdp.evaluate(`(() => {
+          const nav = document.querySelector('.bottom-nav');
+          const vis = nav && getComputedStyle(nav).display !== 'none';
+          const overflow = document.documentElement.scrollWidth <= window.innerWidth + 2;
+          return vis && overflow;
+        })()`)),
     );
 
     const exceptions = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');

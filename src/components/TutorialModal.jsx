@@ -58,7 +58,7 @@ const STEPS = [
     kicker: 'Step 6 of 7 · Packs & Dust',
     body: 'Win battles and complete modes to earn coins for expansion packs. Packs contain 5 boss cards — 4 from your chosen expansion + 1 wildcard Rare or better. Duplicates become extra copies beyond 2 that you can dust for Arcane Dust to craft cards.',
     bullets: [
-      'Use the Battle tab sub-tabs for Campaigns & Runs, Daily & Challenges and Draft & Multiplayer.',
+      'Use the nav sections — Battle, Challenges, Multiplayer and Collection — to jump straight to any mode or screen.',
       'Campaign has 12 chapters × 4 missions and rewards Legendary cards.',
       'Boss Rush pays per wave; Daily Challenge has a seeded encounter every day.',
     ],
