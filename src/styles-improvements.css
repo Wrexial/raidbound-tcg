@@ -3819,3 +3819,211 @@
     display: flex;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Packs screen cohesion: pack shop, daily sidebar and quests panel
+   -------------------------------------------------------------------------- */
+
+.packs-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.packs-head__copy {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.packs-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.packs-summary__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.packs-summary__chip b {
+  color: var(--gold-bright);
+  font-weight: 800;
+}
+
+.packs-summary__chip--coins {
+  border-color: rgba(233, 200, 119, 0.4);
+  background: rgba(233, 200, 119, 0.1);
+  color: var(--gold-bright);
+}
+
+.packs-summary__chip--coins svg {
+  color: #ffcf5c;
+}
+
+.packs-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+  gap: 14px;
+  align-items: start;
+  margin-bottom: 16px;
+}
+
+.pack-shop-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(26, 20, 46, 0.78), rgba(13, 10, 24, 0.9));
+}
+
+.pack-shop-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pack-shop-card__title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.pack-shop-card .expansion-tabs {
+  margin-top: 2px;
+}
+
+.pack-shop-card .expansion-picker__note {
+  margin-top: 0;
+}
+
+.pack-shop-card .expansion-progress {
+  margin-top: 2px;
+}
+
+.pack-shop-card .pack-zone {
+  gap: 26px;
+  padding: 18px 14px 20px;
+  border-color: rgba(255, 255, 255, 0.06);
+  background: radial-gradient(80% 120% at 20% 0%, rgba(255, 140, 70, 0.07), transparent 60%),
+    rgba(10, 8, 19, 0.38);
+}
+
+.pack-shop-card .pack-zone__controls {
+  max-width: none;
+}
+
+.pack-shop-card .pack-open {
+  padding: 18px 12px 20px;
+}
+
+.packs-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.packs-sidebar .daily-card {
+  gap: 8px;
+}
+
+.packs-sidebar .daily-card > .btn,
+.daily-shop-card--compact .daily-shop-card__btn {
+  align-self: stretch;
+}
+
+.daily-shop-card--compact {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 0;
+}
+
+.packs-quests {
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(26, 20, 46, 0.72), rgba(13, 10, 24, 0.86));
+}
+
+.packs-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.packs-section-title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.packs-quests__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.packs-quests__grid .daily-card {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.packs-quests__grid .weekly-panel {
+  width: auto;
+  margin-top: 0;
+}
+
+.packs-quests__grid .quest-claim-all {
+  align-self: stretch;
+}
+
+@media (max-width: 1040px) {
+  .packs-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .packs-sidebar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .packs-head {
+    align-items: flex-start;
+  }
+
+  .packs-summary {
+    justify-content: flex-start;
+  }
+
+  .packs-sidebar,
+  .packs-quests__grid {
+    grid-template-columns: 1fr;
+  }
+}
