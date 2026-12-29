@@ -38,18 +38,10 @@ export const MAX_COPIES = 2;
 export const MAX_DECKS = 24;
 export const HISTORY_LIMIT = 25;
 
-export const PACK_SIZE = 6;
-export const PACK_BOSS_SLOTS = 6;
-export const PACK_EXPANSION_SLOTS = 5;
-export const RANDOM_PACK_ID = 'random';
-export const RANDOM_PACK_SIZE = 7;
-export const RANDOM_PACK_SLOTS = 6;
+export const PACK_SIZE = 10;
+export const PACK_BOSS_SLOTS = 10;
+export const PACK_EXPANSION_SLOTS = 9;
 export const PACK_COST = 50;
-
-/** Card count for a pack selection (an expansion id or RANDOM_PACK_ID). */
-export function packSizeFor(expansionId = 'classic') {
-  return expansionId === RANDOM_PACK_ID ? RANDOM_PACK_SIZE : PACK_SIZE;
-}
 export const LEGENDARY_PITY = 20;
 
 export const WIN_REWARD = 200;
@@ -1254,16 +1246,13 @@ export function craftCard(profile, cardId) {
 // Pack contents & opening
 // ---------------------------------------------------------------------------
 
-// Expansion packs contain 6 bosses: 5 from the chosen expansion using standard
+// Expansion packs contain 10 bosses: 9 from the chosen expansion using standard
 // odds, plus 1 wildcard boss from any expansion that is always Rare or better.
-// The Random Pack is not tied to an expansion: 6 bosses at standard odds from
-// any expansion, plus the same Rare+ wildcard, for 7 cards at the same price.
 // Spells and terrain cards are crafted only (not found in packs).
 const EXPANSION_SLOT_WEIGHTS = { common: 70, rare: 24, epic: 5, legendary: 1 };
 const WILDCARD_WEIGHTS = { rare: 72, epic: 23, legendary: 5 };
 
 function packPoolsFor(expansionId) {
-  if (expansionId === RANDOM_PACK_ID) return BOSS_POOLS;
   return EXPANSION_BOSS_POOLS[expansionId] || null;
 }
 
@@ -1289,9 +1278,8 @@ function pickCard(poolIds, collection, rng, duplicateProtection = true) {
 }
 
 /**
- * Roll the boss card ids in a pack. Expansion packs have 5 bosses from the
- * chosen expansion + 1 Rare+ wildcard; the Random Pack has 6 bosses from any
- * expansion + 1 Rare+ wildcard (7 cards for the same price).
+ * Roll the boss card ids in a pack. Expansion packs have 9 bosses from the
+ * chosen expansion + 1 Rare+ wildcard (10 cards for 50 coins).
  * `profile.stats.packsSinceLegendary` drives the legendary pity timer (a
  * legendary is forced on the 20th pack's wildcard slot).
  */
@@ -1303,8 +1291,7 @@ export function generatePack(
 ) {
   const pools = packPoolsFor(expansionId);
   if (!pools) throw new Error('Unknown expansion pack.');
-  const isRandomPack = expansionId === RANDOM_PACK_ID;
-  const standardSlots = isRandomPack ? RANDOM_PACK_SLOTS : PACK_EXPANSION_SLOTS;
+  const standardSlots = PACK_EXPANSION_SLOTS;
   const collection = profile.collection || {};
   const duplicateProtection =
     options.duplicateProtection ??

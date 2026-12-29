@@ -339,10 +339,10 @@ async function main() {
       const backs = [...document.querySelectorAll('.pack-card__back')];
       const flatFilter = inners.some((el) => getComputedStyle(el).filter !== 'none');
       const hiddenBack = backs.every((el) => getComputedStyle(el).backfaceVisibility === 'hidden');
-      return slots === 6 && !flatFilter && hiddenBack;
+      return slots === 10 && !flatFilter && hiddenBack;
     })()`);
     check(
-      'Pack reveal shows 6 cards with proper 3D faces (no flat filter artifact)',
+      'Pack reveal shows 10 cards with proper 3D faces (no flat filter artifact)',
       openPackClicked && packCardsOk,
     );
 

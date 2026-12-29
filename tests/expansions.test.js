@@ -93,3 +93,13 @@ test('boss roster covers all 8 types with valid stats and balanced numbers', () 
   // rarities remain well represented overall
   for (const rarity of RARITY_ORDER) assert.ok(BOSS_POOLS[rarity].length >= 100, rarity);
 });
+
+test('every expansion has its own pack theme and card back metadata', () => {
+  const accents = new Set();
+  for (const exp of EXPANSIONS) {
+    assert.ok(exp.packEmblem, `${exp.id} needs a pack emblem`);
+    assert.ok(exp.packFrom && exp.packTo && exp.packAccent && exp.packGlow, `${exp.id} needs pack colours`);
+    accents.add(exp.packAccent);
+  }
+  assert.equal(accents.size, EXPANSIONS.length);
+});

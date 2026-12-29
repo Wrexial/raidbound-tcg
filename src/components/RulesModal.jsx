@@ -6,7 +6,6 @@ import {
   PACK_COST,
   PACK_SIZE,
   PACK_EXPANSION_SLOTS,
-  RANDOM_PACK_SIZE,
 } from '../game/collection.js';
 import { TypeIcon } from './icons.jsx';
 
@@ -197,10 +196,9 @@ export function RulesModal({ onClose }) {
             </li>
             <li>
               Win battles to earn coins: <b>+{WIN_REWARD} for a win</b> and{' '}
-              <b>+{LOSS_REWARD} for a loss</b>. Packs cost {PACK_COST} coins: expansion packs
-              contain {PACK_SIZE} boss cards ({PACK_EXPANSION_SLOTS} from your chosen expansion
-              plus 1 wildcard boss from any expansion), while the Random Pack contains{' '}
-              {RANDOM_PACK_SIZE} boss cards from any expansion for the same price.
+              <b>+{LOSS_REWARD} for a loss</b>. Packs cost {PACK_COST} coins and contain{' '}
+              {PACK_SIZE} boss cards ({PACK_EXPANSION_SLOTS} from your chosen expansion plus 1
+              wildcard boss from any expansion).
             </li>
           </ul>
 
