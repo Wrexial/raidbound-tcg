@@ -9,6 +9,8 @@ import {
   DAILY_REWARD_XP,
 } from '../game/daily.js';
 import { ruleChips } from '../game/rules.js';
+import { formatDateKey } from '../game/format.js';
+import { normalizeAiDifficulty } from '../game/ai.js';
 import { CoinIcon, DustIcon, Emblem } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import ModeDeckPicker from './ModeDeckPicker.jsx';
@@ -28,6 +30,9 @@ export default function DailyScreen({ profile, onStartBattle, onGoDecks }) {
     null;
   const chips = ruleChips(challenge.rules);
   const terrain = getCard(challenge.enemyDeck.terrain);
+  const prettyDate = formatDateKey(challenge.dateKey);
+  const difficulty = normalizeAiDifficulty(profile.settings?.aiDifficulty);
+  const difficultyLabel = { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[difficulty] || 'Normal';
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -66,7 +71,7 @@ export default function DailyScreen({ profile, onStartBattle, onGoDecks }) {
   return (
     <div className="menu daily-screen">
       <header className="page-head">
-        <div className="section-label">Daily Challenge · {challenge.dateKey}</div>
+        <div className="section-label">Daily Challenge · {prettyDate}</div>
         <h1 className="page-title">{challenge.name}</h1>
         <p className="page-sub">
           A seeded encounter everyone shares today. First clear pays{' '}
@@ -83,9 +88,7 @@ export default function DailyScreen({ profile, onStartBattle, onGoDecks }) {
           <span className="reward-chip">
             Modifier · {challenge.modifierName}
           </span>
-          <span className="reward-chip">
-            Seed · {challenge.dateKey}
-          </span>
+          <span className="reward-chip">AI · {difficultyLabel}</span>
           <span className={`reward-chip ${cleared ? 'reward-chip--cleared' : ''}`}>
             {cleared ? 'Cleared today ✓' : 'Not cleared yet'}
           </span>
@@ -128,10 +131,14 @@ export default function DailyScreen({ profile, onStartBattle, onGoDecks }) {
               <span key={`${id}-${i}`}>{getCard(id).name}</span>
             ))}
           </div>
-          <p className="rush-panel__note">
-            Enemy spells: {challenge.enemyDeck.spells.map((id) => getCard(id).name).join(', ')}
-          </p>
-          <button type="button" className="btn btn--ghost daily-seed-btn" onClick={copySeed}>
+          <div className="enemy-spells-list" aria-label="Enemy spells">
+            {challenge.enemyDeck.spells.map((id) => (
+              <span className="enemy-spell-chip" key={id}>
+                {getCard(id).name}
+              </span>
+            ))}
+          </div>
+          <button type="button" className="link-btn daily-seed-btn" onClick={copySeed}>
             📋 Copy Daily Seed
           </button>
         </section>
@@ -161,8 +168,8 @@ export default function DailyScreen({ profile, onStartBattle, onGoDecks }) {
             </p>
           )}
           <p className="pack-note">
-            Everyone gets the same enemy deck, terrain and modifier for {challenge.dateKey}.
-            Difficulty uses your saved AI setting.
+            Everyone gets the same enemy deck, terrain and modifier today ({prettyDate}).
+            Difficulty is <b>{difficultyLabel}</b> from your saved AI setting on the Battle tab.
           </p>
         </section>
       </div>

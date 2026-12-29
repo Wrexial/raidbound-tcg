@@ -112,9 +112,9 @@ export default function AchievementsScreen({ profile, setProfile, cloudSync }) {
         (id) => (profile.collection[id] || 0) > 0,
       ).length,
     },
-    { label: 'Campaign missions', value: campaignTotals.missionsCleared },
+    { label: 'Campaign cleared', value: campaignTotals.missionsCleared },
     { label: 'Best Rush streak', value: profile.stats.rushBest || 0 },
-    { label: 'Arena championships', value: profile.stats.arenaChampions || 0 },
+    { label: 'Arena titles', value: profile.stats.arenaChampions || 0 },
   ];
 
   return (
@@ -182,36 +182,38 @@ export default function AchievementsScreen({ profile, setProfile, cloudSync }) {
         ))}
       </div>
 
-      <section className="awards-titles">
+      <section className={`awards-titles ${unlockedTitles.length === 0 ? 'awards-titles--empty' : ''}`}>
         <div className="awards-titles__head">
           <h2>Equipped Title</h2>
-          <span className="builder-section-note">
-            Titles are cosmetic and come from achievements.
-          </span>
+          {unlockedTitles.length > 0 && (
+            <span className="builder-section-note">Cosmetic — earned from achievements.</span>
+          )}
         </div>
         <div className="awards-title-list">
-          <button
-            type="button"
-            className={`title-chip ${!activeTitle ? 'is-active' : ''}`}
-            onClick={() => handleEquip('')}
-          >
-            No title
-          </button>
           {unlockedTitles.length === 0 ? (
             <span className="awards-empty-note">
-              Unlock an achievement with a title reward to equip it here.
+              No titles yet — unlock an achievement with a title reward to equip one here.
             </span>
           ) : (
-            unlockedTitles.map((title) => (
+            <>
               <button
-                key={title}
                 type="button"
-                className={`title-chip ${activeTitle === title ? 'is-active' : ''}`}
-                onClick={() => handleEquip(title === activeTitle ? '' : title)}
+                className={`title-chip ${!activeTitle ? 'is-active' : ''}`}
+                onClick={() => handleEquip('')}
               >
-                🏆 {title}
+                No title
               </button>
-            ))
+              {unlockedTitles.map((title) => (
+                <button
+                  key={title}
+                  type="button"
+                  className={`title-chip ${activeTitle === title ? 'is-active' : ''}`}
+                  onClick={() => handleEquip(title === activeTitle ? '' : title)}
+                >
+                  🏆 {title}
+                </button>
+              ))}
+            </>
           )}
         </div>
       </section>
@@ -280,17 +282,15 @@ export default function AchievementsScreen({ profile, setProfile, cloudSync }) {
             >
               <div className="ach-card__head">
                 <h3 className="ach-card__name">{achievement.name}</h3>
-                <span
-                  className={`ach-card__status ${
-                    achievement.claimed ? 'is-claimed' : achievement.complete ? 'is-ready' : ''
-                  }`}
-                >
-                  {achievement.claimed
-                    ? 'Claimed ✓'
-                    : achievement.complete
-                      ? 'Ready!'
-                      : 'In progress'}
-                </span>
+                {(!achievement.complete || achievement.claimed) && (
+                  <span
+                    className={`ach-card__status ${
+                      achievement.claimed ? 'is-claimed' : ''
+                    }`}
+                  >
+                    {achievement.claimed ? 'Claimed ✓' : 'In progress'}
+                  </span>
+                )}
               </div>
               <p className="ach-card__desc">{achievement.desc}</p>
               <div className="ach-progress">

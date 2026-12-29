@@ -98,6 +98,8 @@ export default function DeckBuilder({
   const [matchupResult, setMatchupResult] = useState(null);
   const [matchupRunning, setMatchupRunning] = useState(false);
   const [visibleCardLimit, setVisibleCardLimit] = useState(48);
+  const [cardFiltersOpen, setCardFiltersOpen] = useState(false);
+  const [sideTab, setSideTab] = useState('deck');
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -157,6 +159,11 @@ export default function DeckBuilder({
     setProfile((prev) => setDeckLeader(prev, deck.id, leaderId));
     playSound('click');
   }
+  const activeCardFilterCount = [
+    expansionFilter !== 'all',
+    keywordFilter !== 'all',
+    rarityFilter !== 'all',
+  ].filter(Boolean).length;
   const bossCount = deck.cards.filter((id) => CARDS[id]?.kind === 'boss').length;
   const spellCount = deck.cards.filter((id) => CARDS[id]?.kind === 'spell').length;
   const terrainCount = deck.cards.filter((id) => CARDS[id]?.kind === 'terrain').length;
@@ -509,7 +516,7 @@ export default function DeckBuilder({
   }
 
   return (
-    <div className="menu builder-screen">
+    <div className={`menu builder-screen builder-screen--${viewMode}`}>
       <header className="page-head">
         <div className="section-label">Deck Builder</div>
         <h1 className="page-title">Build Your Raid Deck</h1>
@@ -598,40 +605,35 @@ export default function DeckBuilder({
       </div>
 
       {viewMode === 'builder' && (
-      <div className="deck-strip" aria-label="Your decks">
-        {filteredDecks.length === 0 && (
-          <span className="builder-section-note">No decks match your search or filters.</span>
-        )}
-        {filteredDecks.map(({ deck: d, meta, validation: dv }) => {
-          const v = dv || validateDeck(d.cards || [], profile.collection || {});
-          return (
-            <button
-              key={d.id}
-              type="button"
-              className={`deck-pill ${d.id === deck.id ? 'is-active' : ''} ${
-                v.valid ? '' : 'deck-pill--unfinished'
-              }`}
-              onClick={() => handleSelectDeck(d.id)}
-              aria-pressed={d.id === deck.id}
+        <div className="builder-deck-switch-row">
+          <label className="builder-deck-switch">
+            <span>Editing deck</span>
+            <select
+              className="collection-select"
+              value={deck.id}
+              onChange={(e) => handleSelectDeck(e.target.value)}
+              aria-label="Switch deck"
             >
-              {d.id === profile.activeDeckId && <span className="deck-pill__active">Active</span>}
-              <span className="deck-pill__name">
-                {(profile.favoriteDecks || []).includes(d.id) ? '★ ' : ''}
-                {d.name || 'Untitled Deck'}
-              </span>
-              <span className="deck-pill__badge">{meta.badgeLabel}</span>
-              <span className={`deck-pill__status ${v.valid ? 'is-ready' : ''}`}>
-                {v.valid
-                  ? 'Ready for battle'
-                  : `${v.bossCount}/${DECK_BOSSES} bosses · ${v.spellCount}/${DECK_SPELLS} spells · ${v.terrainCount}/${DECK_TERRAINS} terrain`}
-              </span>
-            </button>
-          );
-        })}
-        <button type="button" className="deck-pill deck-pill--new" onClick={handleNewDeck}>
-          + New Deck
-        </button>
-      </div>
+              {filteredDecks.length === 0 && (
+                <option value={deck.id}>{deck.name || 'Untitled Deck'}</option>
+              )}
+              {filteredDecks.map(({ deck: d, meta, validation: dv }) => {
+                const v = dv || validateDeck(d.cards || [], profile.collection || {});
+                return (
+                  <option key={d.id} value={d.id}>
+                    {(profile.favoriteDecks || []).includes(d.id) ? '★ ' : ''}
+                    {d.name || 'Untitled Deck'} · {meta.badgeLabel}
+                    {d.id === profile.activeDeckId ? ' · Active' : ''}
+                    {v.valid ? '' : ' · unfinished'}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+          <button type="button" className="btn btn--ghost" onClick={handleNewDeck}>
+            + New Deck
+          </button>
+        </div>
       )}
 
       {viewMode === 'gallery' ? (
@@ -759,17 +761,6 @@ export default function DeckBuilder({
               aria-label="Deck name"
               placeholder="Deck name"
             />
-            <div className="builder-counts">
-              <span className={`count-chip ${bossCount === DECK_BOSSES ? 'is-ok' : 'is-warn'}`}>
-                Bosses {bossCount}/{DECK_BOSSES}
-              </span>
-              <span className={`count-chip ${spellCount === DECK_SPELLS ? 'is-ok' : 'is-warn'}`}>
-                Spells {spellCount}/{DECK_SPELLS}
-              </span>
-              <span className={`count-chip ${terrainCount === DECK_TERRAINS ? 'is-ok' : 'is-warn'}`}>
-                Terrain {terrainCount}/{DECK_TERRAINS}
-              </span>
-            </div>
             <div className="builder-actions">
               <button
                 type="button"
@@ -885,14 +876,18 @@ export default function DeckBuilder({
             </p>
           )}
 
-          <div className="deck-leader-picker">
-            <div className="deck-leader-picker__head">
-              <h3>Deck Raid Leader</h3>
-              <span>
-                {deckLeader.name} — {deckLeader.power.name}: {deckLeader.power.text} (once per
-                game)
-              </span>
-            </div>
+          <details className="deck-leader-picker deck-leader-picker--details">
+            <summary>
+              <div className="deck-leader-picker__summary">
+                <span className="detail-label">Deck Raid Leader</span>
+                <b>
+                  <TypeIcon type={deckLeader.type} size={10} /> {deckLeader.name} —{' '}
+                  {deckLeader.power.name}
+                </b>
+                <small>{deckLeader.power.text} (once per game)</small>
+              </div>
+              <span className="deck-leader-picker__change">Change ▾</span>
+            </summary>
             <div className="leader-grid leader-grid--builder">
               {LEADERS.map((leader) => {
                 const t = TYPES[leader.type];
@@ -916,7 +911,7 @@ export default function DeckBuilder({
                 );
               })}
             </div>
-          </div>
+          </details>
 
           <div className="builder-section-head">
             <div className="builder-section-head__title">
@@ -947,7 +942,7 @@ export default function DeckBuilder({
             </div>
           </div>
 
-          <div className="collection-toolbar collection-toolbar--filters">
+          <div className="builder-card-controls">
             <input
               type="search"
               className="collection-search"
@@ -956,6 +951,18 @@ export default function DeckBuilder({
               onChange={(e) => setCardQuery(e.target.value)}
               aria-label="Search cards"
             />
+            <button
+              type="button"
+              className={`btn builder-filter-toggle ${cardFiltersOpen ? 'btn--active' : ''}`}
+              onClick={() => setCardFiltersOpen((v) => !v)}
+              aria-expanded={cardFiltersOpen}
+            >
+              Filters{activeCardFilterCount > 0 ? ` (${activeCardFilterCount})` : ''}{' '}
+              {cardFiltersOpen ? '▴' : '▾'}
+            </button>
+          </div>
+          {cardFiltersOpen && (
+          <div className="collection-toolbar builder-filters-panel">
             <select
               className="collection-select"
               value={expansionFilter}
@@ -1021,6 +1028,7 @@ export default function DeckBuilder({
               </button>
             )}
           </div>
+          )}
 
           {visibleBosses.length === 0 && (
             <p className="collection-empty">No bosses match your filters.</p>
@@ -1273,7 +1281,36 @@ export default function DeckBuilder({
         </section>
 
         <aside className="builder__side">
-          <div className="builder-preview-box">
+          <div className="builder-side-tabs" role="tablist" aria-label="Deck side panels">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sideTab === 'preview'}
+              className={`builder-side-tab-btn ${sideTab === 'preview' ? 'is-active' : ''}`}
+              onClick={() => setSideTab('preview')}
+            >
+              Preview
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sideTab === 'deck'}
+              className={`builder-side-tab-btn ${sideTab === 'deck' ? 'is-active' : ''}`}
+              onClick={() => setSideTab('deck')}
+            >
+              Current Deck ({deck.cards.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sideTab === 'analysis'}
+              className={`builder-side-tab-btn ${sideTab === 'analysis' ? 'is-active' : ''}`}
+              onClick={() => setSideTab('analysis')}
+            >
+              Analysis
+            </button>
+          </div>
+          <div className="builder-preview-box" hidden={sideTab !== 'preview'}>
             <div className="detail-label">Card Preview</div>
             {previewCard ? (
               <div className="builder-preview-card" aria-hidden="true">
@@ -1296,7 +1333,7 @@ export default function DeckBuilder({
             </p>
           </div>
 
-          <div className="builder-deck-panel">
+          <div className="builder-deck-panel" hidden={sideTab !== 'deck'}>
             <div className="builder-deck-panel__head">
               <div className="detail-label">Current Deck</div>
               <span className="builder-deck-panel__total">{deck.cards.length} / 12 cards</span>
@@ -1405,7 +1442,7 @@ export default function DeckBuilder({
             </div>
           </div>
 
-          <div className="builder-analysis">
+          <div className="builder-analysis" hidden={sideTab !== 'analysis'}>
             <div className="builder-deck-panel__head">
               <div className="detail-label">Deck Analysis</div>
               <span className="builder-deck-panel__total">

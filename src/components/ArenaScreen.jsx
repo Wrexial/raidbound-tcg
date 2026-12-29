@@ -98,8 +98,40 @@ export default function ArenaScreen({ profile, setProfile, arena, setArena, onSt
         </header>
 
         <div className="arena-intro arena-intro--arena">
-          <section className="arena-panel">
-            <h2>How Arena Works</h2>
+          <div className="arena-intro__main">
+            <section className="rush-panel arena-start-panel">
+              <div>
+                <div className="rush-panel__label">Ready to draft?</div>
+                <h2 className="rush-panel__title">Start an Arena Run</h2>
+                <p className="pack-note">
+                  Pay the {ARENA_ENTRY_COST}-coin entry fee, draft {ARENA_BOSS_PICKS} bosses,{' '}
+                  {ARENA_SPELL_PICKS} spells and {ARENA_TERRAIN_PICKS} terrain, then fight for{' '}
+                  {ARENA_MAX_WINS} wins before {ARENA_MAX_LOSSES} losses.
+                </p>
+              </div>
+              <div className="arena-start-row">
+                <button
+                  type="button"
+                  className="btn btn--primary btn--big"
+                  onClick={handleStartDraft}
+                  disabled={!canEnter}
+                >
+                  <CoinIcon size={15} /> Start Draft — {ARENA_ENTRY_COST} coins
+                </button>
+                <span className="arena-balance">
+                  Balance: <b><CoinIcon size={12} /> {coins.toLocaleString()} coins</b>
+                </span>
+              </div>
+              {!canEnter && (
+                <p className="pack-note">
+                  Not enough coins — earn more in battles, daily quests or by dusting extras.
+                </p>
+              )}
+              {error && <p className="arena-error" role="alert">{error}</p>}
+            </section>
+
+            <section className="arena-panel">
+              <h2>How Arena Works</h2>
             <ul>
               <li>
                 Pay <b>{ARENA_ENTRY_COST} coins</b> to enter.
@@ -118,61 +150,42 @@ export default function ArenaScreen({ profile, setProfile, arena, setArena, onSt
               </li>
             </ul>
 
-            <table className="arena-prizes">
-              <thead>
-                <tr>
-                  <th>Run result</th>
-                  <th>Prize</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="is-top">
-                  <td>{ARENA_MAX_WINS} wins — Arena Champion</td>
-                  <td>
-                    <CoinIcon size={13} /> {ARENA_REWARDS[3]}
-                  </td>
-                </tr>
-                <tr>
-                  <td>2 wins</td>
-                  <td>
-                    <CoinIcon size={13} /> {ARENA_REWARDS[2]}
-                  </td>
-                </tr>
-                <tr>
-                  <td>1 win</td>
-                  <td>
-                    <CoinIcon size={13} /> {ARENA_REWARDS[1]}
-                  </td>
-                </tr>
-                <tr>
-                  <td>0 wins</td>
-                  <td>
-                    <CoinIcon size={13} /> {ARENA_REWARDS[0]}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-
-            <div className="arena-start-row">
-              <button
-                type="button"
-                className="btn btn--primary btn--big"
-                onClick={handleStartDraft}
-                disabled={!canEnter}
-              >
-                <CoinIcon size={15} /> Start Draft — {ARENA_ENTRY_COST} coins
-              </button>
-              <span className="arena-balance">
-                You have {coins} coin{coins === 1 ? '' : 's'}.
-              </span>
-            </div>
-            {!canEnter && (
-              <p className="pack-note">
-                Not enough coins — earn more in battles, daily quests or by dusting extras.
-              </p>
-            )}
-            {error && <p className="arena-error" role="alert">{error}</p>}
-          </section>
+              <table className="arena-prizes">
+                <thead>
+                  <tr>
+                    <th>Run result</th>
+                    <th>Prize</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="is-top">
+                    <td>{ARENA_MAX_WINS} wins — Arena Champion</td>
+                    <td>
+                      <CoinIcon size={13} /> {ARENA_REWARDS[3]}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>2 wins</td>
+                    <td>
+                      <CoinIcon size={13} /> {ARENA_REWARDS[2]}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>1 win</td>
+                    <td>
+                      <CoinIcon size={13} /> {ARENA_REWARDS[1]}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>0 wins</td>
+                    <td>
+                      <CoinIcon size={13} /> {ARENA_REWARDS[0]}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+          </div>
           <aside className="rush-panel arena-record" aria-label="Arena record">
             <div className="rush-panel__label">Your Arena Record</div>
             <h2 className="rush-panel__title">Draft History</h2>
@@ -182,7 +195,7 @@ export default function ArenaScreen({ profile, setProfile, arena, setArena, onSt
                 <b>{profile.stats.arenaRuns || 0}</b>
               </div>
               <div>
-                <span>Championships</span>
+                <span>Titles won</span>
                 <b>{profile.stats.arenaChampions || 0}</b>
               </div>
               <div>
@@ -199,9 +212,11 @@ export default function ArenaScreen({ profile, setProfile, arena, setArena, onSt
               </div>
             </div>
             <p className="pack-note">
-              {(profile.stats.arenaChampions || 0) > 0
-                ? `You have won ${profile.stats.arenaChampions} Arena championship${profile.stats.arenaChampions === 1 ? '' : 's'}. Chase ${ARENA_MAX_WINS} wins before ${ARENA_MAX_LOSSES} losses for another.`
-                : `Win ${ARENA_MAX_WINS} duels before losing ${ARENA_MAX_LOSSES} to become an Arena Champion.`}
+              {(profile.stats.arenaRuns || 0) === 0
+                ? 'No runs yet — start your first draft to begin your record.'
+                : (profile.stats.arenaChampions || 0) > 0
+                  ? `You have won ${profile.stats.arenaChampions} Arena title${profile.stats.arenaChampions === 1 ? '' : 's'}. Chase ${ARENA_MAX_WINS} wins before ${ARENA_MAX_LOSSES} losses for another.`
+                  : `Win ${ARENA_MAX_WINS} duels before losing ${ARENA_MAX_LOSSES} to become an Arena Champion.`}
             </p>
           </aside>
         </div>

@@ -31,6 +31,9 @@ export default function RushScreen({
   const [confirmRetire, setConfirmRetire] = useState(false);
   const [error, setError] = useState(null);
   const [endless, setEndless] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(() =>
+    typeof window === 'undefined' ? true : window.matchMedia('(min-width: 681px)').matches,
+  );
 
   const validDecks = getValidDecks(profile);
   const selectedDeck =
@@ -81,7 +84,7 @@ export default function RushScreen({
 
               <button
                 type="button"
-                className={`btn rush-endless-toggle ${endless ? 'btn--active' : ''}`}
+                className={`rush-endless-toggle ${endless ? 'is-on' : ''}`}
                 onClick={() => {
                   setEndless((v) => !v);
                   playSound('click');
@@ -89,7 +92,13 @@ export default function RushScreen({
                 aria-pressed={endless}
                 title="After wave 8, keep fighting extra waves with continued scaling and payout."
               >
-                {endless ? '♾ Endless Mode ON' : '♾ Endless Mode OFF'}
+                <span className="rush-endless-toggle__label">
+                  <b>♾ Endless Mode</b>
+                  <small>Keep fighting past wave 8 for extra payouts</small>
+                </span>
+                <span className="switch-pill" aria-hidden="true">
+                  <i />
+                </span>
               </button>
               <p className="pack-note">
                 {endless
@@ -117,7 +126,11 @@ export default function RushScreen({
               )}
             </section>
 
-            <details className="arena-panel arena-how" open>
+            <details
+              className="arena-panel arena-how"
+              open={rulesOpen}
+              onToggle={(e) => setRulesOpen(e.currentTarget.open)}
+            >
               <summary>
                 <h2>How Boss Rush Works</h2>
                 <span>Rewards &amp; rules</span>

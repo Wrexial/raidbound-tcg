@@ -30,6 +30,7 @@ import { HandCard } from './CardView.jsx';
 import { Emblem, CoinIcon } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { playSound, flipSoundForRarity } from '../audio.js';
+import { formatWeekKey } from '../game/format.js';
 
 const PACK_EXPANSION_KEY = 'raidbound-pack-expansion-v1';
 const SKIP_REVEAL_KEY = 'raidbound-skip-reveal-v1';
@@ -675,14 +676,11 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
               Opens your selected <b>{selectedExpansion.name} pack</b> ({packSize} cards) with the
               same odds and pity timer as bought packs.
             </p>
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={handleDailyPack}
-              disabled={!daily.packAvailable}
-            >
-              {daily.packAvailable ? 'Claim Free Pack' : 'Come back tomorrow'}
-            </button>
+            <span className={`daily-claim-hint ${daily.packAvailable ? '' : 'is-done'}`}>
+              {daily.packAvailable
+                ? 'Available now — use the Claim Free Pack button at the top of the page.'
+                : 'Claimed today ✓ — come back tomorrow for another pack.'}
+            </span>
           </div>
 
           <section
@@ -720,7 +718,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
               <span className="daily-shop-card__price">
                 <CoinIcon size={14} /> {shopOffer.price}
               </span>
-              <span className="daily-shop-card__timer">Today only · {shopOffer.dateKey}</span>
+              <span className="daily-shop-card__timer">Ends today</span>
             </div>
             <button
               type="button"
@@ -818,7 +816,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
           <div className="daily-card daily-card--quests weekly-panel">
             <div className="daily-card__head">
               <span className="daily-label">Weekly Quests</span>
-              <span className="daily-status">Resets weekly · {weekly.weekKey}</span>
+              <span className="daily-status">Resets {formatWeekKey(weekly.weekKey)}</span>
             </div>
             <div className="quest-list">
               {weekly.quests.map((quest) => (

@@ -42,6 +42,10 @@ export default function CampaignScreen({
 }) {
   const [deckId, setDeckId] = useState(profile.activeDeckId || null);
   const [error, setError] = useState(null);
+  const [rulesOpen, setRulesOpen] = useState(() =>
+    typeof window === 'undefined' ? true : window.matchMedia('(min-width: 681px)').matches,
+  );
+  const [showLockedChapters, setShowLockedChapters] = useState(false);
 
   const validDecks = getValidDecks(profile);
   const selectedDeck =
@@ -59,6 +63,16 @@ export default function CampaignScreen({
   const progress = getCampaignProgress(profile, chapter.id);
   const totals = getCampaignTotals(profile);
   const difficulty = getChapterDifficulty(profile, chapter.id);
+  const unlockedChapters = CAMPAIGN_CHAPTERS.filter((c) => isChapterUnlocked(profile, c.id));
+  const lockedChapterCount = CAMPAIGN_CHAPTERS.length - unlockedChapters.length;
+  const visibleChapters = showLockedChapters ? CAMPAIGN_CHAPTERS : unlockedChapters;
+  const nextMission =
+    chapter.missions.find(
+      (m) => isMissionUnlocked(profile, m.id) && !progress.clearedIds.includes(m.id),
+    ) ||
+    [...chapter.missions].reverse().find((m) => isMissionUnlocked(profile, m.id)) ||
+    chapter.missions[0];
+  const nextMissionCleared = nextMission ? progress.clearedIds.includes(nextMission.id) : false;
 
   function startMission(mission) {
     if (!selectedDeck) {
@@ -101,10 +115,11 @@ export default function CampaignScreen({
       </header>
 
       <section className="chapter-picker" aria-label="Campaign chapters">
-        {CAMPAIGN_CHAPTERS.map((ch, idx) => {
+        {visibleChapters.map((ch) => {
           const unlocked = isChapterUnlocked(profile, ch.id);
           const p = getCampaignProgress(profile, ch.id);
           const active = ch.id === chapter.id;
+          const idx = CAMPAIGN_CHAPTERS.findIndex((c) => c.id === ch.id);
           return (
             <button
               key={ch.id}
@@ -123,7 +138,7 @@ export default function CampaignScreen({
                   : 'Clear the previous chapter to unlock'
               }
             >
-              <span className="chapter-card__index">{unlocked ? idx + 1 : '🔒'}</span>
+              <span className="chapter-card__index">{idx + 1}</span>
               <span className="chapter-card__short">{ch.short}</span>
               <span className="chapter-card__name">{ch.name}</span>
               <span className="chapter-card__pips" aria-hidden="true">
@@ -137,6 +152,18 @@ export default function CampaignScreen({
             </button>
           );
         })}
+        {lockedChapterCount > 0 && (
+          <button
+            type="button"
+            className="chapter-more-btn"
+            onClick={() => setShowLockedChapters((v) => !v)}
+            aria-expanded={showLockedChapters}
+          >
+            {showLockedChapters
+              ? 'Hide locked chapters'
+              : `+ ${lockedChapterCount} locked chapter${lockedChapterCount === 1 ? '' : 's'}`}
+          </button>
+        )}
       </section>
 
       <section className="campaign-chapter">
@@ -170,32 +197,72 @@ export default function CampaignScreen({
           </div>
         </div>
 
-        <div className="campaign-difficulty">
-          <div className="campaign-difficulty__label">
+        {nextMission && (
+          <div className="campaign-next">
+            <div className="campaign-next__copy">
+              <span className="section-label">Next up</span>
+              <b>
+                Mission {nextMission.index} · {nextMission.name}
+              </b>
+              <span className="campaign-next__note">
+                {nextMissionCleared
+                  ? 'Chapter cleared — replay for practice or a better star rating.'
+                  : 'Your deck and difficulty are ready below.'}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="btn btn--primary btn--big campaign-next__btn"
+              disabled={!selectedDeck}
+              onClick={() => startMission(nextMission)}
+            >
+              {nextMissionCleared ? 'Replay Mission' : 'Start Mission'} →
+            </button>
+          </div>
+        )}
+        {error && (
+          <p className="arena-error" role="alert">
+            {error}
+          </p>
+        )}
+
+        <details
+          className="campaign-difficulty-details"
+          open={rulesOpen}
+          onToggle={(e) => setRulesOpen(e.currentTarget.open)}
+        >
+          <summary>
             <span>Chapter Difficulty</span>
-            <small>
-              {difficulty === 'hard'
-                ? 'Hard: enemy +10 HP and +5 attack per mission · first-clear coins & dust +50% · 3★ bonus still applies.'
-                : 'Normal: standard enemy modifiers and rewards. Hard adds +10 enemy HP and +5 attack but pays +50% coins & dust.'}
-            </small>
+            <b>{difficulty === 'hard' ? 'Hard · +50% rewards' : 'Normal'}</b>
+            <span className="campaign-difficulty-details__hint">Change ▾</span>
+          </summary>
+          <div className="campaign-difficulty">
+            <div className="campaign-difficulty__label">
+              <span>Chapter Difficulty</span>
+              <small>
+                {difficulty === 'hard'
+                  ? 'Hard: enemy +10 HP and +5 attack per mission · first-clear coins & dust +50% · 3★ bonus still applies.'
+                  : 'Normal: standard enemy modifiers and rewards. Hard adds +10 enemy HP and +5 attack but pays +50% coins & dust.'}
+              </small>
+            </div>
+            <div className="campaign-difficulty__toggle" role="group" aria-label="Chapter difficulty">
+              <button
+                type="button"
+                className={`btn ${difficulty === 'normal' ? 'btn--active' : ''}`}
+                onClick={() => changeDifficulty('normal')}
+              >
+                Normal
+              </button>
+              <button
+                type="button"
+                className={`btn ${difficulty === 'hard' ? 'btn--active' : ''}`}
+                onClick={() => changeDifficulty('hard')}
+              >
+                Hard · +50% rewards
+              </button>
+            </div>
           </div>
-          <div className="campaign-difficulty__toggle" role="group" aria-label="Chapter difficulty">
-            <button
-              type="button"
-              className={`btn ${difficulty === 'normal' ? 'btn--active' : ''}`}
-              onClick={() => changeDifficulty('normal')}
-            >
-              Normal
-            </button>
-            <button
-              type="button"
-              className={`btn ${difficulty === 'hard' ? 'btn--active' : ''}`}
-              onClick={() => changeDifficulty('hard')}
-            >
-              Hard · +50% rewards
-            </button>
-          </div>
-        </div>
+        </details>
 
         <ModeDeckPicker
           profile={profile}
@@ -333,11 +400,6 @@ export default function CampaignScreen({
           })}
         </div>
 
-        {error && (
-          <p className="arena-error" role="alert">
-            {error}
-          </p>
-        )}
         <p className="campaign-note">
           Each chapter has {CAMPAIGN_MISSIONS_PER_CHAPTER} missions. Clearing all four grants the
           chapter reward card, coins and dust once.

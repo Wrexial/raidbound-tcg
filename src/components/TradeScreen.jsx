@@ -22,6 +22,7 @@ import {
 import { Emblem } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import { playSound } from '../audio.js';
+import { formatDateKey } from '../game/format.js';
 
 const STATUS_LABEL = {
   open: 'Open',
@@ -69,11 +70,14 @@ function TradeCardChip({ cardId, count = 0, selected = false, onClick, disabled 
   );
 }
 
-function CardLine({ cardId, label }) {
+function CardLine({ cardId, label, tone = '' }) {
   const card = getCard(cardId);
   const type = cardVisual(card);
   return (
-    <span className={`trade-card-line ${card.rarity === 'legendary' ? 'is-legendary' : ''}`} style={{ '--tc': type.color }}>
+    <span
+      className={`trade-card-line ${card.rarity === 'legendary' ? 'is-legendary' : ''} ${tone ? `trade-card-line--${tone}` : ''}`}
+      style={{ '--tc': type.color }}
+    >
       <span className="trade-card-line__art">
         <Emblem name={card.emblem} />
         <Portrait id={cardId} />
@@ -384,13 +388,12 @@ export default function TradeScreen({ profile, setProfile, initialCode = null, o
 
   return (
     <div className="menu trade-screen">
-      <header className="page-head">
+      <header className="page-head trade-head">
         <div className="section-label">Trading Post</div>
         <h1 className="page-title">Trade Cards With Other Raiders</h1>
         <p className="page-sub">
-          Offer duplicate cards for cards you want using a shareable <b>trade code</b>, or take
-          today's barter deals at the <b>Trade Caravan</b>. You always keep at least one copy of
-          each card you trade away.
+          Swap duplicate cards using a shareable <b>trade code</b>, or take today's barter deals
+          at the <b>Trade Caravan</b>.
         </p>
         <div className="reward-strip">
           <span className="reward-chip">{createdTrades.length} created offers</span>
@@ -398,21 +401,20 @@ export default function TradeScreen({ profile, setProfile, initialCode = null, o
           <span className="reward-chip">{duplicates.length} tradeable duplicates</span>
           <span className="reward-chip">{caravanCount} caravan deals left today</span>
         </div>
+        <div className="trade-name-inline">
+          <label htmlFor="trade-name">Trade as</label>
+          <input
+            id="trade-name"
+            type="text"
+            className="collection-search"
+            maxLength={20}
+            placeholder="Anonymous"
+            value={name}
+            onChange={(e) => updateName(e.target.value)}
+            title="Shown on offers you create. Saved to your profile."
+          />
+        </div>
       </header>
-
-      <div className="trade-name-row">
-        <label htmlFor="trade-name">Trader display name</label>
-        <input
-          id="trade-name"
-          type="text"
-          className="collection-search"
-          maxLength={20}
-          placeholder="Anonymous"
-          value={name}
-          onChange={(e) => updateName(e.target.value)}
-        />
-        <span className="pack-note">Shown on offers you create. Saved to your profile.</span>
-      </div>
 
       <div className="trade-grid">
         {/* Create offer */}
@@ -482,8 +484,8 @@ export default function TradeScreen({ profile, setProfile, initialCode = null, o
           {wishlist.length === 0 ? (
             <>
               <p className="pack-note">
-                Leave this empty to make a gift, or star cards in the Collection tab to request them
-                here.
+                <span className="trade-gift-badge">Gift offer</span> Leave this empty to send a
+                gift, or star cards in the Collection tab to request them here.
               </p>
               {onGoCollection && (
                 <button type="button" className="link-btn" onClick={onGoCollection}>
@@ -688,7 +690,9 @@ export default function TradeScreen({ profile, setProfile, initialCode = null, o
 
           {/* Daily caravan */}
           <section className="rush-panel trade-panel">
-            <div className="rush-panel__label">Daily Trade Caravan · {todayKey}</div>
+            <div className="rush-panel__label">
+              Daily Trade Caravan · {formatDateKey(todayKey)}
+            </div>
             <h2 className="rush-panel__title">Solo Barter Deals</h2>
             <p className="pack-note">
               One duplicate card for another card of the same or higher rarity. Offers rotate daily.
@@ -707,11 +711,11 @@ export default function TradeScreen({ profile, setProfile, initialCode = null, o
                       className={`caravan-offer ${offer.taken ? 'is-taken' : ''}`}
                     >
                       <div className="caravan-offer__cards">
-                        <CardLine cardId={offer.giveCardId} label="You give 1 copy" />
+                        <CardLine cardId={offer.giveCardId} label="You give 1 copy" tone="give" />
                         <span className="caravan-arrow" aria-hidden="true">
                           →
                         </span>
-                        <CardLine cardId={offer.rewardCardId} label="You receive" />
+                        <CardLine cardId={offer.rewardCardId} label="You receive" tone="receive" />
                         {wishlist.includes(offer.rewardCardId) && (
                           <span className="wishlist-badge" title="This reward is on your wishlist">
                             ★ Wishlist
@@ -720,7 +724,7 @@ export default function TradeScreen({ profile, setProfile, initialCode = null, o
                       </div>
                       <button
                         type="button"
-                        className="btn btn--primary"
+                        className="btn caravan-trade-btn"
                         onClick={() => handleCaravan(offer)}
                         disabled={offer.taken || !!blocked}
                         title={blocked || undefined}

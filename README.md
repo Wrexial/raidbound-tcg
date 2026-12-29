@@ -187,10 +187,12 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   animate on hover only, and sticky nav/modal backdrop blurs were removed for smoother scrolling.
 - **Polish & accessibility** — compact searchable mode deck picker (opens in a dialog so mode
   start buttons stay above the fold), numbered nav update badges with keyboard-navigable menus
-  and a focus-trapped mobile sheet, mobile Collection filter sheet, puzzle progress/filters,
-  achievement Ready-first default + category filter, Trade Post duplicate search and fixed
-  card-chip counts, Packs mobile layout fix with a compact free-pack CTA, larger tab text and
-  touch targets, plus achievement filters + Claim All Ready, Claim All quest buttons, Raid Boss
+  and a focus-trapped mobile sheet, collapsible Collection/Deck Builder filters, Deck Builder
+  side-panel tabs, compact mobile page headers, one-screener Packs claim/controls on phones,
+  mobile Raid Boss selector, human-readable daily/weekly dates, Trade Post inline display name
+  and duplicate search, puzzle progress/filters, achievement Ready-first default + compact
+  mobile stats + category filter, Packs mobile layout fix with a compact free-pack CTA, larger
+  tab text and touch targets, plus achievement filters + Claim All Ready, Claim All quest buttons, Raid Boss
   **Next Boss** result shortcut, PvP match logs, leaderboard own-row highlight, replay
   speed/keyboard controls, Alt+1–5 section shortcuts, skip-to-content link, offline PWA
   fallback page, login 7-day calendar, wishlist highlights on shop/caravan deals, and an equipped

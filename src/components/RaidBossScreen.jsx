@@ -99,7 +99,33 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
 
       <div className="raidboss-layout">
         <section className="raidboss-list">
-          <div className="section-label">Choose Your Raid Boss</div>
+          <div className="raidboss-list__head">
+            <div className="section-label">Choose Your Raid Boss</div>
+            <span className="raidboss-list__legend">Reward shown = first clear</span>
+          </div>
+          <label className="raidboss-select-mobile">
+            <span className="visually-hidden">Choose a raid boss</span>
+            <select
+              className="collection-select"
+              value={selected.id}
+              onChange={(e) => {
+                setBossId(e.target.value);
+                setError(null);
+                playSound('click');
+              }}
+            >
+              {RAID_BOSSES.map((raid) => {
+                const raidCard = getCard(raid.cardId);
+                const raidType = TYPES[raidCard.type];
+                const done = isRaidBossCleared(profile, raid.id);
+                return (
+                  <option key={raid.id} value={raid.id}>
+                    {raid.name} — {raidType.name} · {raidCard.hp} HP{done ? ' ✓' : ''}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
           <div className="raidboss-grid" role="listbox" aria-label="Raid bosses">
             {RAID_BOSSES.map((raid) => {
               const raidCard = getCard(raid.cardId);
@@ -132,7 +158,7 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
                     <span className="raidboss-card__status">
                       {done
                         ? `Defeated ✓${getRaidBossBestTurns(profile, raid.id) ? ` · Best ${getRaidBossBestTurns(profile, raid.id)} turns` : ''}`
-                        : `${raid.rewardCoins} coins first clear`}
+                        : `+${raid.rewardCoins} coins`}
                     </span>
                   </span>
                 </button>
@@ -170,7 +196,7 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
             onGoDecks={onGoDecks}
             label="Choose Your Raid Deck"
           />
-          <div className="rush-actions">
+          <div className="rush-actions raidboss-challenge-row">
             <button
               type="button"
               className="btn btn--primary btn--big"

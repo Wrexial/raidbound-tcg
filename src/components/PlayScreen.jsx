@@ -127,7 +127,7 @@ export default function PlayScreen({
   }
 
   return (
-    <div className="menu">
+    <div className="menu play-screen">
       <header className={`menu__hero menu__hero--compact ${isReturningPlayer ? 'menu__hero--returning' : ''}`}>
         <div className="menu__kicker">Raid bosses · Simple card battles · Pack openings</div>
         <h1 className="menu__title">
@@ -189,7 +189,7 @@ export default function PlayScreen({
             </p>
             <button
               type="button"
-              className={`btn play-modifier-btn ${randomModifier ? 'btn--active' : ''}`}
+              className={`play-modifier-btn ${randomModifier ? 'is-on' : ''}`}
               onClick={() => {
                 setRandomModifier((v) => !v);
                 playSound('click');
@@ -197,44 +197,57 @@ export default function PlayScreen({
               aria-pressed={randomModifier}
               title="Apply a random Tavern Brawl modifier to both players for this casual battle."
             >
-              🎲 Random Modifier: {randomModifier ? 'On' : 'Off'}
+              <span className="play-modifier-btn__label">
+                <span aria-hidden="true">🎲</span>
+                <span>
+                  <b>Random Modifier</b>
+                  <small>Surprise rules for this casual battle</small>
+                </span>
+              </span>
+              <span className="switch-pill" aria-hidden="true">
+                <i />
+              </span>
             </button>
           </div>
 
-          <div className="play-config__block">
-            <div className="play-config__head">
-              <h3>Wishlist</h3>
-              <span>{wishlistCards.length} card{wishlistCards.length === 1 ? '' : 's'}</span>
-            </div>
-            {wishlistCards.length === 0 ? (
-              <>
-                <p className="play-config__note">
-                  Star missing cards in the Collection tab to track crafting costs here.
-                </p>
+          {wishlistCards.length === 0 ? (
+            <div className="play-config__block play-config__block--compact">
+              <div className="play-config__head">
+                <h3>Wishlist</h3>
+                <span>0 cards</span>
+              </div>
+              <div className="play-wishlist-empty">
+                <span>Star missing cards in Collection to track crafting costs.</span>
                 {onGoCollection && (
                   <button type="button" className="link-btn" onClick={onGoCollection}>
                     Browse Collection →
                   </button>
                 )}
-              </>
-            ) : (
-              <>
-                <p className="play-config__note">
-                  {wishlistCards
-                    .slice(0, 4)
-                    .map((c) => c.name)
-                    .join(', ')}
-                  {wishlistCards.length > 4 ? ` +${wishlistCards.length - 4} more` : ''} —{' '}
-                  <b>{wishlistDust} dust</b> to finish missing copies.
-                </p>
-                {onGoCollection && (
-                  <button type="button" className="link-btn" onClick={onGoCollection}>
-                    Open Collection →
-                  </button>
-                )}
-              </>
-            )}
-          </div>
+              </div>
+            </div>
+          ) : (
+            <div className="play-config__block">
+              <div className="play-config__head">
+                <h3>Wishlist</h3>
+                <span>
+                  {wishlistCards.length} card{wishlistCards.length === 1 ? '' : 's'}
+                </span>
+              </div>
+              <p className="play-config__note">
+                {wishlistCards
+                  .slice(0, 4)
+                  .map((c) => c.name)
+                  .join(', ')}
+                {wishlistCards.length > 4 ? ` +${wishlistCards.length - 4} more` : ''} —{' '}
+                <b>{wishlistDust} dust</b> to finish missing copies.
+              </p>
+              {onGoCollection && (
+                <button type="button" className="link-btn" onClick={onGoCollection}>
+                  Open Collection →
+                </button>
+              )}
+            </div>
+          )}
           <div className="play-config__tutorials">
             {onTutorial && (
               <button type="button" className="btn play-tutorial-btn" onClick={onTutorial}>
@@ -269,8 +282,9 @@ export default function PlayScreen({
           <div className="screen-head">
             <div className="section-label">Choose Your Deck</div>
             <div className="screen-head__meta">
-              <span>
-                {profile.stats.wins || 0}W · {profile.stats.losses || 0}L
+              <span className="screen-head__record">
+                {(profile.stats.wins || 0).toLocaleString()}W ·{' '}
+                {(profile.stats.losses || 0).toLocaleString()}L
               </span>
               {invalidCount > 0 && (
                 <button type="button" className="link-btn" onClick={onGoDecks}>

@@ -490,8 +490,7 @@ export default function PvpScreen({ profile, setProfile, cloudSync, initialCode 
         <h1 className="page-title">Challenge Another Raider</h1>
         <p className="page-sub">
           Create a private friend-code match, share the 6-character code, and play a
-          turn-based duel synced live through Supabase. Matches are saved so you can leave
-          and resume later. Sign in is required for online PvP.
+          turn-based duel synced live. Matches resume whenever you come back.
         </p>
         <div className="reward-strip">
           <span className="reward-chip">Turn-based</span>
@@ -519,27 +518,35 @@ export default function PvpScreen({ profile, setProfile, cloudSync, initialCode 
             <span className="pvp-step__num">1</span>
             <div>
               <b>Pick your deck</b>
-              <small>Choose any battle-ready deck below</small>
+              <small>Choose a battle-ready deck</small>
             </div>
           </div>
           <div className="pvp-step">
             <span className="pvp-step__num">2</span>
             <div>
               <b>Create or join</b>
-              <small>Share a 6-character code with your opponent</small>
+              <small>Share a 6-character friend code</small>
             </div>
           </div>
           <div className="pvp-step">
             <span className="pvp-step__num">3</span>
             <div>
               <b>Duel live</b>
-              <small>Each move syncs automatically — leave and resume anytime</small>
+              <small>Moves sync automatically — resume anytime</small>
             </div>
           </div>
       </div>
 
       {!configured || !signedIn ? (
         <>
+          {onGoPass && (
+            <p className="pvp-offline-row">
+              <span>No account? Play locally on one device.</span>
+              <button type="button" className="btn" onClick={onGoPass}>
+                Play Pass &amp; Play offline →
+              </button>
+            </p>
+          )}
           {configured ? (
             <CloudSyncPanel sync={cloudSync} variant="pvp" />
           ) : (
@@ -551,14 +558,6 @@ export default function PvpScreen({ profile, setProfile, cloudSync, initialCode 
                 sync are off. You can still play local Pass &amp; Play battles offline.
               </p>
             </section>
-          )}
-          {onGoPass && (
-            <p className="pack-note pvp-offline-note">
-              Prefer to play without an account?{' '}
-              <button type="button" className="link-btn" onClick={onGoPass}>
-                Play Pass &amp; Play offline →
-              </button>
-            </p>
           )}
         </>
       ) : (

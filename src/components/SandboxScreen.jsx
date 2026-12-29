@@ -204,8 +204,24 @@ export default function SandboxScreen({ profile, onStartSandbox, onGoDecks }) {
               </select>
             </label>
           </div>
+          <p className="sandbox-enemy-summary">
+            Preset contains <b>{aDeck.bosses.length} bosses</b> · <b>{aDeck.spells.length} spells</b>{' '}
+            · Terrain: <b>{aDeck.terrain ? getCard(aDeck.terrain).name : 'None'}</b>
+          </p>
+        </section>
 
-          <div className="sandbox-field">
+        <section className="rush-panel sandbox-rules">
+          <div className="rush-panel__label">Rules Lab</div>
+          <h2 className="rush-panel__title">Stat Modifiers</h2>
+          <div className="sandbox-sliders">
+            <NumberSlider label="Your bosses HP" value={rules.playerHpBonus} min={0} max={60} onChange={(v) => setRule('playerHpBonus', v)} />
+            <NumberSlider label="Enemy bosses HP" value={rules.aiHpBonus} min={0} max={60} onChange={(v) => setRule('aiHpBonus', v)} />
+            <NumberSlider label="Your attack bonus" value={rules.playerAttackBonus} min={0} max={30} onChange={(v) => setRule('playerAttackBonus', v)} />
+            <NumberSlider label="Enemy attack bonus" value={rules.aiAttackBonus} min={0} max={30} onChange={(v) => setRule('aiAttackBonus', v)} />
+            <NumberSlider label="Your starting Might" value={rules.playerStartMight} min={0} max={3} step={1} onChange={(v) => setRule('playerStartMight', v)} />
+            <NumberSlider label="Enemy starting Might" value={rules.aiStartMight} min={0} max={3} step={1} onChange={(v) => setRule('aiStartMight', v)} />
+          </div>
+          <div className="sandbox-field sandbox-field--difficulty">
             <span>AI Difficulty</span>
             <div className="difficulty-toggle">
               {AI_DIFFICULTIES.map((d) => (
@@ -219,19 +235,6 @@ export default function SandboxScreen({ profile, onStartSandbox, onGoDecks }) {
                 </button>
               ))}
             </div>
-          </div>
-        </section>
-
-        <section className="rush-panel sandbox-rules">
-          <div className="rush-panel__label">Rules Lab</div>
-          <h2 className="rush-panel__title">Stat Modifiers</h2>
-          <div className="sandbox-sliders">
-            <NumberSlider label="Your bosses HP" value={rules.playerHpBonus} min={0} max={60} onChange={(v) => setRule('playerHpBonus', v)} />
-            <NumberSlider label="Enemy bosses HP" value={rules.aiHpBonus} min={0} max={60} onChange={(v) => setRule('aiHpBonus', v)} />
-            <NumberSlider label="Your attack bonus" value={rules.playerAttackBonus} min={0} max={30} onChange={(v) => setRule('playerAttackBonus', v)} />
-            <NumberSlider label="Enemy attack bonus" value={rules.aiAttackBonus} min={0} max={30} onChange={(v) => setRule('aiAttackBonus', v)} />
-            <NumberSlider label="Your starting Might" value={rules.playerStartMight} min={0} max={3} step={1} onChange={(v) => setRule('playerStartMight', v)} />
-            <NumberSlider label="Enemy starting Might" value={rules.aiStartMight} min={0} max={3} step={1} onChange={(v) => setRule('aiStartMight', v)} />
           </div>
           <div className="sandbox-actions">
             <button type="button" className="btn btn--primary btn--big" onClick={start} disabled={!p1Deck}>

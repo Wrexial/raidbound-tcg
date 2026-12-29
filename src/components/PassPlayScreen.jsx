@@ -90,23 +90,39 @@ export default function PassPlayScreen({ profile, onStart, onGoDecks }) {
               <small>{p2Leader.power.text} (once per game)</small>
             </div>
           )}
-          <div className="rush-actions">
-            <button
-              type="button"
-              className="btn btn--primary btn--big"
-              onClick={start}
-              disabled={!p1Deck || !p2Deck}
-            >
-              Start Pass &amp; Play
-            </button>
-          </div>
-          <p className="pack-note">
-            Both players can use any battle-ready deck from your collection — including the same
-            deck. Leaders are locked to each deck in the Deck Builder, so pick decks with the
-            commanders you want.
-          </p>
         </section>
       </div>
+
+      <section className="rush-panel pass-start-panel">
+        {p1Deck && p2Deck && p1Leader && p2Leader && (
+          <div className="pass-matchup-summary" aria-label="Matchup summary">
+            <div className="pass-matchup-side">
+              <span className="pass-matchup-side__label">Player 1</span>
+              <b>{p1Deck.name || 'Raid Deck'}</b>
+              <small>{p1Leader.name} · {p1Leader.power.name}</small>
+            </div>
+            <span className="pass-matchup-vs" aria-hidden="true">VS</span>
+            <div className="pass-matchup-side pass-matchup-side--right">
+              <span className="pass-matchup-side__label">Player 2</span>
+              <b>{p2Deck.name || 'Raid Deck'}</b>
+              <small>{p2Leader.name} · {p2Leader.power.name}</small>
+            </div>
+          </div>
+        )}
+        <button
+          type="button"
+          className="btn btn--primary btn--big pass-start-btn"
+          onClick={start}
+          disabled={!p1Deck || !p2Deck}
+        >
+          Start Pass &amp; Play
+        </button>
+        <p className="pack-note">
+          Both players can use any battle-ready deck from your collection — including the same
+          deck. Leaders are locked to each deck in the Deck Builder, so pick decks with the
+          commanders you want.
+        </p>
+      </section>
     </div>
   );
 }

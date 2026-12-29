@@ -28,6 +28,9 @@ export default function CrawlScreen({
   const [deckId, setDeckId] = useState(profile.activeDeckId || null);
   const [confirmRetire, setConfirmRetire] = useState(false);
   const [error, setError] = useState(null);
+  const [rulesOpen, setRulesOpen] = useState(() =>
+    typeof window === 'undefined' ? true : window.matchMedia('(min-width: 681px)').matches,
+  );
 
   const validDecks = getValidDecks(profile);
   const selectedDeck =
@@ -117,9 +120,13 @@ export default function CrawlScreen({
                 >
                   Start Raid Crawl
                 </button>
-                <span className="arena-balance">
-                  Best run: {profile.stats.crawlBest || 0}/{CRAWL_FIGHTS} · Clears:{' '}
-                  {profile.stats.crawlWins || 0}
+                <span className="arena-balance arena-balance--stats">
+                  <span>
+                    <b>{profile.stats.crawlBest || 0}/{CRAWL_FIGHTS}</b> best run
+                  </span>
+                  <span>
+                    <b>{profile.stats.crawlWins || 0}</b> clears
+                  </span>
                 </span>
               </div>
               {error && (
@@ -129,7 +136,11 @@ export default function CrawlScreen({
               )}
             </section>
 
-            <details className="arena-panel arena-how" open>
+            <details
+              className="arena-panel arena-how"
+              open={rulesOpen}
+              onToggle={(e) => setRulesOpen(e.currentTarget.open)}
+            >
               <summary>
                 <h2>How Raid Crawl Works</h2>
                 <span>Rewards &amp; rules</span>

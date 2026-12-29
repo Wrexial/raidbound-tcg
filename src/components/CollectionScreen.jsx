@@ -67,12 +67,20 @@ export default function CollectionScreen({ profile, setProfile }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const [visibleBossLimit, setVisibleBossLimit] = useState(PAGE_SIZE);
+  const [showBackTop, setShowBackTop] = useState(false);
 
   useEffect(() => {
     if (!toast) return undefined;
     const timer = setTimeout(() => setToast(null), 2800);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => {
+    const onScroll = () => setShowBackTop(window.scrollY > 600);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     setVisibleBossLimit(PAGE_SIZE);
@@ -394,7 +402,7 @@ export default function CollectionScreen({ profile, setProfile }) {
 
       <div className="builder">
         <section className="builder__main">
-          <div className="collection-toolbar">
+          <div className="collection-toolbar collection-toolbar--primary">
             <div className="filter-chips" role="group" aria-label="Filter bosses by type">
               <button
                 type="button"
@@ -434,7 +442,7 @@ export default function CollectionScreen({ profile, setProfile }) {
             </button>
           </div>
 
-          <div className={`collection-toolbar collection-toolbar--filters ${filtersOpen ? 'is-open' : ''}`}>
+          <div className="collection-toolbar collection-toolbar--kind">
             <div className="filter-chips kind-filter" role="group" aria-label="Filter by card kind">
               {[
                 ['all', 'All cards'],
@@ -452,6 +460,27 @@ export default function CollectionScreen({ profile, setProfile }) {
                 </button>
               ))}
             </div>
+            <div className="filter-chips" role="group" aria-label="Filter by ownership">
+              <button
+                type="button"
+                className={`filter-chip ${ownedFilter === 'owned' ? 'is-active' : ''}`}
+                onClick={() => setOwnedFilter((v) => (v === 'owned' ? 'all' : 'owned'))}
+                aria-pressed={ownedFilter === 'owned'}
+              >
+                ✓ Owned
+              </button>
+              <button
+                type="button"
+                className={`filter-chip ${ownedFilter === 'missing' ? 'is-active' : ''}`}
+                onClick={() => setOwnedFilter((v) => (v === 'missing' ? 'all' : 'missing'))}
+                aria-pressed={ownedFilter === 'missing'}
+              >
+                Missing
+              </button>
+            </div>
+          </div>
+
+          <div className={`collection-toolbar collection-toolbar--filters ${filtersOpen ? 'is-open' : ''}`}>
             <select
               className="collection-select"
               value={expansionFilter}
@@ -506,22 +535,6 @@ export default function CollectionScreen({ profile, setProfile }) {
               <option value="rarity">Sort: Rarity (high → low)</option>
               <option value="nameDesc">Sort: Name (Z → A)</option>
             </select>
-            <button
-              type="button"
-              className={`filter-chip ${ownedFilter === 'owned' ? 'is-active' : ''}`}
-              onClick={() => setOwnedFilter((v) => (v === 'owned' ? 'all' : 'owned'))}
-              aria-pressed={ownedFilter === 'owned'}
-            >
-              ✓ Owned
-            </button>
-            <button
-              type="button"
-              className={`filter-chip ${ownedFilter === 'missing' ? 'is-active' : ''}`}
-              onClick={() => setOwnedFilter((v) => (v === 'missing' ? 'all' : 'missing'))}
-              aria-pressed={ownedFilter === 'missing'}
-            >
-              Missing
-            </button>
             <button
               type="button"
               className={`filter-chip ${ownedFilter === 'mastered' ? 'is-active' : ''}`}
@@ -1034,6 +1047,17 @@ export default function CollectionScreen({ profile, setProfile }) {
           )}
         </aside>
       </div>
+
+      {showBackTop && (
+        <button
+          type="button"
+          className="btn back-to-top-btn"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Back to top"
+        >
+          ↑ Top
+        </button>
+      )}
 
       {toast && (
         <div className="toast" role="status">

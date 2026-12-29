@@ -216,7 +216,7 @@ export default function CloudSyncPanel({ sync, variant = 'cloud' }) {
           </form>
           {sent && notice && <p className="pack-note cloud-sync-notice">{notice}</p>}
           <div className="cloud-sync-oauth">
-            <span className="cloud-sync-or">or continue with</span>
+            <span className="cloud-sync-or">Or continue with</span>
             <div className="save-actions">
               <button
                 type="button"

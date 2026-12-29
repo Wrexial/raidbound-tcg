@@ -9,6 +9,7 @@ import {
   PUZZLE_RUSH_BONUS_DUST,
 } from '../game/puzzles.js';
 import { CoinIcon, DustIcon } from './icons.jsx';
+import { formatWeekKey } from '../game/format.js';
 import { playSound } from '../audio.js';
 
 const DIFF_CLASS = { Easy: 'is-easy', Medium: 'is-medium', Hard: 'is-hard' };
@@ -41,9 +42,6 @@ export default function PuzzlesScreen({ profile, onStartPuzzle }) {
           power, spells, attacks, keywords and passives. First solve pays coins, dust and XP.
         </p>
         <div className="reward-strip">
-          <span className="reward-chip">
-            {solved} / {PUZZLES.length} puzzles solved
-          </span>
           <span className="reward-chip">One-turn challenges</span>
         </div>
         <div className="puzzle-progress" aria-label={`${solved} of ${PUZZLES.length} puzzles solved`}>
@@ -58,7 +56,7 @@ export default function PuzzlesScreen({ profile, onStartPuzzle }) {
 
       <section className={`weekly-rush-banner ${weeklyCleared ? 'is-cleared' : ''}`}>
         <div>
-          <div className="section-label">Weekly Puzzle Rush · {weeklyRush.weekKey}</div>
+          <div className="section-label">Weekly Puzzle Rush · {formatWeekKey(weeklyRush.weekKey)}</div>
           <b>{weeklyRush.puzzle.name}</b>
           <span>
             Clear the featured puzzle this week for an extra +{PUZZLE_RUSH_BONUS_COINS} coins and +
@@ -67,7 +65,14 @@ export default function PuzzlesScreen({ profile, onStartPuzzle }) {
         </div>
         <div className="weekly-rush-banner__right">
           <span className={`weekly-rush-status ${weeklyCleared ? 'is-done' : ''}`}>
-            {weeklyCleared ? 'Cleared this week ✓' : 'Bonus available'}
+            {weeklyCleared ? (
+              'Cleared this week ✓'
+            ) : (
+              <>
+                <CoinIcon size={12} /> +{PUZZLE_RUSH_BONUS_COINS} · <DustIcon size={12} /> +
+                {PUZZLE_RUSH_BONUS_DUST}
+              </>
+            )}
           </span>
           <button
             type="button"
@@ -131,13 +136,13 @@ export default function PuzzlesScreen({ profile, onStartPuzzle }) {
               </div>
               <button
                 type="button"
-                className={`btn ${done ? '' : 'btn--primary'} btn--big`}
+                className="btn puzzle-card__btn"
                 onClick={() => {
                   playSound('click');
                   onStartPuzzle(puzzle.id);
                 }}
               >
-                {done ? 'Replay Puzzle' : 'Solve Puzzle'}
+                {done ? 'Replay Puzzle' : 'Solve Puzzle →'}
               </button>
             </article>
           );

@@ -11,6 +11,7 @@ import {
   BRAWL_REWARD_XP,
 } from '../game/brawl.js';
 import { ruleChips } from '../game/rules.js';
+import { formatWeekKey } from '../game/format.js';
 import { CoinIcon, DustIcon, Emblem } from './icons.jsx';
 import { Portrait } from './Portrait.jsx';
 import ModeDeckPicker from './ModeDeckPicker.jsx';
@@ -34,6 +35,7 @@ export default function BrawlScreen({ profile, onStartBattle, onGoDecks }) {
     null;
   const chips = ruleChips(brawl.rules);
   const terrain = getCard(brawl.enemyDeck.terrain);
+  const weekLabel = formatWeekKey(brawl.weekKey);
 
   function start() {
     if (!selectedDeck) {
@@ -54,7 +56,7 @@ export default function BrawlScreen({ profile, onStartBattle, onGoDecks }) {
   return (
     <div className="menu brawl-screen">
       <header className="page-head">
-        <div className="section-label">Tavern Brawl · {brawl.weekKey}</div>
+        <div className="section-label">Tavern Brawl · {weekLabel}</div>
         <h1 className="page-title">{brawl.name}</h1>
         <p className="page-sub">
           {brawl.blurb} A new ruleset rotates every week. First clear pays{' '}
@@ -69,7 +71,6 @@ export default function BrawlScreen({ profile, onStartBattle, onGoDecks }) {
         </p>
         <div className="reward-strip">
           <span className="reward-chip">Modifier · {brawl.modifierName}</span>
-          <span className="reward-chip">Week · {brawl.weekKey}</span>
           <span className={`reward-chip ${cleared ? 'reward-chip--cleared' : ''}`}>
             {cleared ? 'Cleared this week ✓' : 'Not cleared yet'}
           </span>
@@ -115,9 +116,13 @@ export default function BrawlScreen({ profile, onStartBattle, onGoDecks }) {
               <span key={`${id}-${i}`}>{getCard(id).name}</span>
             ))}
           </div>
-          <p className="rush-panel__note">
-            Enemy spells: {brawl.enemyDeck.spells.map((id) => getCard(id).name).join(', ')}
-          </p>
+          <div className="enemy-spells-list" aria-label="Enemy spells">
+            {brawl.enemyDeck.spells.map((id) => (
+              <span className="enemy-spell-chip" key={id}>
+                {getCard(id).name}
+              </span>
+            ))}
+          </div>
         </section>
 
         <section className="rush-panel">
@@ -147,6 +152,17 @@ export default function BrawlScreen({ profile, onStartBattle, onGoDecks }) {
           <p className="pack-note">
             The brawl modifier applies to both players — build a deck that takes advantage of it!
           </p>
+        </section>
+      </div>
+
+      <details className="rush-panel brawl-meta-panel">
+        <summary>
+          <span className="section-label">Rotation &amp; History</span>
+          <span className="builder-section-note">
+            Last week: {lastWeek.modifierName} · Next week: {nextWeek.modifierName}
+          </span>
+        </summary>
+        <div className="brawl-meta-grid">
           <div className="brawl-rotation">
             <span>
               <b>Last week:</b> {lastWeek.modifierName}
@@ -159,7 +175,7 @@ export default function BrawlScreen({ profile, onStartBattle, onGoDecks }) {
             <div className="section-label">Rotation Schedule</div>
             {schedule.map((week) => (
               <span key={week.weekKey} className={week.isCurrent ? 'is-current' : ''}>
-                <b>{week.weekKey}</b> · {week.modifierName} · {week.expansionName}
+                <b>{formatWeekKey(week.weekKey)}</b> · {week.modifierName} · {week.expansionName}
               </span>
             ))}
           </div>
@@ -170,13 +186,13 @@ export default function BrawlScreen({ profile, onStartBattle, onGoDecks }) {
             ) : (
               history.map((entry) => (
                 <span key={entry.weekKey}>
-                  <b>{entry.weekKey}</b> · {entry.modifierName}
+                  <b>{formatWeekKey(entry.weekKey)}</b> · {entry.modifierName}
                 </span>
               ))
             )}
           </div>
-        </section>
-      </div>
+        </div>
+      </details>
     </div>
   );
 }
