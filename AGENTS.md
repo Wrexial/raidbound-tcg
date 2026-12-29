@@ -45,3 +45,11 @@ CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test`, `npm run build` on No
 - **PWA/service worker**: `public/sw.js` caches assets; if you add a new top-level asset that must work offline, check whether the cache list needs updating.
 - **Smoke test** (`npm run smoke`) needs a prior build and a local Chrome/Edge; it is optional locally but useful for UI layout/animation changes.
 - Do not commit `dist/`, `.netlify/`, `node_modules/`, or `.env.local` (see `.gitignore`).
+
+## Auto-commit & push to GitHub
+
+- After completing any task or change in this repo, automatically commit your work and push it to GitHub (`origin`, current branch, normally `main`).
+- Before committing, run the relevant tests/build/lint checks (see above) and make sure they pass.
+- Stage only the files you changed. Never commit ignored/generated output, `.env*` or secrets.
+- Use a clear, concise commit message describing the change.
+- If the push fails (credentials, network, rejected branch), leave the commit in place and report the failure so the user can resolve it.
