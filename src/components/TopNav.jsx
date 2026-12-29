@@ -1,6 +1,7 @@
 import { CoinIcon, DustIcon } from './icons.jsx';
 import AudioSettings from './AudioSettings.jsx';
 import { playSound } from '../audio.js';
+import { APP_VERSION_LABEL } from '../version.js';
 
 const TABS = [
   { id: 'play', label: 'Battle' },
@@ -105,6 +106,9 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, 
       <button type="button" className="nav__brand" onClick={() => go('play')}>
         <span className="nav__logo">Raidbound</span>
         <span className="nav__tag">TCG</span>
+        <span className="nav__version" title={`Raidbound TCG ${APP_VERSION_LABEL}`}>
+          {APP_VERSION_LABEL}
+        </span>
       </button>
 
       <nav className="nav__tabs" aria-label="Main">

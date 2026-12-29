@@ -2156,6 +2156,15 @@ button {
   color: #ff9a6b;
 }
 
+.nav__version {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
 .nav__tabs {
   display: flex;
   gap: 4px;
