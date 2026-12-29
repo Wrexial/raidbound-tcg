@@ -4207,3 +4207,58 @@
     align-self: flex-start;
   }
 }
+
+/* Full-width pack reveal: one row of 6 or 7 cards depending on pack size */
+.pack-open--full {
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 22px 20px 24px;
+}
+
+.pack-open--full .pack-reveal {
+  display: grid;
+  grid-template-columns: repeat(var(--pack-count, 6), minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+  justify-content: stretch;
+}
+
+.pack-open--full .pack-slot {
+  width: 100%;
+  min-width: 0;
+}
+
+.pack-open--full .pack-card {
+  width: 100%;
+  max-width: 168px;
+  height: auto;
+  aspect-ratio: 156 / 228;
+  margin: 0 auto;
+}
+
+@media (max-width: 960px) {
+  .pack-open--full .pack-reveal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .pack-open--full .pack-slot {
+    width: auto;
+  }
+
+  .pack-open--full .pack-card {
+    width: 156px;
+    max-width: none;
+    height: 228px;
+    aspect-ratio: auto;
+  }
+}
+
+@media (max-width: 620px) {
+  .pack-open--full .pack-card {
+    width: 132px;
+    height: 190px;
+  }
+}

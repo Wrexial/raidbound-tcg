@@ -347,90 +347,9 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
         </div>
       </header>
 
-      <div className="packs-layout">
-        <section className="pack-shop-card" aria-label="Choose and open packs">
-          <div className="pack-shop-card__head">
-            <div>
-              <span className="section-label">Booster Packs</span>
-              <h2 className="pack-shop-card__title">Choose Your Pack</h2>
-            </div>
-            <span className="builder-section-note">
-              {EXPANSIONS.length} expansions + Random Pack · {PACK_COST} coins each
-            </span>
-          </div>
-
-          <div className="expansion-tabs" role="tablist" aria-label="Pack types">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={isRandomPack}
-              className={`expansion-tab expansion-tab--random ${isRandomPack ? 'is-active' : ''}`}
-              onClick={() => handleSelectExpansion(RANDOM_PACK_ID)}
-              title={`Random Pack — any of ${BOSS_LIST.length} bosses, ${RANDOM_PACK_SIZE} cards`}
-            >
-              <span className="expansion-tab__short">Random</span>
-              <span className="expansion-tab__count">{BOSS_LIST.length}</span>
-            </button>
-            {EXPANSIONS.map((exp) => (
-              <button
-                key={exp.id}
-                type="button"
-                role="tab"
-                aria-selected={expansionId === exp.id}
-                className={`expansion-tab ${expansionId === exp.id ? 'is-active' : ''}`}
-                onClick={() => handleSelectExpansion(exp.id)}
-                title={`${exp.name} — ${EXPANSION_BOSS_COUNTS[exp.id]} bosses`}
-              >
-                <span className="expansion-tab__short">{exp.short}</span>
-                <span className="expansion-tab__count">{EXPANSION_BOSS_COUNTS[exp.id]}</span>
-              </button>
-            ))}
-          </div>
-
-          {isRandomPack ? (
-            <p className="expansion-picker__note">
-              <b>Random Pack</b> — any of the {BOSS_LIST.length} bosses across all{' '}
-              {EXPANSIONS.length} expansions. Each pack has {RANDOM_PACK_SLOTS} bosses from any
-              expansion + 1 wildcard boss (Rare or better) —{' '}
-              <b>{RANDOM_PACK_SIZE} cards for {PACK_COST} coins</b>.
-            </p>
-          ) : (
-            <p className="expansion-picker__note">
-              <b>{selectedExpansion.name}</b> — {selectedExpansionCount} bosses in this expansion's
-              pool. Each pack has {PACK_EXPANSION_SLOTS} bosses from {selectedExpansion.name} + 1
-              wildcard boss (Rare or better) from any expansion.
-            </p>
-          )}
-
-          {!isRandomPack && (
-            <div className="expansion-progress">
-              <div className="expansion-progress__head">
-                <span>{selectedExpansion.name} completion</span>
-                <span>
-                  {expansionOwned} / {selectedExpansionCount} bosses discovered · {expansionPct}%
-                </span>
-              </div>
-              <div className="ach-progress__bar">
-                <span style={{ width: `${expansionPct}%` }} />
-              </div>
-              {expansionCompletion.complete && !expansionCompletion.claimed && (
-                <button
-                  type="button"
-                  className="btn btn--primary expansion-claim-btn"
-                  onClick={handleClaimExpansionReward}
-                >
-                  🎁 Claim {selectedExpansion.name} Set Reward (+300 coins, +50 dust, Legendary + Set Collector card back)
-                </button>
-              )}
-              {expansionCompletion.claimed && (
-                <span className="expansion-claimed">✓ Set reward claimed · Set Collector card back unlocked</span>
-              )}
-            </div>
-          )}
-
-          {reveal ? (
+      {reveal ? (
             <section
-              className={`pack-open ${skipReveal ? 'pack-open--skipped' : ''}`}
+              className={`pack-open pack-open--full ${skipReveal ? 'pack-open--skipped' : ''}`}
               key={revealKey}
             >
               <div className="pack-open__head">
@@ -455,7 +374,10 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
                       Pack {packIdx + 1} of {reveal.length}
                     </div>
                   )}
-                  <div className="pack-reveal">
+                  <div
+                    className="pack-reveal"
+                    style={{ '--pack-count': packCards.length }}
+                  >
                     {packCards.map((result, i) => {
                       const card = getCard(result.id);
                       const rarity = RARITIES[card.rarity];
@@ -540,7 +462,88 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
                 </p>
               )}
             </section>
+      ) : (
+      <div className="packs-layout">
+        <section className="pack-shop-card" aria-label="Choose and open packs">
+          <div className="pack-shop-card__head">
+            <div>
+              <span className="section-label">Booster Packs</span>
+              <h2 className="pack-shop-card__title">Choose Your Pack</h2>
+            </div>
+            <span className="builder-section-note">
+              {EXPANSIONS.length} expansions + Random Pack · {PACK_COST} coins each
+            </span>
+          </div>
+
+          <div className="expansion-tabs" role="tablist" aria-label="Pack types">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isRandomPack}
+              className={`expansion-tab expansion-tab--random ${isRandomPack ? 'is-active' : ''}`}
+              onClick={() => handleSelectExpansion(RANDOM_PACK_ID)}
+              title={`Random Pack — any of ${BOSS_LIST.length} bosses, ${RANDOM_PACK_SIZE} cards`}
+            >
+              <span className="expansion-tab__short">Random</span>
+              <span className="expansion-tab__count">{BOSS_LIST.length}</span>
+            </button>
+            {EXPANSIONS.map((exp) => (
+              <button
+                key={exp.id}
+                type="button"
+                role="tab"
+                aria-selected={expansionId === exp.id}
+                className={`expansion-tab ${expansionId === exp.id ? 'is-active' : ''}`}
+                onClick={() => handleSelectExpansion(exp.id)}
+                title={`${exp.name} — ${EXPANSION_BOSS_COUNTS[exp.id]} bosses`}
+              >
+                <span className="expansion-tab__short">{exp.short}</span>
+                <span className="expansion-tab__count">{EXPANSION_BOSS_COUNTS[exp.id]}</span>
+              </button>
+            ))}
+          </div>
+
+          {isRandomPack ? (
+            <p className="expansion-picker__note">
+              <b>Random Pack</b> — any of the {BOSS_LIST.length} bosses across all{' '}
+              {EXPANSIONS.length} expansions. Each pack has {RANDOM_PACK_SLOTS} bosses from any
+              expansion + 1 wildcard boss (Rare or better) —{' '}
+              <b>{RANDOM_PACK_SIZE} cards for {PACK_COST} coins</b>.
+            </p>
           ) : (
+            <p className="expansion-picker__note">
+              <b>{selectedExpansion.name}</b> — {selectedExpansionCount} bosses in this expansion's
+              pool. Each pack has {PACK_EXPANSION_SLOTS} bosses from {selectedExpansion.name} + 1
+              wildcard boss (Rare or better) from any expansion.
+            </p>
+          )}
+
+          {!isRandomPack && (
+            <div className="expansion-progress">
+              <div className="expansion-progress__head">
+                <span>{selectedExpansion.name} completion</span>
+                <span>
+                  {expansionOwned} / {selectedExpansionCount} bosses discovered · {expansionPct}%
+                </span>
+              </div>
+              <div className="ach-progress__bar">
+                <span style={{ width: `${expansionPct}%` }} />
+              </div>
+              {expansionCompletion.complete && !expansionCompletion.claimed && (
+                <button
+                  type="button"
+                  className="btn btn--primary expansion-claim-btn"
+                  onClick={handleClaimExpansionReward}
+                >
+                  🎁 Claim {selectedExpansion.name} Set Reward (+300 coins, +50 dust, Legendary + Set Collector card back)
+                </button>
+              )}
+              {expansionCompletion.claimed && (
+                <span className="expansion-claimed">✓ Set reward claimed · Set Collector card back unlocked</span>
+              )}
+            </div>
+          )}
+
             <section className="pack-zone">
               <div className={`booster ${isRandomPack ? 'booster--random' : ''}`} aria-hidden="true">
                 <div className="booster__art">
@@ -642,7 +645,6 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
                 </p>
               </div>
             </section>
-          )}
         </section>
 
         <aside className="packs-sidebar" aria-label="Daily rewards and shop">
@@ -743,6 +745,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
           </section>
         </aside>
       </div>
+      )}
 
       <section className="packs-quests" aria-label="Daily and weekly quests">
         <div className="packs-section-head">
