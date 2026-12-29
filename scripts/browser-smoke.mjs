@@ -171,6 +171,15 @@ async function main() {
       if (!ok) console.error(`✖ ${name}${detail ? ` — ${detail}` : ''}`);
       else console.log(`✓ ${name}`);
     };
+    const clickSection = async (sectionLabel) => {
+      const clicked = await cdp.evaluate(`(() => {
+        const btn = [...document.querySelectorAll('.nav__section-btn')].find((b) => b.textContent.includes(${JSON.stringify(sectionLabel)}));
+        if (!btn) return false;
+        btn.click();
+        return true;
+      })()`);
+      if (!clicked) throw new Error(`Nav section not found: ${sectionLabel}`);
+    };
     const clickMenu = async (sectionLabel, itemLabel) => {
       const opened = await cdp.evaluate(`(() => {
         const btn = [...document.querySelectorAll('.nav__section-btn')].find((b) => b.textContent.includes(${JSON.stringify(sectionLabel)}));
@@ -308,7 +317,7 @@ async function main() {
       legendaryCards > 0 && (await cdp.evaluate(`!!document.querySelector('.builder-preview-card .card--legendary .card__foil')`)),
     );
 
-    await clickMenu('Collection', 'Packs');
+    await clickSection('Packs');
     await waitFor(() => cdp.evaluate(`!!document.querySelector('.packs-screen')`), 8000, 'Packs screen');
     check(
       'Packs screen shows weekly quests, login calendar, claim-all and pity meter',

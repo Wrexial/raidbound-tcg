@@ -51,6 +51,13 @@ function TabIcon({ id }) {
           <path d="M8 7h8M8 11h8" />
         </svg>
       );
+    case 'packs':
+      return (
+        <svg {...common}>
+          <path d="M3 8l9-4 9 4-9 4-9-4z" />
+          <path d="M3 8v8l9 4 9-4V8" />
+        </svg>
+      );
     default:
       return null;
   }
@@ -122,25 +129,26 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, 
         {NAV_SECTIONS.map((section) => {
           const isActive = activeSectionId === section.id;
           const isOpen = openSection === section.id;
+          const isDirect = section.items.length === 1;
           return (
             <div
               key={section.id}
-              className={`nav__section ${isActive ? 'is-active' : ''} ${isOpen ? 'is-open' : ''}`}
+              className={`nav__section ${isActive ? 'is-active' : ''} ${isOpen && !isDirect ? 'is-open' : ''}`}
             >
               <button
                 type="button"
                 className={`nav__tab nav__section-btn ${isActive ? 'is-active' : ''}`}
-                aria-expanded={isOpen}
-                aria-haspopup="menu"
-                onClick={() => toggleSection(section.id)}
+                aria-expanded={isDirect ? undefined : isOpen}
+                aria-haspopup={isDirect ? undefined : 'menu'}
+                onClick={() => (isDirect ? go(section.items[0].id) : toggleSection(section.id))}
               >
                 <TabIcon id={section.id} />
                 <span>{section.label}</span>
                 {sectionHasBadge(section) && <span className="nav__badge" aria-hidden="true" />}
-                <span className="nav__caret" aria-hidden="true">▾</span>
+                {!isDirect && <span className="nav__caret" aria-hidden="true">▾</span>}
               </button>
 
-              {isOpen && (
+              {!isDirect && isOpen && (
                 <div className="nav__menu" role="menu" aria-label={section.label}>
                   {section.items.map((item) => (
                     <button
@@ -214,24 +222,31 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, 
       </div>
     </header>
     <nav className="bottom-nav" aria-label="Mobile primary navigation">
-      {NAV_SECTIONS.map((section) => (
-        <button
-          key={section.id}
-          type="button"
-          className={`bottom-nav__tab ${activeSectionId === section.id ? 'is-active' : ''} ${
-            mobileOpen === section.id ? 'is-open' : ''
-          }`}
-          aria-expanded={mobileOpen === section.id}
-          onClick={() => {
-            playSound('click');
-            setMobileOpen((prev) => (prev === section.id ? null : section.id));
-          }}
-        >
-          <TabIcon id={section.id} />
-          <span>{section.label}</span>
-          {sectionHasBadge(section) && <span className="nav__badge" aria-hidden="true" />}
-        </button>
-      ))}
+      {NAV_SECTIONS.map((section) => {
+        const isDirect = section.items.length === 1;
+        return (
+          <button
+            key={section.id}
+            type="button"
+            className={`bottom-nav__tab ${activeSectionId === section.id ? 'is-active' : ''} ${
+              mobileOpen === section.id ? 'is-open' : ''
+            }`}
+            aria-expanded={isDirect ? undefined : mobileOpen === section.id}
+            onClick={() => {
+              if (isDirect) {
+                go(section.items[0].id);
+                return;
+              }
+              playSound('click');
+              setMobileOpen((prev) => (prev === section.id ? null : section.id));
+            }}
+          >
+            <TabIcon id={section.id} />
+            <span>{section.label}</span>
+            {sectionHasBadge(section) && <span className="nav__badge" aria-hidden="true" />}
+          </button>
+        );
+      })}
     </nav>
     {mobileSection && (
       <div className="mobile-menu-backdrop" onClick={() => setMobileOpen(null)}>

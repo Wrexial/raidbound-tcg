@@ -245,7 +245,7 @@ export default function App() {
       const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
       const sections = NAV_SECTIONS.map((section) => section.items[0].id);
-      if (e.altKey && /^[1-4]$/.test(e.key)) {
+      if (e.altKey && /^[1-5]$/.test(e.key)) {
         e.preventDefault();
         const next = sections[Number(e.key) - 1];
         if (next) {

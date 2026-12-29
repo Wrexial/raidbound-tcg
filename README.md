@@ -85,9 +85,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   (pick 1 of 3 each round), then fight preset raid decks until 3 wins or 2 losses for up to
   400 coins.
 - **Grouped navigation** — top nav sections **Battle** (Quick Battle, Campaign, Boss Rush,
-  Raid Boss, Raid Crawl), **Challenges** (Daily Challenge, Tavern Brawl, Puzzles),
-  **Multiplayer** (Arena Draft, PvP Duel, Pass & Play, Sandbox) and **Collection**
-  (Decks, Cards, Trade Post, Packs, Awards) link directly to every screen.
+  Raid Boss, Raid Crawl), **Collection** (Decks, Cards, Trade Post, Awards), **Packs**,
+  **Challenges** (Daily Challenge, Tavern Brawl, Puzzles) and **Multiplayer**
+  (Arena Draft, PvP Duel, Pass & Play, Sandbox) link directly to every screen.
 - **Campaign — 12 chapters, 48 missions** — one chapter per expansion through Midnight with
   four fixed encounters each. Each chapter has **Normal / Hard** difficulty (Hard adds +10
   enemy HP and +5 attack per mission and pays +50% coins/dust), enemy boss keywords and spells
@@ -189,7 +189,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   animate on hover only, and sticky nav/modal backdrop blurs were removed for smoother scrolling.
 - **Polish & accessibility** — achievement filters + Claim All Ready, Claim All quest buttons,
   Raid Boss **Next Boss** result shortcut, PvP match logs, leaderboard own-row highlight,
-  replay speed/keyboard controls, Alt+1–4 section shortcuts, skip-to-content link, offline PWA
+  replay speed/keyboard controls, Alt+1–5 section shortcuts, skip-to-content link, offline PWA
   fallback page, login 7-day calendar, wishlist highlights on shop/caravan deals, and an equipped
   title chip in the nav.
 - **Cloud leaderboard (optional)** — a Netlify Function + Netlify Blobs powers online Boss Rush,
