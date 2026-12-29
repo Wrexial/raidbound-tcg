@@ -1,6 +1,13 @@
 import { TYPES, TYPE_ORDER, BOSS_LIST, SPELL_LIST } from '../data/cards.js';
 import { KEYWORDS, KEYWORD_IDS } from '../data/keywords.js';
-import { WIN_REWARD, LOSS_REWARD, PACK_COST, PACK_SIZE } from '../game/collection.js';
+import {
+  WIN_REWARD,
+  LOSS_REWARD,
+  PACK_COST,
+  PACK_SIZE,
+  PACK_EXPANSION_SLOTS,
+  RANDOM_PACK_SIZE,
+} from '../game/collection.js';
 import { TypeIcon } from './icons.jsx';
 
 export function TypeChip({ type, small = false }) {
@@ -186,14 +193,14 @@ export function RulesModal({ onClose }) {
             <li>
               {BOSS_LIST.length} bosses and {SPELL_LIST.length} spells to collect — every raid
               in WoW history is represented, plus dungeon bosses from across the expansions.
-              Boss cards come from expansion packs; spells are crafted only in the Collection
-              tab.
+              Boss cards come from packs; spells are crafted only in the Collection tab.
             </li>
             <li>
               Win battles to earn coins: <b>+{WIN_REWARD} for a win</b> and{' '}
-              <b>+{LOSS_REWARD} for a loss</b>. Packs cost {PACK_COST} coins and contain{' '}
-              {PACK_SIZE} boss cards — 4 from your chosen expansion plus 1 wildcard boss from any
-              expansion.
+              <b>+{LOSS_REWARD} for a loss</b>. Packs cost {PACK_COST} coins: expansion packs
+              contain {PACK_SIZE} boss cards ({PACK_EXPANSION_SLOTS} from your chosen expansion
+              plus 1 wildcard boss from any expansion), while the Random Pack contains{' '}
+              {RANDOM_PACK_SIZE} boss cards from any expansion for the same price.
             </li>
           </ul>
 

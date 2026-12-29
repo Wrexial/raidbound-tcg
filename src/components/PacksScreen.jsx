@@ -10,6 +10,9 @@ import {
   MAX_COPIES,
   PACK_SIZE,
   PACK_EXPANSION_SLOTS,
+  RANDOM_PACK_ID,
+  RANDOM_PACK_SIZE,
+  RANDOM_PACK_SLOTS,
   PACK_COST,
   WIN_REWARD,
   LOSS_REWARD,
@@ -52,7 +55,7 @@ function readAutoSkip() {
 function readSavedExpansion() {
   try {
     const saved = localStorage.getItem(PACK_EXPANSION_KEY);
-    return EXPANSION_BY_ID[saved] ? saved : 'classic';
+    return EXPANSION_BY_ID[saved] || saved === RANDOM_PACK_ID ? saved : 'classic';
   } catch {
     return 'classic';
   }
@@ -94,14 +97,30 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
   const loginDayInCycle = loginStreak > 0 ? ((loginStreak - 1) % 7) + 1 : 0;
   const dailyReady = daily.quests.filter((q) => q.complete && !q.claimed).length;
   const weeklyReady = weekly.quests.filter((q) => q.complete && !q.claimed).length;
-  const selectedExpansion = EXPANSION_BY_ID[expansionId] || EXPANSION_BY_ID.classic;
-  const selectedExpansionCount = EXPANSION_BOSS_COUNTS[expansionId] || 0;
-  const expansionBossIds = Object.values(EXPANSION_BOSS_POOLS[expansionId] || {}).flat();
+  const isRandomPack = expansionId === RANDOM_PACK_ID;
+  const packSize = isRandomPack ? RANDOM_PACK_SIZE : PACK_SIZE;
+  const selectedExpansion = isRandomPack
+    ? null
+    : (EXPANSION_BY_ID[expansionId] || EXPANSION_BY_ID.classic);
+  const selectedExpansionCount = isRandomPack
+    ? BOSS_LIST.length
+    : (EXPANSION_BOSS_COUNTS[expansionId] || 0);
+  const expansionBossIds = isRandomPack
+    ? BOSS_LIST.map((b) => b.id)
+    : Object.values(EXPANSION_BOSS_POOLS[expansionId] || {}).flat();
   const expansionOwned = expansionBossIds.filter((id) => (profile.collection[id] || 0) > 0).length;
   const expansionPct = selectedExpansionCount
     ? Math.round((expansionOwned / selectedExpansionCount) * 100)
     : 0;
-  const expansionCompletion = getExpansionCompletion(profile, expansionId);
+  const expansionCompletion = isRandomPack
+    ? { total: 0, owned: 0, complete: false, claimed: false }
+    : getExpansionCompletion(profile, expansionId);
+  const revealOffsets = [];
+  let revealOffset = 0;
+  for (const packCards of reveal || []) {
+    revealOffsets.push(revealOffset);
+    revealOffset += packCards.length;
+  }
   const shopOffer = getDailyShopOffer(new Date());
   const shopCard = getCard(shopOffer.cardId);
   const shopBought =
@@ -112,7 +131,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
   const canAffordTen = profile.coins >= PACK_COST * 10;
 
   function handleSelectExpansion(id) {
-    if (!EXPANSION_BY_ID[id] || id === expansionId) return;
+    if ((id !== RANDOM_PACK_ID && !EXPANSION_BY_ID[id]) || id === expansionId) return;
     setExpansionId(id);
     try {
       localStorage.setItem(PACK_EXPANSION_KEY, id);
@@ -321,22 +340,36 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
     <div className="menu packs-screen">
       <header className="page-head">
         <div className="section-label">Booster Packs</div>
-        <h1 className="page-title">Open Expansion Packs</h1>
+        <h1 className="page-title">Open Booster Packs</h1>
         <p className="page-sub">
-          Each pack contains <b>{PACK_SIZE} boss cards</b> — {PACK_EXPANSION_SLOTS} from your selected
-          expansion and 1 <b>wildcard</b> boss (Rare or better) from any expansion. A <b>Legendary</b> is guaranteed
-          within {LEGENDARY_PITY} packs. Spells and terrain cards are crafted only in the Collection tab.
+          Expansion packs contain <b>{PACK_SIZE} boss cards</b> — {PACK_EXPANSION_SLOTS} from your
+          chosen expansion and 1 <b>wildcard</b> boss (Rare or better) from any expansion. The{' '}
+          <b>Random Pack</b> isn't tied to an expansion and contains <b>{RANDOM_PACK_SIZE} boss cards</b>{' '}
+          — {RANDOM_PACK_SLOTS} from any expansion plus 1 <b>wildcard</b> boss — for the same{' '}
+          {PACK_COST} coins. A <b>Legendary</b> is guaranteed within {LEGENDARY_PITY} packs. Spells
+          and terrain cards are crafted only in the Collection tab.
         </p>
       </header>
 
-      <section className="expansion-picker" aria-label="Choose expansion pack">
+      <section className="expansion-picker" aria-label="Choose pack">
         <div className="expansion-picker__head">
-          <h2 className="expansion-picker__title">Choose Your Expansion Pack</h2>
+          <h2 className="expansion-picker__title">Choose Your Pack</h2>
           <span className="builder-section-note">
-            {EXPANSIONS.length} expansions · {PACK_COST} coins per {PACK_SIZE}-boss pack
+            {EXPANSIONS.length} expansions + Random Pack · {PACK_COST} coins each
           </span>
         </div>
-        <div className="expansion-tabs" role="tablist" aria-label="Expansion packs">
+        <div className="expansion-tabs" role="tablist" aria-label="Pack types">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isRandomPack}
+            className={`expansion-tab expansion-tab--random ${isRandomPack ? 'is-active' : ''}`}
+            onClick={() => handleSelectExpansion(RANDOM_PACK_ID)}
+            title={`Random Pack — any of ${BOSS_LIST.length} bosses, ${RANDOM_PACK_SIZE} cards`}
+          >
+            <span className="expansion-tab__short">Random</span>
+            <span className="expansion-tab__count">{BOSS_LIST.length}</span>
+          </button>
           {EXPANSIONS.map((exp) => (
             <button
               key={exp.id}
@@ -352,34 +385,45 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
             </button>
           ))}
         </div>
-        <p className="expansion-picker__note">
-          <b>{selectedExpansion.name}</b> — {selectedExpansionCount} bosses in this expansion's
-          pool. Each pack has {PACK_EXPANSION_SLOTS} bosses from {selectedExpansion.name} + 1
-          wildcard boss (Rare or better) from any expansion.
-        </p>
-        <div className="expansion-progress">
-          <div className="expansion-progress__head">
-            <span>{selectedExpansion.name} completion</span>
-            <span>
-              {expansionOwned} / {selectedExpansionCount} bosses discovered · {expansionPct}%
-            </span>
+        {isRandomPack ? (
+          <p className="expansion-picker__note">
+            <b>Random Pack</b> — any of the {BOSS_LIST.length} bosses across all{' '}
+            {EXPANSIONS.length} expansions. Each pack has {RANDOM_PACK_SLOTS} bosses from any
+            expansion at standard odds + 1 wildcard boss (Rare or better) from any expansion —{' '}
+            <b>{RANDOM_PACK_SIZE} cards for {PACK_COST} coins</b>.
+          </p>
+        ) : (
+          <p className="expansion-picker__note">
+            <b>{selectedExpansion.name}</b> — {selectedExpansionCount} bosses in this expansion's
+            pool. Each pack has {PACK_EXPANSION_SLOTS} bosses from {selectedExpansion.name} + 1
+            wildcard boss (Rare or better) from any expansion.
+          </p>
+        )}
+        {!isRandomPack && (
+          <div className="expansion-progress">
+            <div className="expansion-progress__head">
+              <span>{selectedExpansion.name} completion</span>
+              <span>
+                {expansionOwned} / {selectedExpansionCount} bosses discovered · {expansionPct}%
+              </span>
+            </div>
+            <div className="ach-progress__bar">
+              <span style={{ width: `${expansionPct}%` }} />
+            </div>
+            {expansionCompletion.complete && !expansionCompletion.claimed && (
+              <button
+                type="button"
+                className="btn btn--primary expansion-claim-btn"
+                onClick={handleClaimExpansionReward}
+              >
+                🎁 Claim {selectedExpansion.name} Set Reward (+300 coins, +50 dust, Legendary + Set Collector card back)
+              </button>
+            )}
+            {expansionCompletion.claimed && (
+              <span className="expansion-claimed">✓ Set reward claimed · Set Collector card back unlocked</span>
+            )}
           </div>
-          <div className="ach-progress__bar">
-            <span style={{ width: `${expansionPct}%` }} />
-          </div>
-          {expansionCompletion.complete && !expansionCompletion.claimed && (
-            <button
-              type="button"
-              className="btn btn--primary expansion-claim-btn"
-              onClick={handleClaimExpansionReward}
-            >
-              🎁 Claim {selectedExpansion.name} Set Reward (+300 coins, +50 dust, Legendary + Set Collector card back)
-            </button>
-          )}
-          {expansionCompletion.claimed && (
-            <span className="expansion-claimed">✓ Set reward claimed · Set Collector card back unlocked</span>
-          )}
-        </div>
+        )}
       </section>
 
       <div className="packs-stats">
@@ -440,8 +484,9 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
             })}
           </div>
           <p className="daily-text">
-            Claim one free pack every day — it opens your selected <b>{selectedExpansion.name}</b>{' '}
-            pack with the same odds and Legendary pity timer as bought packs.
+            Claim one free pack every day — it opens your selected{' '}
+            <b>{isRandomPack ? 'Random Pack' : `${selectedExpansion.name} pack`}</b> ({packSize}{' '}
+            cards) with the same odds and Legendary pity timer as bought packs.
           </p>
           <button
             type="button"
@@ -642,7 +687,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
                 {packCards.map((result, i) => {
                   const card = getCard(result.id);
                   const rarity = RARITIES[card.rarity];
-                  const globalIndex = packIdx * PACK_SIZE + i;
+                  const globalIndex = (revealOffsets[packIdx] || 0) + i;
                   return (
                     <div
                       className="pack-slot"
@@ -725,13 +770,15 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
         </section>
       ) : (
         <section className="pack-zone">
-          <div className="booster" aria-hidden="true">
+          <div className={`booster ${isRandomPack ? 'booster--random' : ''}`} aria-hidden="true">
             <div className="booster__art">
               <Emblem name="flame" />
             </div>
             <div className="booster__brand">RAIDBOUND</div>
-            <div className="booster__sub">TCG · {selectedExpansion.short} Pack</div>
-            <div className="booster__seal">{PACK_SIZE} cards</div>
+            <div className="booster__sub">
+              TCG · {isRandomPack ? 'Random' : selectedExpansion.short} Pack
+            </div>
+            <div className="booster__seal">{packSize} cards</div>
           </div>
 
           <div className="pack-zone__controls">
@@ -749,7 +796,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
                 className="btn"
                 onClick={() => handleOpenMany(5)}
                 disabled={!canAffordFive}
-                title="Open 5 packs at once (25 cards)"
+                title={`Open 5 packs at once (${packSize * 5} cards)`}
               >
                 <CoinIcon size={13} /> Open 5 Packs — {PACK_COST * 5} coins
               </button>
@@ -758,7 +805,7 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
                 className="btn"
                 onClick={() => handleOpenMany(10)}
                 disabled={!canAffordTen}
-                title="Open 10 packs at once (50 cards)"
+                title={`Open 10 packs at once (${packSize * 10} cards)`}
               >
                 <CoinIcon size={13} /> Open 10 Packs — {PACK_COST * 10}
               </button>
@@ -814,9 +861,11 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
               </div>
             </div>
             <p className="pack-odds">
-              {PACK_EXPANSION_SLOTS} bosses from {selectedExpansion.name} + 1 wildcard boss (Rare or better) · duplicates
-              become extra copies (max 2 per deck) · new cards are added to your collection
-              automatically.
+              {isRandomPack
+                ? `${RANDOM_PACK_SLOTS} bosses from any expansion + 1 wildcard boss (Rare or better) — ${RANDOM_PACK_SIZE} cards for ${PACK_COST} coins`
+                : `${PACK_EXPANSION_SLOTS} bosses from ${selectedExpansion.name} + 1 wildcard boss (Rare or better) — ${PACK_SIZE} cards`}{' '}
+              · duplicates become extra copies (max 2 per deck) · new cards are added to your
+              collection automatically.
             </p>
             <p className="pack-note">
               Spells and terrain cards no longer appear in packs — craft them with Arcane Dust in

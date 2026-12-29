@@ -70,9 +70,11 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   Prayer of Healing, Frost Nova, Innervate, Rallying Cry, Disarm, Cleave, Drain Life,
   Sprint, Resurrection, **Pyroblast, Shield Breaker, Execute, Mend, Warhorn, Overload, Silence,
   Blizzard, Meteor and Soul Rend**.
-- **12 expansion packs** — choose any expansion from Classic through **Midnight**. Each
-  50-coin pack contains 6 boss cards: 5 from your chosen expansion + 1 wildcard boss (Rare or
-  better) from any expansion. **Spells and terrain cards are crafted only** and no longer
+- **12 expansion packs + Random Pack** — choose any expansion from Classic through
+  **Midnight**, or the expansion-agnostic **Random Pack**. Each 50-coin expansion pack contains
+  6 boss cards: 5 from your chosen expansion + 1 wildcard boss (Rare or better) from any
+  expansion. The Random Pack pulls from every expansion and contains **7 boss cards** (6 + 1
+  wildcard) for the same price. **Spells and terrain cards are crafted only** and no longer
   appear in packs.
 - **24 collectible Terrain cards** — a third card kind alongside bosses and spells. Every
   deck has **1 terrain slot**; both decks' terrain cards apply their location modifier to the
@@ -290,9 +292,9 @@ loses.
   while damaged; **Regenerate** heals 10 HP at the start of its owner's turn; **Lifesteal**
   heals 10 HP when it damages a boss; **Momentum** grants +1 Might at the start of its
   owner's turn.
-- Battles earn coins: **+200 for a win and +100 for a loss**. An expansion pack costs
-  **50 coins** and contains 6 boss cards. Spells don't drop from packs — craft them with
-  Arcane Dust.
+- Battles earn coins: **+200 for a win and +100 for a loss**. Packs cost **50 coins**: an
+  expansion pack contains 6 boss cards, while the Random Pack contains 7 cards from any
+  expansion for the same price. Spells don't drop from packs — craft them with Arcane Dust.
 
 ---
 
@@ -460,6 +462,7 @@ every type, so AI matchups stay varied.
 | Win a battle (including PvP) | **+200** |
 | Lose a battle (including PvP) | **+100** |
 | Open an expansion pack (6 bosses) | **−50** |
+| Open a Random Pack (7 bosses from any expansion) | **−50** |
 
 You start with **1500 coins** (enough for 30 packs), a **Starter Deck** (which includes the
 Molten Core terrain), **12 preconstructed expansion theme decks** (one per expansion, each
@@ -492,9 +495,9 @@ duplicate bosses is the main way to build your spell and terrain collection.
 
 The Packs tab has a daily panel that resets at local midnight:
 
-- **Free Booster Pack** — claim once per local day; it opens your currently selected
-  expansion pack with the same odds and Legendary pity timer as bought packs, and counts
-  toward the "Open 2 packs" quest.
+- **Free Booster Pack** — claim once per local day; it opens your currently selected pack
+  (expansion or Random) with the same odds and Legendary pity timer as bought packs, and
+  counts toward the "Open 2 packs" quest.
 - **Daily quests** (progress tracked automatically, claim rewards on the Packs tab):
 
 | Quest | Reward |
@@ -519,23 +522,31 @@ automatically; version-1 saves reset to the starter profile. To reset progress, 
 site's local storage or run `localStorage.removeItem('raidbound-save-v1')` in the browser
 console.
 
-### Expansion packs (12 expansions)
+### Expansion packs & Random Pack
 
-Every pack costs **50 coins** and contains **6 boss cards**:
+Every pack costs **50 coins**.
+
+**Expansion packs (12 expansions)** contain **6 boss cards**:
 
 - **5 bosses from your selected expansion** (slots 1–5)
 - **1 wildcard boss from any expansion** (slot 6), always **Rare or better**
 - **No spells or terrain** — spells and terrain cards are crafted only in the Collection tab
 
+**Random Pack** (not tied to any expansion) contains **7 boss cards** for the same **50 coins**:
+
+- **6 bosses from any expansion** at the standard slot odds (slots 1–6)
+- **1 wildcard boss from any expansion** (slot 7), always **Rare or better**
+- Shares the Legendary pity timer, duplicate protection and no-spell/terrain rules
+
 | Pack slot | Common | Rare | Epic | Legendary |
 | --- | --- | --- | --- | --- |
-| Expansion slots 1–5 | 70% | 24% | 5% | 1% |
-| Wildcard slot 6 (Rare+) | — | 72% | 23% | 5% |
+| Expansion slots 1–5 / Random slots 1–6 | 70% | 24% | 5% | 1% |
+| Wildcard slot 6 (expansion) / slot 7 (random), Rare+ | — | 72% | 23% | 5% |
 
-Choose the expansion pack on the Packs tab (Classic 210 bosses, TBC 103, Wrath 102,
+Choose the pack on the Packs tab — an expansion (Classic 210 bosses, TBC 103, Wrath 102,
 Cataclysm 80, MoP 64, WoD 63, Legion 100, BFA 90, Shadowlands 68, Dragonflight 66,
-The War Within 58, Midnight 63). The daily free pack uses the same selected expansion, and
-the selection is remembered.
+The War Within 58, Midnight 63) or the Random Pack (all 1,136 bosses). The daily free pack
+uses the same selected pack type, and the selection is remembered.
 
 - Every pack is guaranteed at least one **Rare or better** (the wildcard slot).
 - A **Legendary** is guaranteed within **20 packs** (shared pity timer across all pack types;
@@ -1108,7 +1119,7 @@ npm test
 npm run smoke   # builds, then drives headless Chrome/Edge via CDP
 ```
 
-The unit suite (184 tests) covers:
+The unit suite (190 tests) covers:
 
 - card/deck data integrity (1,136 bosses including 69 world bosses, 24 spells, 24 terrain cards, rarities, 5 AI raid decks)
 - all 56 canonical WoW raids and 29 legacy dungeons are mapped to their expansions
@@ -1130,7 +1141,8 @@ The unit suite (184 tests) covers:
 - content/shop batch: 10 Raid Bosses incl. Nefarian & Azshara, fastest-clear turn tracking,
   coin cosmetic shop/card backs/themes, 13 puzzle boards and new puzzle solutions
 - `canAddCard` limit explanations and all deck CRUD helpers (create/rename/delete/active)
-- expansion packs: 6 bosses (5 from the selected expansion + 1 Rare+ wildcard), no spells or terrain,
+- expansion packs: 6 bosses (5 from the selected expansion + 1 Rare+ wildcard), random pack:
+  7 bosses from any expansion (6 + 1 Rare+ wildcard) at the same price, no spells or terrain,
   deterministic seeds, duplicate-softening, unknown-expansion rejection and the 20-pack
   Legendary pity timer
 - `openPack` coin deduction, collection updates, “new card” flags and pity counter resets
@@ -1149,7 +1161,7 @@ The unit suite (184 tests) covers:
   no-op cases for non-matching bosses
 - crafting & dusting: 2-copy limit, dust values by rarity, dust one card, dust all extras,
   craft costs, insufficient dust and max-copy errors
-- daily free pack from the selected expansion (once per day, next-day reset, coin-free,
+- daily free pack from the selected pack type (once per day, next-day reset, coin-free,
   pity/collection updates) and daily quest progress/claims/reset across wins, spells,
   bosses and packs
 - save migration from version-2 saves to the current dust/daily schema

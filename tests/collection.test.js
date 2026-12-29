@@ -28,6 +28,10 @@ import {
   PACK_COST,
   PACK_SIZE,
   PACK_EXPANSION_SLOTS,
+  RANDOM_PACK_ID,
+  RANDOM_PACK_SIZE,
+  RANDOM_PACK_SLOTS,
+  packSizeFor,
   LEGENDARY_PITY,
   WIN_REWARD,
   LOSS_REWARD,
@@ -467,6 +471,53 @@ test('expansion packs contain 6 bosses: 5 from the chosen expansion + 1 Rare+ wi
   }
 });
 
+test('random packs contain 7 bosses from any expansion + 1 Rare+ wildcard for the same price', () => {
+  const profile = createStarterProfile();
+  assert.equal(RANDOM_PACK_SIZE, 7);
+  assert.equal(RANDOM_PACK_SLOTS, 6);
+  assert.equal(packSizeFor(RANDOM_PACK_ID), RANDOM_PACK_SIZE);
+  assert.equal(packSizeFor('classic'), PACK_SIZE);
+
+  const expansionsSeen = new Set();
+  for (let seed = 1; seed <= 40; seed += 1) {
+    const pack = generatePack(profile, RANDOM_PACK_ID, seededRng(seed));
+    assert.equal(pack.length, RANDOM_PACK_SIZE);
+    for (const id of pack) {
+      assert.ok(CARDS[id], `unknown id ${id}`);
+      assert.equal(CARDS[id].kind, 'boss');
+      expansionsSeen.add(expansionForBoss(CARDS[id]));
+    }
+    assert.ok(
+      ['rare', 'epic', 'legendary'].includes(CARDS[pack[RANDOM_PACK_SIZE - 1]].rarity),
+    );
+  }
+  assert.ok(expansionsSeen.size > 1, 'random packs should draw from multiple expansions');
+
+  // The shared Legendary pity timer also applies to the Random Pack.
+  const lucky = {
+    ...profile,
+    stats: { ...profile.stats, packsSinceLegendary: LEGENDARY_PITY - 1 },
+  };
+  const pityPack = generatePack(lucky, RANDOM_PACK_ID, () => 0);
+  assert.equal(pityPack.length, RANDOM_PACK_SIZE);
+  assert.equal(CARDS[pityPack[RANDOM_PACK_SIZE - 1]].rarity, 'legendary');
+});
+
+test('openPack random pack costs the same coins and adds 7 cards', () => {
+  const profile = createStarterProfile();
+  const result = openPack(profile, RANDOM_PACK_ID, seededRng(11));
+  const total = (collection) => Object.values(collection).reduce((a, b) => a + b, 0);
+
+  assert.equal(result.profile.coins, profile.coins - PACK_COST);
+  assert.equal(result.cards.length, RANDOM_PACK_SIZE);
+  assert.equal(result.profile.stats.packsOpened, 1);
+  assert.ok(result.cards.every((c) => CARDS[c.id].kind === 'boss'));
+  assert.equal(
+    total(result.profile.collection),
+    total(profile.collection) + RANDOM_PACK_SIZE,
+  );
+});
+
 test('generatePack is deterministic with a seeded rng', () => {
   const profile = createStarterProfile();
   assert.deepEqual(
@@ -476,6 +527,10 @@ test('generatePack is deterministic with a seeded rng', () => {
   assert.deepEqual(
     generatePack(profile, 'classic', seededRng(123)),
     generatePack(profile, 'classic', seededRng(123)),
+  );
+  assert.deepEqual(
+    generatePack(profile, RANDOM_PACK_ID, seededRng(123)),
+    generatePack(profile, RANDOM_PACK_ID, seededRng(123)),
   );
 });
 
@@ -721,6 +776,15 @@ test('daily free pack can be claimed once per day and adds cards', () => {
   for (let i = 0; i < PACK_EXPANSION_SLOTS; i += 1) {
     assert.equal(expansionForBoss(CARDS[next.cards[i].id]), 'df');
   }
+
+  // the Random Pack can also be selected for the free daily pack (7 cards, no coins)
+  const random = claimDailyPack(next.profile, RANDOM_PACK_ID, seededRng(9), '2026-03-12');
+  assert.equal(random.cards.length, RANDOM_PACK_SIZE);
+  assert.equal(random.profile.coins, next.profile.coins);
+  assert.equal(
+    total(random.profile.collection),
+    total(next.profile.collection) + RANDOM_PACK_SIZE,
+  );
 });
 
 test('daily quests track battles, spells, bosses and packs', () => {

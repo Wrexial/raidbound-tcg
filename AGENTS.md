@@ -38,7 +38,7 @@ CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test`, `npm run build` on No
 - **Profile shape** is persisted as JSON in localStorage under `raidbound-save-v1`. Add migrations/defaults in `collection.js` (`loadProfile`) rather than assuming old saves have new fields.
 - **Escape hatch / fallbacks**: portraits fall back to SVG emblems when art is missing (`Portrait.jsx`, `missingPortraits.js`); don't add new hard 404 image requirements.
 - **Cloud features are optional.** Single-player must work fully offline/without Supabase or Netlify Blobs; guard network calls and degrade gracefully.
-- **Spell/terrain rarity model**: spells and terrain are crafted-only, never in packs; packs contain 6 bosses (5 from chosen expansion + 1 Rare+ wildcard). Don't break these expectations.
+- **Spell/terrain rarity model**: spells and terrain are crafted-only, never in packs. Expansion packs contain 6 bosses (5 from chosen expansion + 1 Rare+ wildcard); the expansion-agnostic Random Pack contains 7 bosses (6 from any expansion + 1 Rare+ wildcard) for the same 50-coin price. Don't break these expectations.
 - **Match the existing style**: 2-space indent, single quotes, semicolons, ES modules, functional components with hooks, named exports for helpers. File header comment blocks are common — keep them updated.
 - **Beware file size**: several components exceed 30–60 KB. Prefer targeted `edit` changes over rewrites, and keep new logic in `src/game/` helpers so it can be unit-tested.
 - **UI text**: keep user-facing copy concise and consistent with existing tone; README feature list should be updated when user-visible behaviour changes.
