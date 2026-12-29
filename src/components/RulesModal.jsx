@@ -152,7 +152,7 @@ export function RulesModal({ onClose }) {
               current threat before promoting or retreating.
             </li>
             <li>
-              <b>Arena Draft</b> (Arena tab) lets you draft 6 bosses, 5 spells and 1 terrain from
+              <b>Arena Draft</b> (Battle → Draft &amp; Multiplayer) lets you draft 6 bosses, 5 spells and 1 terrain from
               scratch and chase 3 wins for coin prizes — entry costs 100 coins.
             </li>
             <li>
@@ -162,27 +162,27 @@ export function RulesModal({ onClose }) {
               a card, granting Might or removing enemy Might.
             </li>
             <li>
-              <b>Campaign</b> (Modes → Campaign) has 12 expansion chapters with four preset encounters
+              <b>Campaign</b> (Battle → Campaigns &amp; Runs) has 12 expansion chapters with four preset encounters
               each. First clears award coins, dust and a Legendary card on chapter completion;
               later missions add battle modifiers like extra enemy HP or attack damage.
             </li>
             <li>
-              <b>Boss Rush</b> (Modes → Boss Rush) is an eight-wave gauntlet with escalating enemy bonuses.
+              <b>Boss Rush</b> (Battle → Campaigns &amp; Runs → Boss Rush) is an eight-wave gauntlet with escalating enemy bonuses.
               Each cleared wave builds your payout — retire early to bank it, or risk it all to
               become Gauntlet Champion.
             </li>
             <li>
-              <b>Daily Challenge</b> (Modes → Daily Challenge) is one seeded encounter per day with
+              <b>Daily Challenge</b> (Battle → Daily &amp; Challenges → Daily Challenge) is one seeded encounter per day with
               a global modifier. First clear pays coins, dust and XP; the seed is shareable.
             </li>
             <li>
-              <b>Pass &amp; Play</b> (Modes → Pass &amp; Play) is local hotseat for two players on one
+              <b>Pass &amp; Play</b> (Battle → Draft &amp; Multiplayer → Pass &amp; Play) is local hotseat for two players on one
               device. Both pick from your collected deck list and the screen prompts you when to
               pass it over.
             </li>
             <li>
-              <b>Tavern Brawl</b> (Modes → Tavern Brawl) rotates a shared rules modifier every
-              week and pays coins/dust/XP on first clear. <b>Puzzles</b> (Modes → Puzzles) are
+              <b>Tavern Brawl</b> (Battle → Daily &amp; Challenges → Tavern Brawl) rotates a shared rules modifier every
+              week and pays coins/dust/XP on first clear. <b>Puzzles</b> (Battle → Daily &amp; Challenges → Puzzles) are
               &quot;win this turn&quot; boards with fixed hands and boards.
             </li>
             <li>
@@ -207,7 +207,7 @@ export function RulesModal({ onClose }) {
           <h3>Keyboard Shortcuts</h3>
           <ul>
             <li><b>?</b> — open or close this How to Play guide.</li>
-            <li><b>Alt + 1–7</b> — jump between Battle, Modes, Decks, Collection, Trade, Packs and Awards.</li>
+            <li><b>Alt + 1–6</b> — jump between Battle, Decks, Collection, Trade, Packs and Awards.</li>
             <li><b>Esc</b> — close dialogs or cancel targeting in battle.</li>
             <li><b>M</b> — toggle Channel Might during your turn.</li>
             <li><b>E</b> — End Turn during your turn.</li>

@@ -336,8 +336,8 @@ async function main() {
       await cdp.evaluate(`!!document.querySelector('.trade-panel') && document.body.textContent.includes('Trade Caravan')`),
     );
 
-    await clickNav('Modes');
-    await waitFor(() => cdp.evaluate(`!!document.querySelector('.modes-hub')`), 8000, 'Modes hub');
+    await clickNav('Battle');
+    await waitFor(() => cdp.evaluate(`!!document.querySelector('.play-subtabs')`), 8000, 'Battle hub');
     const groupClicked = await cdp.evaluate(`(() => {
       const btn = [...document.querySelectorAll('.modes-group-tab')].find((b) => b.textContent.includes('Draft & Multiplayer'));
       if (!btn) return false;
@@ -353,7 +353,7 @@ async function main() {
     })()`);
     await sleep(500);
     check(
-      'PvP Duel screen renders from Modes hub',
+      'PvP Duel screen renders from Battle hub',
       groupClicked &&
         pvpClicked &&
         (await cdp.evaluate(`document.body.textContent.includes('PvP Duel') && !!document.querySelector('.pvp-screen')`)),

@@ -3626,3 +3626,12 @@
     font-size: 10px;
   }
 }
+
+/* Battle tab: quick battle + grouped modes live under one top-level tab */
+.play-hub {
+  width: 100%;
+}
+
+.play-hub > .menu {
+  padding-top: 18px;
+}

@@ -84,8 +84,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Arena Draft mode** — pay 100 coins to draft 6 bosses, 5 spells and 1 terrain from scratch
   (pick 1 of 3 each round), then fight preset raid decks until 3 wins or 2 losses for up to
   400 coins.
-- **Modes hub** — Campaign, Boss Rush, Arena Draft, Daily Challenge, Tavern Brawl,
-  Raid Boss, Raid Crawl, Puzzles, Sandbox and Pass & Play live under one **Modes** tab.
+- **Battle hub** — Quick Battle, Campaigns & Runs (Campaign, Boss Rush, Raid Boss, Raid Crawl),
+  Daily & Challenges (Daily Challenge, Tavern Brawl, Puzzles) and Draft & Multiplayer
+  (Arena Draft, PvP Duel, Pass & Play, Sandbox) live under one **Battle** tab with sub-tabs.
 - **Campaign — 12 chapters, 48 missions** — one chapter per expansion through Midnight with
   four fixed encounters each. Each chapter has **Normal / Hard** difficulty (Hard adds +10
   enemy HP and +5 attack per mission and pays +50% coins/dust), enemy boss keywords and spells
@@ -187,7 +188,7 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   animate on hover only, and sticky nav/modal backdrop blurs were removed for smoother scrolling.
 - **Polish & accessibility** — achievement filters + Claim All Ready, Claim All quest buttons,
   Raid Boss **Next Boss** result shortcut, PvP match logs, leaderboard own-row highlight,
-  replay speed/keyboard controls, Alt+1–7 tab shortcuts, skip-to-content link, offline PWA
+  replay speed/keyboard controls, Alt+1–6 tab shortcuts, skip-to-content link, offline PWA
   fallback page, login 7-day calendar, wishlist highlights on shop/caravan deals, and an equipped
   title chip in the nav.
 - **Cloud leaderboard (optional)** — a Netlify Function + Netlify Blobs powers online Boss Rush,
@@ -668,7 +669,7 @@ The **Rush** tab is a no-entry-fee, eight-wave survival gauntlet:
 
 ### Raid Boss
 
-**Modes → Raid Boss** is a single-boss showdown: you bring a normal battle-ready deck
+**Battle → Campaigns & Runs → Raid Boss** is a single-boss showdown: you bring a normal battle-ready deck
 (6 bosses + 5 spells + 1 terrain) against one oversized raid boss card.
 
 | Raid Boss | Type | HP | Attacks | Mechanics | Terrain | Phase 2 (at 50% HP) |
@@ -729,7 +730,7 @@ tab and appear as a chip on the Battle screen.
 
 ### Daily Challenge
 
-The **Daily Challenge** (Modes → Daily Challenge) is a seeded encounter shared by everyone
+The **Daily Challenge** (Battle → Daily & Challenges → Daily Challenge) is a seeded encounter shared by everyone
 each local day:
 
 - Deterministic enemy deck (6 bosses + 5 spells + 1 terrain) and one rotating modifier
@@ -740,7 +741,7 @@ each local day:
 
 ### Tavern Brawl
 
-**Modes → Tavern Brawl** rotates a shared rules modifier every ISO week — for example:
+**Battle → Daily & Challenges → Tavern Brawl** rotates a shared rules modifier every ISO week — for example:
 
 - **Reinforced Ranks** — all bosses have +20 HP
 - **Molten Mayhem** — all attacks deal +10 damage
@@ -757,7 +758,7 @@ rotation schedule and a history of every brawl week you've cleared.
 
 ### Puzzle Boards
 
-**Modes → Puzzles** has thirteen fixed "Win this turn" boards that use the real engine and all
+**Battle → Daily & Challenges → Puzzles** has thirteen fixed "Win this turn" boards that use the real engine and all
 its rules (leader powers, keywords, passives, spells, type matchups, turn-1 rule):
 
 | Puzzle | Difficulty | First-solve reward | Solution theme |
@@ -791,7 +792,7 @@ modal.
 
 ### Raid Crawl
 
-**Modes → Raid Crawl** is a 7-fight roguelike run:
+**Battle → Campaigns & Runs → Raid Crawl** is a 7-fight roguelike run:
 
 - Start with any battle-ready deck; after every win choose **one of three rewards** — add a boss
   (up to 9), add a spell (up to 8), or take a permanent run **boon** (Reinforced +10 boss HP,
@@ -803,7 +804,7 @@ modal.
 
 ### Sandbox / Custom Game Lab
 
-**Modes → Sandbox** lets you build test battles:
+**Battle → Draft & Multiplayer → Sandbox** lets you build test battles:
 
 - Pick your deck, enemy preset deck, both Raid Leaders and both terrains.
 - Sliders for both sides: HP bonus (0–60), attack bonus (0–30), starting Might (0–3).
@@ -855,7 +856,7 @@ preview), the panel shows an unavailable notice and local play is unaffected.
 
 ### Pass & Play
 
-**Modes → Pass & Play** is local two-player hotseat on one device:
+**Battle → Draft & Multiplayer → Pass & Play** is local two-player hotseat on one device:
 
 - Both players pick from your collected battle-ready decks (the same deck is allowed); each
   deck's Raid Leader is used automatically. Both leader powers are once per game.
@@ -866,7 +867,7 @@ preview), the panel shows an unavailable notice and local play is unaffected.
 
 ### PvP Duel (online friend-code battles)
 
-**Modes → PvP Duel** adds online turn-based duels using the Supabase project:
+**Battle → Draft & Multiplayer → PvP Duel** adds online turn-based duels using the Supabase project:
 
 - **Requires sign-in** (email magic link or Discord via **Awards → Stats, Cosmetics & Save →
   Cloud Sync**).
@@ -1028,7 +1029,7 @@ battles.
 │     ├─ AudioSettings.jsx    # Mute, SFX/music sliders, ambient music toggle
 │     ├─ TutorialModal.jsx    # 7-step interactive onboarding tutorial
 │     ├─ ModeDeckPicker.jsx   # Shared battle-ready deck picker for special modes
-│     ├─ ArenaScreen.jsx      # Arena tab: draft 6 bosses + 5 spells + 1 terrain, run battles
+│     ├─ ArenaScreen.jsx      # Arena Draft screen: draft 6 bosses + 5 spells + 1 terrain, run battles
 │     ├─ ArenaBanner.jsx      # Terrain banner shown at the top of the battlefield
 │     ├─ DeckBuilder.jsx      # Decks tab: edit decks, share/import codes
 │     ├─ CollectionScreen.jsx # Collection tab: browse, craft and dust cards

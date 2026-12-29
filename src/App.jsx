@@ -166,6 +166,11 @@ const MODE_GROUPS = [
   { id: 'more', label: 'Draft & Multiplayer', icon: '🎲' },
 ];
 
+const PLAY_VIEWS = [
+  { id: 'battle', label: 'Battle', icon: '⚔️' },
+  ...MODE_GROUPS,
+];
+
 function readPvpCode() {
   try {
     return new URLSearchParams(window.location.search).get('pvp');
@@ -188,10 +193,11 @@ export default function App() {
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get('deck')) return 'decks';
-      if (params.get('pvp')) return 'modes';
+      if (params.get('pvp')) return 'play';
       if (params.get('trade')) return 'trade';
       const requested = params.get('tab');
-      if (['play', 'modes', 'decks', 'collection', 'trade', 'packs', 'achievements'].includes(requested)) {
+      if (requested === 'modes') return 'play';
+      if (['play', 'decks', 'collection', 'trade', 'packs', 'achievements'].includes(requested)) {
         return requested;
       }
       return 'play';
@@ -199,7 +205,33 @@ export default function App() {
       return 'play';
     }
   });
-  const [modeTab, setModeTab] = useState(() => (readPvpCode() ? 'pvp' : 'campaign'));
+  const [playView, setPlayView] = useState(() => {
+    try {
+      if (readPvpCode()) return 'more';
+      const params = new URLSearchParams(window.location.search);
+      const requested = params.get('tab');
+      if (requested === 'modes') return 'raids';
+      if (MODE_GROUPS.some((g) => g.id === requested)) return requested;
+      const requestedMode = MODE_TABS.find((m) => m.id === params.get('mode'));
+      if (requestedMode) return requestedMode.group;
+      if (requested === 'campaign') return 'raids';
+      if (requested === 'daily' || requested === 'brawl' || requested === 'puzzles') return 'challenges';
+      if (['pvp', 'arena', 'pass', 'sandbox'].includes(requested)) return 'more';
+    } catch {
+      // fall through to quick battle
+    }
+    return 'battle';
+  });
+  const [modeTab, setModeTab] = useState(() => {
+    if (readPvpCode()) return 'pvp';
+    try {
+      const requestedMode = new URLSearchParams(window.location.search).get('mode');
+      if (MODE_TABS.some((m) => m.id === requestedMode)) return requestedMode;
+    } catch {
+      // fall through to campaign
+    }
+    return 'campaign';
+  });
   const lastModeByGroup = useRef({});
   const [builderDeckId, setBuilderDeckId] = useState(null);
   const [match, setMatch] = useState(null);
@@ -266,11 +298,12 @@ export default function App() {
       const target = e.target;
       const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
-      const digits = ['play', 'modes', 'decks', 'collection', 'trade', 'packs', 'achievements'];
-      if (e.altKey && /^[1-7]$/.test(e.key)) {
+      const digits = ['play', 'decks', 'collection', 'trade', 'packs', 'achievements'];
+      if (e.altKey && /^[1-6]$/.test(e.key)) {
         e.preventDefault();
         const next = digits[Number(e.key) - 1];
         if (next) {
+          if (next === 'play') setPlayView('battle');
           setTab(next);
           if (next !== 'decks') setBuilderDeckId(null);
           playSound('click');
@@ -951,7 +984,7 @@ export default function App() {
       expansionRewardReady,
     trade: (profile.trades?.created || []).some((t) => t.status === 'accepted'),
     achievements: achState.some((a) => a.complete && !a.claimed),
-    modes: Object.values(modeBadges).some(Boolean),
+    play: Object.values(modeBadges).some(Boolean),
   };
 
   const appClass = `app theme-${profile.theme || 'default'} ${
@@ -979,16 +1012,24 @@ export default function App() {
     }
   })();
   const cardBack = profile.cardBack || 'default';
-  const activeMode = MODE_TABS.find((m) => m.id === modeTab) || MODE_TABS[0];
-  const activeGroup = MODE_GROUPS.find((g) => g.id === activeMode.group) || MODE_GROUPS[0];
-  const activeGroupModes = MODE_TABS.filter((m) => m.group === activeGroup.id);
+  const activeGroup = MODE_GROUPS.find((g) => g.id === playView) || null;
+  const activeGroupModes = activeGroup
+    ? MODE_TABS.filter((m) => m.group === activeGroup.id)
+    : [];
+  const activeMode = activeGroup
+    ? activeGroupModes.find((m) => m.id === modeTab) || activeGroupModes[0] || null
+    : null;
+  const visibleMode = activeMode ? activeMode.id : '';
 
-  function selectModeGroup(groupId) {
-    if (activeGroup.id === groupId) return;
-    const next = lastModeByGroup.current[groupId] || MODE_TABS.find((m) => m.group === groupId);
-    if (!next) return;
-    setModeTab(next.id);
+  function selectPlayView(view) {
     playSound('click');
+    setPlayView(view);
+    if (view === 'battle') return;
+    setModeTab((prev) => {
+      const current = MODE_TABS.find((m) => m.id === prev);
+      if (current?.group === view) return prev;
+      return lastModeByGroup.current[view] || MODE_TABS.find((m) => m.group === view)?.id || prev;
+    });
   }
 
   return (
@@ -999,6 +1040,7 @@ export default function App() {
       <TopNav
         tab={tab}
         onTab={(next) => {
+          if (next === 'play') setPlayView('battle');
           setTab(next);
           if (next !== 'decks') setBuilderDeckId(null);
         }}
@@ -1032,72 +1074,81 @@ export default function App() {
       <main id="main-content" className="app-main" tabIndex={-1}>
       <Suspense fallback={<div className="menu"><p className="page-sub">Loading…</p></div>}>
         {tab === 'play' && (
-          <PlayScreen
-            profile={profile}
-            setProfile={setProfile}
-            onStart={startBattle}
-            onEditDeck={goToDecks}
-            onGoDecks={() => goToDecks(null)}
-            onGoCollection={() => setTab('collection')}
-            onTutorial={() => setShowTutorial(true)}
-            onTutorialBattle={() => setGuidedBattle({ type: 'tutorial' })}
-          />
-        )}
-
-        {tab === 'modes' && (
-          <div className="modes-hub">
+          <div className="play-hub">
             <div className="modes-nav">
-              <nav className="modes-groups" aria-label="Mode categories">
-                {MODE_GROUPS.map((group) => {
-                  const groupModes = MODE_TABS.filter((m) => m.group === group.id);
-                  const groupHasBadge = groupModes.some((m) => modeBadges[m.id]);
+              <nav className="modes-groups play-subtabs" aria-label="Battle sections">
+                {PLAY_VIEWS.map((view) => {
+                  const viewModes =
+                    view.id === 'battle'
+                      ? []
+                      : MODE_TABS.filter((m) => m.group === view.id);
+                  const viewHasBadge = viewModes.some((m) => modeBadges[m.id]);
                   return (
                     <button
-                      key={group.id}
+                      key={view.id}
                       type="button"
-                      className={`modes-group-tab ${activeGroup.id === group.id ? 'is-active' : ''}`}
-                      aria-pressed={activeGroup.id === group.id}
-                      onClick={() => selectModeGroup(group.id)}
+                      className={`modes-group-tab ${playView === view.id ? 'is-active' : ''}`}
+                      aria-pressed={playView === view.id}
+                      onClick={() => selectPlayView(view.id)}
                     >
                       <span className="modes-group-tab__icon" aria-hidden="true">
-                        {group.icon}
+                        {view.icon}
                       </span>
-                      <span className="modes-group-tab__label">{group.label}</span>
-                      <span className="modes-group-tab__count">{groupModes.length}</span>
-                      {groupHasBadge && <span className="nav__badge" aria-hidden="true" />}
+                      <span className="modes-group-tab__label">{view.label}</span>
+                      {view.id !== 'battle' && (
+                        <span className="modes-group-tab__count">{viewModes.length}</span>
+                      )}
+                      {viewHasBadge && <span className="nav__badge" aria-hidden="true" />}
                     </button>
                   );
                 })}
               </nav>
 
-              <nav className="modes-modes" aria-label={`${activeGroup.label} modes`}>
-                {activeGroupModes.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    className={`modes-tab ${modeTab === m.id ? 'is-active' : ''}`}
-                    aria-current={modeTab === m.id ? 'page' : undefined}
-                    title={`${m.label} — ${m.blurb}`}
-                    onClick={() => {
-                      lastModeByGroup.current[m.group] = m.id;
-                      setModeTab(m.id);
-                      playSound('click');
-                    }}
-                  >
-                    <span className="modes-tab__icon" aria-hidden="true">
-                      {m.icon}
-                    </span>
-                    <span className="modes-tab__text">
-                      <b>{m.label}</b>
-                      <small>{m.blurb}</small>
-                    </span>
-                    {modeBadges[m.id] && <span className="nav__badge" aria-hidden="true" />}
-                  </button>
-                ))}
-              </nav>
+              {activeGroup && (
+                <nav className="modes-modes" aria-label={`${activeGroup.label} modes`}>
+                  {activeGroupModes.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className={`modes-tab ${visibleMode === m.id ? 'is-active' : ''}`}
+                      aria-current={visibleMode === m.id ? 'page' : undefined}
+                      title={`${m.label} — ${m.blurb}`}
+                      onClick={() => {
+                        lastModeByGroup.current[m.group] = m.id;
+                        setModeTab(m.id);
+                        playSound('click');
+                      }}
+                    >
+                      <span className="modes-tab__icon" aria-hidden="true">
+                        {m.icon}
+                      </span>
+                      <span className="modes-tab__text">
+                        <b>{m.label}</b>
+                        <small>{m.blurb}</small>
+                      </span>
+                      {modeBadges[m.id] && <span className="nav__badge" aria-hidden="true" />}
+                    </button>
+                  ))}
+                </nav>
+              )}
             </div>
 
-            {modeTab === 'campaign' && (
+            {playView === 'battle' && (
+              <PlayScreen
+                profile={profile}
+                setProfile={setProfile}
+                onStart={startBattle}
+                onEditDeck={goToDecks}
+                onGoDecks={() => goToDecks(null)}
+                onGoCollection={() => setTab('collection')}
+                onTutorial={() => setShowTutorial(true)}
+                onTutorialBattle={() => setGuidedBattle({ type: 'tutorial' })}
+              />
+            )}
+
+            {activeGroup && (
+              <div className="modes-hub">
+            {visibleMode === 'campaign' && (
               <CampaignScreen
                 profile={profile}
                 setProfile={setProfile}
@@ -1108,7 +1159,7 @@ export default function App() {
               />
             )}
 
-            {modeTab === 'rush' && (
+            {visibleMode === 'rush' && (
               <RushScreen
                 profile={profile}
                 setProfile={setProfile}
@@ -1119,7 +1170,7 @@ export default function App() {
               />
             )}
 
-            {modeTab === 'crawl' && (
+            {visibleMode === 'crawl' && (
               <CrawlScreen
                 profile={profile}
                 setProfile={setProfile}
@@ -1130,7 +1181,7 @@ export default function App() {
               />
             )}
 
-            {modeTab === 'pvp' && (
+            {visibleMode === 'pvp' && (
               <PvpScreen
                 profile={profile}
                 setProfile={setProfile}
@@ -1139,7 +1190,7 @@ export default function App() {
               />
             )}
 
-            {modeTab === 'sandbox' && (
+            {visibleMode === 'sandbox' && (
               <SandboxScreen
                 profile={profile}
                 onStartSandbox={startSandboxBattle}
@@ -1147,7 +1198,7 @@ export default function App() {
               />
             )}
 
-            {modeTab === 'brawl' && (
+            {visibleMode === 'brawl' && (
               <BrawlScreen
                 profile={profile}
                 onStartBattle={startBrawlBattle}
@@ -1155,7 +1206,7 @@ export default function App() {
               />
             )}
 
-            {modeTab === 'raidboss' && (
+            {visibleMode === 'raidboss' && (
               <RaidBossScreen
                 profile={profile}
                 onStartBattle={startRaidBossBattle}
@@ -1163,14 +1214,14 @@ export default function App() {
               />
             )}
 
-            {modeTab === 'puzzles' && (
+            {visibleMode === 'puzzles' && (
               <PuzzlesScreen
                 profile={profile}
                 onStartPuzzle={(puzzleId) => setGuidedBattle({ type: 'puzzle', puzzleId })}
               />
             )}
 
-            {modeTab === 'arena' && (
+            {visibleMode === 'arena' && (
               <ArenaScreen
                 profile={profile}
                 setProfile={setProfile}
@@ -1180,7 +1231,7 @@ export default function App() {
               />
             )}
 
-            {modeTab === 'daily' && (
+            {visibleMode === 'daily' && (
               <DailyScreen
                 profile={profile}
                 onStartBattle={startDailyBattle}
@@ -1188,12 +1239,14 @@ export default function App() {
               />
             )}
 
-            {modeTab === 'pass' && (
+            {visibleMode === 'pass' && (
               <PassPlayScreen
                 profile={profile}
                 onStart={(config) => setPassPlay({ ...config, serial: Date.now() })}
                 onGoDecks={() => goToDecks(null)}
               />
+            )}
+              </div>
             )}
           </div>
         )}

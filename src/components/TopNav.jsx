@@ -5,7 +5,6 @@ import { APP_VERSION_LABEL } from '../version.js';
 
 const TABS = [
   { id: 'play', label: 'Battle' },
-  { id: 'modes', label: 'Modes' },
   { id: 'decks', label: 'Decks' },
   { id: 'collection', label: 'Collection' },
   { id: 'trade', label: 'Trade' },
@@ -15,7 +14,6 @@ const TABS = [
 
 const SHORT = {
   play: 'Battle',
-  modes: 'Modes',
   decks: 'Decks',
   collection: 'Cards',
   trade: 'Trade',
@@ -43,15 +41,6 @@ function TabIcon({ id }) {
           <path d="M13 19l6-6M16 16l4 4M19 21l2-2" />
           <path d="M9.5 17.5 21 6V3h-3L6.5 14.5" />
           <path d="M11 19l-6-6M8 16l-4 4M5 21l-2-2" />
-        </svg>
-      );
-    case 'modes':
-      return (
-        <svg {...common}>
-          <rect x="3" y="3" width="7" height="7" rx="1.5" />
-          <rect x="14" y="3" width="7" height="7" rx="1.5" />
-          <rect x="3" y="14" width="7" height="7" rx="1.5" />
-          <rect x="14" y="14" width="7" height="7" rx="1.5" />
         </svg>
       );
     case 'decks':
