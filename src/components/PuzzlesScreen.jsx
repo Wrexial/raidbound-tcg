@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { PUZZLES } from '../data/puzzles.js';
 import {
   isPuzzleSolved,
@@ -13,9 +14,22 @@ import { playSound } from '../audio.js';
 const DIFF_CLASS = { Easy: 'is-easy', Medium: 'is-medium', Hard: 'is-hard' };
 
 export default function PuzzlesScreen({ profile, onStartPuzzle }) {
+  const [puzzleFilter, setPuzzleFilter] = useState('all');
   const solved = getSolvedCount(profile);
   const weeklyRush = getWeeklyRushPuzzle(new Date());
   const weeklyCleared = isWeeklyRushCleared(profile);
+  const puzzleEntries = PUZZLES.map((puzzle, idx) => ({
+    puzzle,
+    idx,
+    done: isPuzzleSolved(profile, puzzle.id),
+  }));
+  const filteredPuzzles = puzzleEntries
+    .filter(({ done }) => {
+      if (puzzleFilter === 'unsolved') return !done;
+      if (puzzleFilter === 'solved') return done;
+      return true;
+    })
+    .sort((a, b) => Number(a.done) - Number(b.done) || a.idx - b.idx);
 
   return (
     <div className="menu puzzles-screen">
@@ -31,6 +45,14 @@ export default function PuzzlesScreen({ profile, onStartPuzzle }) {
             {solved} / {PUZZLES.length} puzzles solved
           </span>
           <span className="reward-chip">One-turn challenges</span>
+        </div>
+        <div className="puzzle-progress" aria-label={`${solved} of ${PUZZLES.length} puzzles solved`}>
+          <div className="ach-progress__bar">
+            <span style={{ width: `${(solved / PUZZLES.length) * 100}%` }} />
+          </div>
+          <span>
+            {solved} / {PUZZLES.length} solved
+          </span>
         </div>
       </header>
 
@@ -57,9 +79,30 @@ export default function PuzzlesScreen({ profile, onStartPuzzle }) {
         </div>
       </section>
 
+      <div className="puzzle-toolbar">
+        <div className="filter-chips" role="group" aria-label="Filter puzzles">
+          {[
+            ['all', `All (${PUZZLES.length})`],
+            ['unsolved', `Unsolved (${PUZZLES.length - solved})`],
+            ['solved', `Solved (${solved})`],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`filter-chip ${puzzleFilter === id ? 'is-active' : ''}`}
+              onClick={() => setPuzzleFilter(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {filteredPuzzles.length === 0 ? (
+        <p className="collection-empty">No puzzles match this filter.</p>
+      ) : (
       <div className="puzzle-grid">
-        {PUZZLES.map((puzzle, idx) => {
-          const done = isPuzzleSolved(profile, puzzle.id);
+        {filteredPuzzles.map(({ puzzle, idx, done }) => {
           return (
             <article
               key={puzzle.id}
@@ -100,6 +143,7 @@ export default function PuzzlesScreen({ profile, onStartPuzzle }) {
           );
         })}
       </div>
+      )}
     </div>
   );
 }

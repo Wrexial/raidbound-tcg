@@ -74,9 +74,6 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
           <b><DustIcon size={12} /> dust</b> and XP.
         </p>
         <div className="reward-strip">
-          <span className="reward-chip">
-            {clearedCount} / {RAID_BOSS_COUNT} raid bosses defeated
-          </span>
           <span className="reward-chip">Single boss · Phase 2 at 50% HP · Enrage timer</span>
           {bestTurns > 0 && (
             <span className="reward-chip">Fastest {selected.name} clear: {bestTurns} turns</span>
@@ -166,6 +163,28 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
               </span>
             )}
           </div>
+          <ModeDeckPicker
+            profile={profile}
+            deckId={selectedDeck?.id}
+            onChange={setDeckId}
+            onGoDecks={onGoDecks}
+            label="Choose Your Raid Deck"
+          />
+          <div className="rush-actions">
+            <button
+              type="button"
+              className="btn btn--primary btn--big"
+              onClick={start}
+              disabled={!selectedDeck}
+            >
+              {cleared ? 'Challenge Again' : `Challenge ${selected.name}`}
+            </button>
+          </div>
+          {error && (
+            <p className="arena-error" role="alert">
+              {error}
+            </p>
+          )}
           {selected.phase && (
             <div className="raidboss-phase">
               <b>
@@ -203,28 +222,6 @@ export default function RaidBossScreen({ profile, onStartBattle, onGoDecks }) {
             <b><DustIcon size={11} /> {selected.rewardDust} dust</b> ·{' '}
             <b>+{selected.rewardXp} XP</b>. Replays pay practice XP only.
           </p>
-          <ModeDeckPicker
-            profile={profile}
-            deckId={selectedDeck?.id}
-            onChange={setDeckId}
-            onGoDecks={onGoDecks}
-            label="Choose Your Raid Deck"
-          />
-          <div className="rush-actions">
-            <button
-              type="button"
-              className="btn btn--primary btn--big"
-              onClick={start}
-              disabled={!selectedDeck}
-            >
-              {cleared ? 'Challenge Again' : `Challenge ${selected.name}`}
-            </button>
-          </div>
-          {error && (
-            <p className="arena-error" role="alert">
-              {error}
-            </p>
-          )}
           <p className="pack-note">
             Raid bosses hit hard and some have Taunt, Spell Shield, Thorns, Regenerate, Lifesteal,
             Enrage or Momentum. Build a deck that counters their type and mechanics — and bring

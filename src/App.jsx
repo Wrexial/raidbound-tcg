@@ -921,17 +921,18 @@ export default function App() {
     brawl: !isBrawlCleared(profile),
     puzzles: getSolvedCount(profile) < PUZZLES.length,
   };
+  const packsBadgeCount =
+    (dailyState.packAvailable ? 1 : 0) +
+    dailyState.quests.filter((q) => q.complete && !q.claimed).length +
+    weeklyState.quests.filter((q) => q.complete && !q.claimed).length +
+    (expansionRewardReady ? 1 : 0);
   const badges = {
-    packs:
-      dailyState.packAvailable ||
-      dailyState.quests.some((q) => q.complete && !q.claimed) ||
-      weeklyState.quests.some((q) => q.complete && !q.claimed) ||
-      expansionRewardReady,
-    trade: (profile.trades?.created || []).some((t) => t.status === 'accepted'),
-    achievements: achState.some((a) => a.complete && !a.claimed),
-    daily: modeBadges.daily,
-    brawl: modeBadges.brawl,
-    puzzles: modeBadges.puzzles,
+    packs: packsBadgeCount,
+    trade: (profile.trades?.created || []).filter((t) => t.status === 'accepted').length,
+    achievements: achState.filter((a) => a.complete && !a.claimed).length,
+    daily: modeBadges.daily ? 1 : 0,
+    brawl: modeBadges.brawl ? 1 : 0,
+    puzzles: modeBadges.puzzles ? 1 : 0,
   };
 
   const appClass = `app theme-${profile.theme || 'default'} ${
@@ -1093,6 +1094,7 @@ export default function App() {
             setProfile={setProfile}
             cloudSync={cloudSync}
             initialCode={readPvpCode()}
+            onGoPass={() => setTab('pass')}
           />
         )}
 
@@ -1132,6 +1134,7 @@ export default function App() {
             profile={profile}
             setProfile={setProfile}
             initialCode={readTradeCode()}
+            onGoCollection={() => setTab('collection')}
           />
         )}
 

@@ -57,6 +57,7 @@ export default function PassPlayScreen({ profile, onStart, onGoDecks }) {
             onChange={setP1DeckId}
             onGoDecks={onGoDecks}
             label="Player 1 Deck"
+            hideHeading
           />
           {p1Leader && (
             <div className="pass-leader-preview">
@@ -78,6 +79,7 @@ export default function PassPlayScreen({ profile, onStart, onGoDecks }) {
             onChange={setP2DeckId}
             onGoDecks={onGoDecks}
             label="Player 2 Deck"
+            hideHeading
           />
           {p2Leader && (
             <div className="pass-leader-preview">

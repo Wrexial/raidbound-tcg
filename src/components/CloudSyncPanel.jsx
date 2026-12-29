@@ -21,7 +21,7 @@ const STATUS_LABEL = {
   error: 'Sync error',
 };
 
-export default function CloudSyncPanel({ sync }) {
+export default function CloudSyncPanel({ sync, variant = 'cloud' }) {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -102,13 +102,15 @@ export default function CloudSyncPanel({ sync }) {
     }
   }
 
+  const isPvp = variant === 'pvp';
   return (
-    <section className="awards-titles cloud-sync-panel">
+    <section className={`awards-titles cloud-sync-panel ${isPvp ? 'cloud-sync-panel--pvp' : ''}`}>
       <div className="awards-titles__head">
-        <h2>Cloud Sync</h2>
+        <h2>{isPvp ? 'Sign in to play PvP' : 'Cloud Sync'}</h2>
         <span className="builder-section-note">
-          Optional — sign in to back up and sync your collection across devices. Local save always
-          stays on this device.
+          {isPvp
+            ? 'Online PvP uses a free Raidbound account for matchmaking and live sync. Your local save always stays on this device.'
+            : 'Optional — sign in to back up and sync your collection across devices. Local save always stays on this device.'}
         </span>
       </div>
 
@@ -232,8 +234,9 @@ export default function CloudSyncPanel({ sync }) {
             </p>
           )}
           <p className="pack-note">
-            No ads, no passwords stored by Raidbound — authentication is handled by Supabase and
-            your save row is protected by row-level security. You can sign out any time.
+            {isPvp
+              ? 'No ads, no passwords stored by Raidbound — authentication is handled by Supabase. You can sign out any time.'
+              : 'No ads, no passwords stored by Raidbound — authentication is handled by Supabase and your save row is protected by row-level security. You can sign out any time.'}
           </p>
         </>
       )}

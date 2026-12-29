@@ -22,7 +22,10 @@ function rewardParts(achievement) {
 export default function AchievementsScreen({ profile, setProfile, cloudSync }) {
   const [toast, setToast] = useState(null);
   const [section, setSection] = useState('achievements');
-  const [achFilter, setAchFilter] = useState('all');
+  const [achFilter, setAchFilter] = useState(() =>
+    getAchievementsState(profile).some((a) => a.complete && !a.claimed) ? 'ready' : 'all',
+  );
+  const [achCategory, setAchCategory] = useState('all');
   const [achQuery, setAchQuery] = useState('');
 
   useEffect(() => {
@@ -38,19 +41,39 @@ export default function AchievementsScreen({ profile, setProfile, cloudSync }) {
   const claimed = achievements.filter((a) => a.claimed).length;
   const campaignTotals = getCampaignTotals(profile);
   const aq = achQuery.trim().toLowerCase();
-  const filteredAchievements = achievements.filter((a) => {
-    if (achFilter === 'ready' && !(a.complete && !a.claimed)) return false;
-    if (achFilter === 'progress' && a.complete) return false;
-    if (achFilter === 'claimed' && !a.claimed) return false;
-    if (!aq) return true;
-    return `${a.name} ${a.desc} ${a.title || ''}`.toLowerCase().includes(aq);
-  });
+  const CATEGORY_BY_METRIC = {
+    packsOpened: 'collection',
+    uniqueCards: 'collection',
+    legendaryBosses: 'collection',
+    spellsOwned: 'collection',
+    terrainsOwned: 'collection',
+    crafted: 'collection',
+    dusted: 'collection',
+    pvpWins: 'multiplayer',
+    pvpBestStreak: 'multiplayer',
+    tradesCompleted: 'multiplayer',
+  };
+  const categoryOf = (achievement) => CATEGORY_BY_METRIC[achievement.metric] || 'combat';
+  const filteredAchievements = achievements
+    .filter((a) => {
+      if (achFilter === 'ready' && !(a.complete && !a.claimed)) return false;
+      if (achFilter === 'progress' && a.complete) return false;
+      if (achFilter === 'claimed' && !a.claimed) return false;
+      if (achCategory !== 'all' && categoryOf(a) !== achCategory) return false;
+      if (!aq) return true;
+      return `${a.name} ${a.desc} ${a.title || ''}`.toLowerCase().includes(aq);
+    })
+    .sort((a, b) => {
+      const readyDiff = Number(b.complete && !b.claimed) - Number(a.complete && !a.claimed);
+      return readyDiff !== 0 ? readyDiff : a.name.localeCompare(b.name);
+    });
   const readyAchievements = achievements.filter((a) => a.complete && !a.claimed);
 
   function handleClaim(achievement) {
     try {
       const res = claimAchievement(profile, achievement.id);
       setProfile(res.profile);
+      if (achFilter === 'ready' && readyAchievements.length <= 1) setAchFilter('all');
       playSound('coin');
       const bits = rewardParts(res.reward);
       setToast(`${achievement.name} claimed! ${bits.join(' · ')}`);
@@ -64,6 +87,7 @@ export default function AchievementsScreen({ profile, setProfile, cloudSync }) {
     const res = claimAllReadyAchievements(profile);
     if (!res.claimed.length) return;
     setProfile(res.profile);
+    if (achFilter === 'ready') setAchFilter('all');
     playSound('coin');
     setToast(
       `Claimed ${res.claimed.length} achievement${res.claimed.length === 1 ? '' : 's'}! +${res.reward.coins} coins${res.reward.dust ? ` · +${res.reward.dust} dust` : ''}`,
@@ -218,6 +242,17 @@ export default function AchievementsScreen({ profile, setProfile, cloudSync }) {
           onChange={(e) => setAchQuery(e.target.value)}
           aria-label="Search achievements"
         />
+        <select
+          className="collection-select"
+          value={achCategory}
+          onChange={(e) => setAchCategory(e.target.value)}
+          aria-label="Filter achievements by category"
+        >
+          <option value="all">All categories</option>
+          <option value="combat">Combat &amp; modes</option>
+          <option value="collection">Collection</option>
+          <option value="multiplayer">PvP &amp; trading</option>
+        </select>
         <button
           type="button"
           className="btn btn--primary"
@@ -290,15 +325,16 @@ export default function AchievementsScreen({ profile, setProfile, cloudSync }) {
                       ? 'Unlocked title above'
                       : 'Reward claimed'}
                   </span>
-                ) : (
+                ) : achievement.complete ? (
                   <button
                     type="button"
-                    className={`btn ${achievement.complete ? 'btn--primary' : ''}`}
-                    disabled={!achievement.complete}
+                    className="btn btn--primary"
                     onClick={() => handleClaim(achievement)}
                   >
-                    {achievement.complete ? 'Claim Reward' : 'Locked'}
+                    Claim Reward
                   </button>
+                ) : (
+                  <span className="ach-pending-note">Keep playing to unlock</span>
                 )}
               </div>
               {rewards.length > 0 && achievement.claimed && (

@@ -330,14 +330,14 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
             dust.
           </p>
         </div>
-        <div className="packs-balance" aria-label={`${profile.coins} coins available`}>
-          <span className="packs-balance__icon" aria-hidden="true">
-            <CoinIcon size={22} />
-          </span>
-          <span className="packs-balance__text">
-            <small>Coins</small>
-            <b>{profile.coins}</b>
-          </span>
+        <div className="packs-head__actions">
+          {daily.packAvailable ? (
+            <button type="button" className="btn btn--primary" onClick={handleDailyPack}>
+              🎁 Claim Free Pack
+            </button>
+          ) : (
+            <span className="pack-note packs-head__claimed">Free pack claimed today ✓</span>
+          )}
         </div>
       </header>
 
@@ -471,6 +471,21 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
             </span>
           </div>
 
+          <label className="expansion-select-mobile">
+            <span className="visually-hidden">Choose expansion</span>
+            <select
+              className="collection-select"
+              value={expansionId}
+              onChange={(event) => handleSelectExpansion(event.target.value)}
+              aria-label="Choose expansion"
+            >
+              {EXPANSIONS.map((exp) => (
+                <option key={exp.id} value={exp.id}>
+                  {exp.name} — {EXPANSION_BOSS_COUNTS[exp.id]} bosses
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="expansion-tabs" role="tablist" aria-label="Pack types">
             {EXPANSIONS.map((exp) => (
               <button
@@ -481,9 +496,13 @@ export default function PacksScreen({ profile, setProfile, onGoPlay, onGoCollect
                 className={`expansion-tab ${expansionId === exp.id ? 'is-active' : ''}`}
                 onClick={() => handleSelectExpansion(exp.id)}
                 title={`${exp.name} — ${EXPANSION_BOSS_COUNTS[exp.id]} bosses`}
+                aria-label={`${exp.name} — ${EXPANSION_BOSS_COUNTS[exp.id]} bosses`}
               >
                 <span className="expansion-tab__short">{exp.short}</span>
-                <span className="expansion-tab__count">{EXPANSION_BOSS_COUNTS[exp.id]}</span>
+                <span className="expansion-tab__count">
+                  {EXPANSION_BOSS_COUNTS[exp.id]}
+                  <span className="visually-hidden"> bosses</span>
+                </span>
               </button>
             ))}
           </div>

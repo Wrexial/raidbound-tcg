@@ -63,7 +63,8 @@ export default function CollectionScreen({ profile, setProfile }) {
   const [ownedFilter, setOwnedFilter] = useState('all');
   const [kindFilter, setKindFilter] = useState('all');
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(() => BOSSES_SORTED[0]?.id || null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const [visibleBossLimit, setVisibleBossLimit] = useState(PAGE_SIZE);
 
@@ -84,6 +85,14 @@ export default function CollectionScreen({ profile, setProfile }) {
   const extrasSummary = useMemo(() => getExtrasSummary(profile), [profile]);
   const wishSummary = useMemo(() => getWishlistCraftSummary(profile), [profile]);
   const rarityProgress = useMemo(() => getCollectionRarityProgress(profile), [profile]);
+  const activeFilterCount = [
+    kindFilter !== 'all',
+    expansionFilter !== 'all',
+    keywordFilter !== 'all',
+    rarityFilter !== 'all',
+    wishlistOnly,
+    ownedFilter !== 'all',
+  ].filter(Boolean).length;
   const uniqueOwned = useMemo(
     () => Object.keys(CARDS).filter((id) => (collection[id] || 0) > 0).length,
     [collection],
@@ -414,9 +423,18 @@ export default function CollectionScreen({ profile, setProfile }) {
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search cards"
             />
+            <button
+              type="button"
+              className="btn collection-filter-toggle"
+              onClick={() => setFiltersOpen((v) => !v)}
+              aria-expanded={filtersOpen}
+            >
+              Filters
+              {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''} {filtersOpen ? '▴' : '▾'}
+            </button>
           </div>
 
-          <div className="collection-toolbar collection-toolbar--filters">
+          <div className={`collection-toolbar collection-toolbar--filters ${filtersOpen ? 'is-open' : ''}`}>
             <div className="filter-chips kind-filter" role="group" aria-label="Filter by card kind">
               {[
                 ['all', 'All cards'],
@@ -530,6 +548,7 @@ export default function CollectionScreen({ profile, setProfile }) {
                   setRarityFilter('all');
                   setWishlistOnly(false);
                   setOwnedFilter('all');
+                  setKindFilter('all');
                 }}
               >
                 Clear filters

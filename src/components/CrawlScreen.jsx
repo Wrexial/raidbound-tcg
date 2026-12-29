@@ -98,54 +98,62 @@ export default function CrawlScreen({
             fights.
           </p>
         </header>
-        <div className="arena-intro">
-          <section className="arena-panel">
-            <h2>How Raid Crawl Works</h2>
-            <ul>
-              <li>
-                Start with any battle-ready deck. Your run deck can grow to {9} bosses and {8}{' '}
-                spells as you pick rewards.
-              </li>
-              <li>
-                Enemy decks scale in rarity and stats each fight; fight {CRAWL_FIGHTS} is the final
-                Elite boss encounter.
-              </li>
-              <li>
-                Rewards after each win: add a boss, add a spell, or take a permanent run boon
-                ({CRAWL_BOONS.map((b) => b.name).join(', ')}).
-              </li>
-              <li>
-                Clearing all {CRAWL_FIGHTS} fights pays a champion payout; retiring or losing pays
-                for fights already cleared.
-              </li>
-            </ul>
-            <ModeDeckPicker
-              profile={profile}
-              deckId={selectedDeck?.id}
-              onChange={setDeckId}
-              onGoDecks={onGoDecks}
-              label="Choose Your Crawl Deck"
-            />
-            <div className="arena-start-row">
-              <button
-                type="button"
-                className="btn btn--primary btn--big"
-                onClick={startCrawl}
-                disabled={!selectedDeck}
-              >
-                Start Raid Crawl
-              </button>
-              <span className="arena-balance">
-                Best run: {profile.stats.crawlBest || 0}/{CRAWL_FIGHTS} · Clears:{' '}
-                {profile.stats.crawlWins || 0}
-              </span>
-            </div>
-            {error && (
-              <p className="arena-error" role="alert">
-                {error}
-              </p>
-            )}
-          </section>
+        <div className="arena-intro arena-intro--wide">
+          <div className="mode-intro-grid">
+            <section className="arena-panel mode-setup-panel">
+              <ModeDeckPicker
+                profile={profile}
+                deckId={selectedDeck?.id}
+                onChange={setDeckId}
+                onGoDecks={onGoDecks}
+                label="Choose Your Crawl Deck"
+              />
+              <div className="arena-start-row">
+                <button
+                  type="button"
+                  className="btn btn--primary btn--big"
+                  onClick={startCrawl}
+                  disabled={!selectedDeck}
+                >
+                  Start Raid Crawl
+                </button>
+                <span className="arena-balance">
+                  Best run: {profile.stats.crawlBest || 0}/{CRAWL_FIGHTS} · Clears:{' '}
+                  {profile.stats.crawlWins || 0}
+                </span>
+              </div>
+              {error && (
+                <p className="arena-error" role="alert">
+                  {error}
+                </p>
+              )}
+            </section>
+
+            <details className="arena-panel arena-how" open>
+              <summary>
+                <h2>How Raid Crawl Works</h2>
+                <span>Rewards &amp; rules</span>
+              </summary>
+              <ul>
+                <li>
+                  Start with any battle-ready deck. Your run deck can grow to {9} bosses and {8}{' '}
+                  spells as you pick rewards.
+                </li>
+                <li>
+                  Enemy decks scale in rarity and stats each fight; fight {CRAWL_FIGHTS} is the final
+                  Elite boss encounter.
+                </li>
+                <li>
+                  Rewards after each win: add a boss, add a spell, or take a permanent run boon
+                  ({CRAWL_BOONS.map((b) => b.name).join(', ')}).
+                </li>
+                <li>
+                  Clearing all {CRAWL_FIGHTS} fights pays a champion payout; retiring or losing pays
+                  for fights already cleared.
+                </li>
+              </ul>
+            </details>
+          </div>
         </div>
       </div>
     );

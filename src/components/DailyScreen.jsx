@@ -86,7 +86,7 @@ export default function DailyScreen({ profile, onStartBattle, onGoDecks }) {
           <span className="reward-chip">
             Seed · {challenge.dateKey}
           </span>
-          <span className={`reward-chip ${cleared ? 'reward-chip--title' : ''}`}>
+          <span className={`reward-chip ${cleared ? 'reward-chip--cleared' : ''}`}>
             {cleared ? 'Cleared today ✓' : 'Not cleared yet'}
           </span>
         </div>
@@ -95,7 +95,7 @@ export default function DailyScreen({ profile, onStartBattle, onGoDecks }) {
       <div className="daily-challenge-grid">
         <section className="rush-panel">
           <div className="rush-panel__label">Today's Encounter</div>
-          <h2 className="rush-panel__title">{challenge.name}</h2>
+          <h2 className="rush-panel__title">Enemy Deck &amp; Modifiers</h2>
           <div className="mission-card__mods">
             {chips.map((chip) => (
               <span className="rule-chip rule-chip--danger" key={chip}>
@@ -137,7 +137,7 @@ export default function DailyScreen({ profile, onStartBattle, onGoDecks }) {
         </section>
 
         <section className="rush-panel">
-          <div className="rush-panel__label">Your Run</div>
+          <div className="rush-panel__label">Your Loadout</div>
           <ModeDeckPicker
             profile={profile}
             deckId={selectedDeck?.id}

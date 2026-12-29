@@ -111,7 +111,7 @@ export default function SandboxScreen({ profile, onStartSandbox, onGoDecks }) {
       </header>
 
       <div className="sandbox-grid">
-        <section className="rush-panel">
+        <section className="rush-panel sandbox-matchup">
           <div className="rush-panel__label">Matchup</div>
           <h2 className="rush-panel__title">Decks, Leaders &amp; Terrain</h2>
           <ModeDeckPicker
@@ -222,7 +222,7 @@ export default function SandboxScreen({ profile, onStartSandbox, onGoDecks }) {
           </div>
         </section>
 
-        <section className="rush-panel">
+        <section className="rush-panel sandbox-rules">
           <div className="rush-panel__label">Rules Lab</div>
           <h2 className="rush-panel__title">Stat Modifiers</h2>
           <div className="sandbox-sliders">

@@ -104,9 +104,10 @@ export function filterAndSortDecks(decks, profile, options = {}) {
       if (!favorites.has(deck.id)) return;
     } else if (category !== 'all' && meta.category !== category) return;
     if (!deckMatchesQuery(deck, meta, query)) return;
-    const valid = validateDeck(deck.cards || [], profile.collection || {}).valid;
+    const validation = validateDeck(deck.cards || [], profile.collection || {});
+    const valid = validation.valid;
     if (!showUnfinished && !valid) return;
-    items.push({ deck, meta, valid, index });
+    items.push({ deck, meta, valid, validation, index });
   });
 
   items.sort((a, b) => {

@@ -597,17 +597,19 @@ export default function DeckBuilder({
         </button>
       </div>
 
+      {viewMode === 'builder' && (
       <div className="deck-strip" aria-label="Your decks">
         {filteredDecks.length === 0 && (
           <span className="builder-section-note">No decks match your search or filters.</span>
         )}
-        {filteredDecks.map(({ deck: d, meta, valid: v }) => {
+        {filteredDecks.map(({ deck: d, meta, validation: dv }) => {
+          const v = dv || validateDeck(d.cards || [], profile.collection || {});
           return (
             <button
               key={d.id}
               type="button"
               className={`deck-pill ${d.id === deck.id ? 'is-active' : ''} ${
-                v ? '' : 'deck-pill--unfinished'
+                v.valid ? '' : 'deck-pill--unfinished'
               }`}
               onClick={() => handleSelectDeck(d.id)}
               aria-pressed={d.id === deck.id}
@@ -630,13 +632,15 @@ export default function DeckBuilder({
           + New Deck
         </button>
       </div>
+      )}
 
       {viewMode === 'gallery' ? (
         <div className="deck-gallery">
           {filteredDecks.length === 0 && (
             <p className="collection-empty">No decks match your search or filters.</p>
           )}
-          {filteredDecks.map(({ deck: d, meta, valid: v }) => {
+          {filteredDecks.map(({ deck: d, meta, validation: dv }) => {
+            const v = dv || validateDeck(d.cards || [], profile.collection || {});
             const battle = deckToBattleDeck(d);
             const leader = getLeader(battle.leaderId);
             const isActive = d.id === profile.activeDeckId;
@@ -805,45 +809,50 @@ export default function DeckBuilder({
               >
                 Duplicate
               </button>
-              <button
-                type="button"
-                className="btn btn--ghost"
-                onClick={handleClearDeck}
-                disabled={deck.cards.length === 0}
-                title="Remove all cards from this deck"
-              >
-                Clear
-              </button>
-              <button
-                type="button"
-                className="btn btn--ghost"
-                onClick={openImport}
-                title="Import a deck from a share code"
-              >
-                Import
-              </button>
-              <button
-                type="button"
-                className="btn btn--ghost"
-                onClick={openShare}
-                disabled={!validation.valid}
-                title={
-                  validation.valid
-                    ? 'Share this deck as a text code'
-                    : 'Complete your deck before sharing it'
-                }
-              >
-                Share
-              </button>
-              <button
-                type="button"
-                className="btn btn--ghost"
-                onClick={handleDelete}
-                disabled={profile.decks.length <= 1}
-                title={profile.decks.length <= 1 ? 'You need at least one deck' : 'Delete this deck'}
-              >
-                Delete
-              </button>
+              <details className="builder-more">
+                <summary className="btn btn--ghost">More ▾</summary>
+                <div className="builder-more__menu">
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={handleClearDeck}
+                    disabled={deck.cards.length === 0}
+                    title="Remove all cards from this deck"
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={openImport}
+                    title="Import a deck from a share code"
+                  >
+                    Import
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={openShare}
+                    disabled={!validation.valid}
+                    title={
+                      validation.valid
+                        ? 'Share this deck as a text code'
+                        : 'Complete your deck before sharing it'
+                    }
+                  >
+                    Share
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={handleDelete}
+                    disabled={profile.decks.length <= 1}
+                    title={profile.decks.length <= 1 ? 'You need at least one deck' : 'Delete this deck'}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </details>
               <button
                 type="button"
                 className="btn btn--primary"

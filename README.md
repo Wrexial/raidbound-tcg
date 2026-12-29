@@ -185,9 +185,14 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   48-card batches via IntersectionObserver (instead of rendering all 1,136 cards or showing a Load
   More button), heavy collection filtering/summaries are memoized, dense legendary foil sheens
   animate on hover only, and sticky nav/modal backdrop blurs were removed for smoother scrolling.
-- **Polish & accessibility** — achievement filters + Claim All Ready, Claim All quest buttons,
-  Raid Boss **Next Boss** result shortcut, PvP match logs, leaderboard own-row highlight,
-  replay speed/keyboard controls, Alt+1–5 section shortcuts, skip-to-content link, offline PWA
+- **Polish & accessibility** — compact searchable mode deck picker (opens in a dialog so mode
+  start buttons stay above the fold), numbered nav update badges with keyboard-navigable menus
+  and a focus-trapped mobile sheet, mobile Collection filter sheet, puzzle progress/filters,
+  achievement Ready-first default + category filter, Trade Post duplicate search and fixed
+  card-chip counts, Packs mobile layout fix with a compact free-pack CTA, larger tab text and
+  touch targets, plus achievement filters + Claim All Ready, Claim All quest buttons, Raid Boss
+  **Next Boss** result shortcut, PvP match logs, leaderboard own-row highlight, replay
+  speed/keyboard controls, Alt+1–5 section shortcuts, skip-to-content link, offline PWA
   fallback page, login 7-day calendar, wishlist highlights on shop/caravan deals, and an equipped
   title chip in the nav.
 - **Cloud leaderboard (optional)** — a Netlify Function + Netlify Blobs powers online Boss Rush,

@@ -68,6 +68,13 @@ export default function PlayScreen({
   const [deckSort, setDeckSort] = useState('default');
   const [showUnfinished, setShowUnfinished] = useState(false);
   const [previewBossId, setPreviewBossId] = useState(null);
+  const isReturningPlayer = (() => {
+    try {
+      return localStorage.getItem('raidbound-tutorial-v1') === '1';
+    } catch {
+      return false;
+    }
+  })();
 
   const validDecks = profile.decks.filter(
     (d) => validateDeck(d.cards, profile.collection).valid,
@@ -121,7 +128,7 @@ export default function PlayScreen({
 
   return (
     <div className="menu">
-      <header className="menu__hero menu__hero--compact">
+      <header className={`menu__hero menu__hero--compact ${isReturningPlayer ? 'menu__hero--returning' : ''}`}>
         <div className="menu__kicker">Raid bosses · Simple card battles · Pack openings</div>
         <h1 className="menu__title">
           Raidbound <span>TCG</span>
@@ -200,9 +207,16 @@ export default function PlayScreen({
               <span>{wishlistCards.length} card{wishlistCards.length === 1 ? '' : 's'}</span>
             </div>
             {wishlistCards.length === 0 ? (
-              <p className="play-config__note">
-                Star missing cards in the Collection tab to track crafting costs here.
-              </p>
+              <>
+                <p className="play-config__note">
+                  Star missing cards in the Collection tab to track crafting costs here.
+                </p>
+                {onGoCollection && (
+                  <button type="button" className="link-btn" onClick={onGoCollection}>
+                    Browse Collection →
+                  </button>
+                )}
+              </>
             ) : (
               <>
                 <p className="play-config__note">
@@ -503,9 +517,6 @@ export default function PlayScreen({
                       Raid Leader · <b>{selectedLeader.name}</b> ({selectedLeader.power.name})
                     </div>
                   )}
-                  <button type="button" className="btn btn--primary btn--big" onClick={start}>
-                    Enter the Raid
-                  </button>
                   <button type="button" className="btn" onClick={() => onEditDeck(selected.id)}>
                     Edit Deck
                   </button>

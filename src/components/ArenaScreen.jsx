@@ -97,7 +97,7 @@ export default function ArenaScreen({ profile, setProfile, arena, setArena, onSt
           </p>
         </header>
 
-        <div className="arena-intro">
+        <div className="arena-intro arena-intro--arena">
           <section className="arena-panel">
             <h2>How Arena Works</h2>
             <ul>
@@ -173,6 +173,37 @@ export default function ArenaScreen({ profile, setProfile, arena, setArena, onSt
             )}
             {error && <p className="arena-error" role="alert">{error}</p>}
           </section>
+          <aside className="rush-panel arena-record" aria-label="Arena record">
+            <div className="rush-panel__label">Your Arena Record</div>
+            <h2 className="rush-panel__title">Draft History</h2>
+            <div className="arena-record__stats">
+              <div>
+                <span>Runs drafted</span>
+                <b>{profile.stats.arenaRuns || 0}</b>
+              </div>
+              <div>
+                <span>Championships</span>
+                <b>{profile.stats.arenaChampions || 0}</b>
+              </div>
+              <div>
+                <span>Entry fee</span>
+                <b>
+                  <CoinIcon size={12} /> {ARENA_ENTRY_COST}
+                </b>
+              </div>
+              <div>
+                <span>Top prize</span>
+                <b>
+                  <CoinIcon size={12} /> {ARENA_REWARDS[3]}
+                </b>
+              </div>
+            </div>
+            <p className="pack-note">
+              {(profile.stats.arenaChampions || 0) > 0
+                ? `You have won ${profile.stats.arenaChampions} Arena championship${profile.stats.arenaChampions === 1 ? '' : 's'}. Chase ${ARENA_MAX_WINS} wins before ${ARENA_MAX_LOSSES} losses for another.`
+                : `Win ${ARENA_MAX_WINS} duels before losing ${ARENA_MAX_LOSSES} to become an Arena Champion.`}
+            </p>
+          </aside>
         </div>
       </div>
     );

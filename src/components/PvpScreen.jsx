@@ -90,7 +90,7 @@ function DeckSummary({ deck, label = 'Deck' }) {
   );
 }
 
-export default function PvpScreen({ profile, setProfile, cloudSync, initialCode = null }) {
+export default function PvpScreen({ profile, setProfile, cloudSync, initialCode = null, onGoPass }) {
   const [deckId, setDeckId] = useState(profile.activeDeckId || null);
   const [name, setName] = useState(profile.onlineName || '');
   const [activeMatch, setActiveMatch] = useState(null);
@@ -514,8 +514,7 @@ export default function PvpScreen({ profile, setProfile, cloudSync, initialCode 
         </div>
       </header>
 
-      {signedIn && (
-        <div className="pvp-steps" aria-label="How PvP works">
+      <div className="pvp-steps" aria-label="How PvP works">
           <div className="pvp-step">
             <span className="pvp-step__num">1</span>
             <div>
@@ -537,20 +536,30 @@ export default function PvpScreen({ profile, setProfile, cloudSync, initialCode 
               <small>Each move syncs automatically — leave and resume anytime</small>
             </div>
           </div>
-        </div>
-      )}
+      </div>
 
       {!configured || !signedIn ? (
         <>
-          <section className="rush-panel pvp-signin-panel">
-            <div className="rush-panel__label">Sign In Required</div>
-            <h2 className="rush-panel__title">Cloud PvP uses your Supabase account</h2>
-            <p className="pack-note">
-              Sign in with your email magic link or Discord below to create and join PvP
-              matches. Your local save stays on this device; optional cloud sync is separate.
+          {configured ? (
+            <CloudSyncPanel sync={cloudSync} variant="pvp" />
+          ) : (
+            <section className="rush-panel pvp-signin-panel">
+              <div className="rush-panel__label">Online PvP Unavailable</div>
+              <h2 className="rush-panel__title">Cloud PvP is not configured</h2>
+              <p className="pack-note">
+                This deployment does not have Supabase configured yet, so online PvP and cloud
+                sync are off. You can still play local Pass &amp; Play battles offline.
+              </p>
+            </section>
+          )}
+          {onGoPass && (
+            <p className="pack-note pvp-offline-note">
+              Prefer to play without an account?{' '}
+              <button type="button" className="link-btn" onClick={onGoPass}>
+                Play Pass &amp; Play offline →
+              </button>
             </p>
-          </section>
-          <CloudSyncPanel sync={cloudSync} />
+          )}
         </>
       ) : (
         <>

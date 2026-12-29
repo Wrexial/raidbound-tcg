@@ -68,110 +68,118 @@ export default function RushScreen({
           </p>
         </header>
 
-        <div className="arena-intro">
-          <section className="arena-panel">
-            <h2>How Boss Rush Works</h2>
-            <ul>
-              <li>
-                No entry fee. Pick a battle-ready deck and fight <b>{RUSH_MAX_WAVES} waves</b>.
-              </li>
-              <li>
-                Each wave is a different expansion's raid deck, with <b>escalating bonuses</b> to
-                enemy HP and attack damage.
-              </li>
-              <li>
-                Waves already cleared are banked: if you lose, you still keep the payout for the
-                waves you beat. Retire any time to lock it in.
-              </li>
-              <li>
-                Clear all {RUSH_MAX_WAVES} waves for the champion bonus and a spot in the record
-                books.
-              </li>
-            </ul>
+        <div className="arena-intro arena-intro--wide">
+          <div className="mode-intro-grid">
+            <section className="arena-panel mode-setup-panel">
+              <ModeDeckPicker
+                profile={profile}
+                deckId={selectedDeck?.id}
+                onChange={setDeckId}
+                onGoDecks={onGoDecks}
+                label="Choose Your Rush Deck"
+              />
 
-            <table className="arena-prizes">
-              <thead>
-                <tr>
-                  <th>Waves cleared</th>
-                  <th>Payout</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="is-top">
-                  <td>
-                    {RUSH_MAX_WAVES} waves — Gauntlet Champion
-                  </td>
-                  <td>
-                    <CoinIcon size={13} /> {bank8.coins} · <DustIcon size={12} /> {bank8.dust}
-                  </td>
-                </tr>
-                <tr>
-                  <td>4 waves</td>
-                  <td>
-                    <CoinIcon size={13} /> {bank4.coins} · <DustIcon size={12} /> {bank4.dust}
-                  </td>
-                </tr>
-                <tr>
-                  <td>Each wave cleared</td>
-                  <td>
-                    <CoinIcon size={13} /> {RUSH_COIN_PER_WAVE} · <DustIcon size={12} />{' '}
-                    {RUSH_DUST_PER_WAVE}
-                  </td>
-                </tr>
-                <tr>
-                  <td>Champion bonus</td>
-                  <td>
-                    +<CoinIcon size={13} /> {RUSH_CHAMPION_BONUS} · +<DustIcon size={12} />{' '}
-                    {RUSH_CHAMPION_DUST}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <button
-              type="button"
-              className={`btn rush-endless-toggle ${endless ? 'btn--active' : ''}`}
-              onClick={() => {
-                setEndless((v) => !v);
-                playSound('click');
-              }}
-              aria-pressed={endless}
-              title="After wave 8, keep fighting extra waves with continued scaling and payout."
-            >
-              {endless ? '♾ Endless Mode ON' : '♾ Endless Mode OFF'}
-            </button>
-            <p className="pack-note">
-              {endless
-                ? 'Endless Mode: waves continue past 8 with escalating bonuses. The champion bonus is earned at wave 8, then every extra wave keeps adding 40 coins + 5 dust.'
-                : 'Normal run: ends after wave 8. Turn on Endless Mode to keep going past the champion bonus.'}
-            </p>
-
-            <ModeDeckPicker
-              profile={profile}
-              deckId={selectedDeck?.id}
-              onChange={setDeckId}
-              onGoDecks={onGoDecks}
-              label="Choose Your Rush Deck"
-            />
-
-            <div className="arena-start-row">
               <button
                 type="button"
-                className="btn btn--primary btn--big"
-                onClick={startRun}
-                disabled={!selectedDeck}
+                className={`btn rush-endless-toggle ${endless ? 'btn--active' : ''}`}
+                onClick={() => {
+                  setEndless((v) => !v);
+                  playSound('click');
+                }}
+                aria-pressed={endless}
+                title="After wave 8, keep fighting extra waves with continued scaling and payout."
               >
-                Start Boss Rush
+                {endless ? '♾ Endless Mode ON' : '♾ Endless Mode OFF'}
               </button>
-              <span className="arena-balance">
-                Best streak: {profile.stats.rushBest || 0} / {RUSH_MAX_WAVES} waves
-              </span>
-            </div>
-            {error && (
-              <p className="arena-error" role="alert">
-                {error}
+              <p className="pack-note">
+                {endless
+                  ? 'Endless Mode: waves continue past 8 with escalating bonuses. The champion bonus is earned at wave 8, then every extra wave keeps adding 40 coins + 5 dust.'
+                  : 'Normal run: ends after wave 8. Turn on Endless Mode to keep going past the champion bonus.'}
               </p>
-            )}
-          </section>
+
+              <div className="arena-start-row">
+                <button
+                  type="button"
+                  className="btn btn--primary btn--big"
+                  onClick={startRun}
+                  disabled={!selectedDeck}
+                >
+                  Start Boss Rush
+                </button>
+                <span className="arena-balance">
+                  Best streak: {profile.stats.rushBest || 0} / {RUSH_MAX_WAVES} waves
+                </span>
+              </div>
+              {error && (
+                <p className="arena-error" role="alert">
+                  {error}
+                </p>
+              )}
+            </section>
+
+            <details className="arena-panel arena-how" open>
+              <summary>
+                <h2>How Boss Rush Works</h2>
+                <span>Rewards &amp; rules</span>
+              </summary>
+              <ul>
+                <li>
+                  No entry fee. Pick a battle-ready deck and fight <b>{RUSH_MAX_WAVES} waves</b>.
+                </li>
+                <li>
+                  Each wave is a different expansion's raid deck, with <b>escalating bonuses</b> to
+                  enemy HP and attack damage.
+                </li>
+                <li>
+                  Waves already cleared are banked: if you lose, you still keep the payout for the
+                  waves you beat. Retire any time to lock it in.
+                </li>
+                <li>
+                  Clear all {RUSH_MAX_WAVES} waves for the champion bonus and a spot in the record
+                  books.
+                </li>
+              </ul>
+
+              <table className="arena-prizes">
+                <thead>
+                  <tr>
+                    <th>Waves cleared</th>
+                    <th>Payout</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="is-top">
+                    <td>
+                      {RUSH_MAX_WAVES} waves — Gauntlet Champion
+                    </td>
+                    <td>
+                      <CoinIcon size={13} /> {bank8.coins} · <DustIcon size={12} /> {bank8.dust}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>4 waves</td>
+                    <td>
+                      <CoinIcon size={13} /> {bank4.coins} · <DustIcon size={12} /> {bank4.dust}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Each wave cleared</td>
+                    <td>
+                      <CoinIcon size={13} /> {RUSH_COIN_PER_WAVE} · <DustIcon size={12} />{' '}
+                      {RUSH_DUST_PER_WAVE}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Champion bonus</td>
+                    <td>
+                      +<CoinIcon size={13} /> {RUSH_CHAMPION_BONUS} · +<DustIcon size={12} />{' '}
+                      {RUSH_CHAMPION_DUST}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </details>
+          </div>
         </div>
       </div>
     );

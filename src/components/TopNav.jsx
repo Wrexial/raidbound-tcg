@@ -63,16 +63,72 @@ function TabIcon({ id }) {
   }
 }
 
+function badgeCountFor(badges, id) {
+  const value = badges?.[id];
+  if (typeof value === 'number') return Math.max(0, value);
+  return value ? 1 : 0;
+}
+
+function Badge({ count }) {
+  if (!count) return null;
+  const label = count === 1 ? '1 update available' : `${count} updates available`;
+  return (
+    <span className="nav__badge nav__badge--count" aria-label={label}>
+      {count > 9 ? '9+' : count}
+    </span>
+  );
+}
+
 export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, sync = null, activeTitle = '' }) {
   const [openSection, setOpenSection] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(null);
   const navRef = useRef(null);
+  const menuRef = useRef(null);
+  const mobileMenuRef = useRef(null);
+  const sectionBtnRefs = useRef({});
+  const bottomTabRefs = useRef({});
   const activeSectionId = SECTION_BY_ITEM[tab] || null;
 
   useEffect(() => {
     setOpenSection(null);
     setMobileOpen(null);
   }, [tab]);
+
+  useEffect(() => {
+    if (!openSection) return;
+    const first = menuRef.current?.querySelector('.nav__menu-item');
+    if (first) first.focus();
+  }, [openSection]);
+
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const panel = mobileMenuRef.current;
+    if (!panel) return undefined;
+    const focusables = [...panel.querySelectorAll('button')];
+    const first = focusables[0];
+    if (first) first.focus();
+
+    function onKeyDown(event) {
+      if (event.key === 'Escape') {
+        setMobileOpen(null);
+        bottomTabRefs.current[mobileOpen]?.focus();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = [...panel.querySelectorAll('button')];
+      if (items.length === 0) return;
+      const currentIndex = items.indexOf(document.activeElement);
+      if (event.shiftKey) {
+        event.preventDefault();
+        items[(currentIndex - 1 + items.length) % items.length].focus();
+      } else {
+        event.preventDefault();
+        items[(currentIndex + 1) % items.length].focus();
+      }
+    }
+    panel.addEventListener('keydown', onKeyDown);
+    return () => panel.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
 
   useEffect(() => {
     function onPointerDown(event) {
@@ -106,8 +162,55 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, 
     setOpenSection((prev) => (prev === id ? null : id));
   }
 
-  function sectionHasBadge(section) {
-    return section.items.some((item) => badges[item.id]);
+  function sectionBadgeCount(section) {
+    return section.items.reduce((sum, item) => sum + badgeCountFor(badges, item.id), 0);
+  }
+
+  function onSectionKeyDown(event, section) {
+    if (section.items.length === 1) return;
+    const isOpen = openSection === section.id;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!isOpen) {
+        setOpenSection(section.id);
+        return;
+      }
+      const items = [...(menuRef.current?.querySelectorAll('.nav__menu-item') || [])];
+      if (items.length === 0) return;
+      const currentIndex = items.indexOf(document.activeElement);
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      const next = currentIndex < 0
+        ? (delta > 0 ? 0 : items.length - 1)
+        : (currentIndex + delta + items.length) % items.length;
+      items[next].focus();
+    } else if (event.key === 'Escape' && isOpen) {
+      setOpenSection(null);
+    }
+  }
+
+  function onMenuKeyDown(event, section) {
+    const items = [...(menuRef.current?.querySelectorAll('.nav__menu-item') || [])];
+    if (items.length === 0) return;
+    const currentIndex = items.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      const next = currentIndex < 0 ? 0 : (currentIndex + delta + items.length) % items.length;
+      items[next].focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      items[0].focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      items[items.length - 1].focus();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpenSection(null);
+      sectionBtnRefs.current[section.id]?.focus();
+    } else if (event.key === 'Tab') {
+      setOpenSection(null);
+    }
   }
 
   const mobileSection = mobileOpen
@@ -130,6 +233,7 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, 
           const isActive = activeSectionId === section.id;
           const isOpen = openSection === section.id;
           const isDirect = section.items.length === 1;
+          const secBadge = sectionBadgeCount(section);
           return (
             <div
               key={section.id}
@@ -137,38 +241,52 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, 
             >
               <button
                 type="button"
+                ref={(el) => {
+                  sectionBtnRefs.current[section.id] = el;
+                }}
                 className={`nav__tab nav__section-btn ${isActive ? 'is-active' : ''}`}
                 aria-expanded={isDirect ? undefined : isOpen}
                 aria-haspopup={isDirect ? undefined : 'menu'}
+                title={secBadge ? `${secBadge} update${secBadge === 1 ? '' : 's'} available` : undefined}
                 onClick={() => (isDirect ? go(section.items[0].id) : toggleSection(section.id))}
+                onKeyDown={(event) => onSectionKeyDown(event, section)}
               >
                 <TabIcon id={section.id} />
                 <span>{section.label}</span>
-                {sectionHasBadge(section) && <span className="nav__badge" aria-hidden="true" />}
+                <Badge count={secBadge} />
                 {!isDirect && <span className="nav__caret" aria-hidden="true">▾</span>}
               </button>
 
               {!isDirect && isOpen && (
-                <div className="nav__menu" role="menu" aria-label={section.label}>
-                  {section.items.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="menuitem"
-                      className={`nav__menu-item ${tab === item.id ? 'is-active' : ''}`}
-                      aria-current={tab === item.id ? 'page' : undefined}
-                      onClick={() => go(item.id)}
-                    >
-                      <span className="nav__menu-icon" aria-hidden="true">
-                        {item.icon}
-                      </span>
-                      <span className="nav__menu-text">
-                        <b>{item.label}</b>
-                        <small>{item.blurb}</small>
-                      </span>
-                      {badges[item.id] && <span className="nav__badge" aria-hidden="true" />}
-                    </button>
-                  ))}
+                <div
+                  ref={menuRef}
+                  className="nav__menu"
+                  role="menu"
+                  aria-label={section.label}
+                  onKeyDown={(event) => onMenuKeyDown(event, section)}
+                >
+                  {section.items.map((item) => {
+                    const itemBadge = badgeCountFor(badges, item.id);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="menuitem"
+                        className={`nav__menu-item ${tab === item.id ? 'is-active' : ''}`}
+                        aria-current={tab === item.id ? 'page' : undefined}
+                        onClick={() => go(item.id)}
+                      >
+                        <span className="nav__menu-icon" aria-hidden="true">
+                          {item.icon}
+                        </span>
+                        <span className="nav__menu-text">
+                          <b>{item.label}</b>
+                          <small>{item.blurb}</small>
+                        </span>
+                        <Badge count={itemBadge} />
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -224,10 +342,14 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, 
     <nav className="bottom-nav" aria-label="Mobile primary navigation">
       {NAV_SECTIONS.map((section) => {
         const isDirect = section.items.length === 1;
+        const secBadge = sectionBadgeCount(section);
         return (
           <button
             key={section.id}
             type="button"
+            ref={(el) => {
+              bottomTabRefs.current[section.id] = el;
+            }}
             className={`bottom-nav__tab ${activeSectionId === section.id ? 'is-active' : ''} ${
               mobileOpen === section.id ? 'is-open' : ''
             }`}
@@ -243,7 +365,7 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, 
           >
             <TabIcon id={section.id} />
             <span>{section.label}</span>
-            {sectionHasBadge(section) && <span className="nav__badge" aria-hidden="true" />}
+            <Badge count={secBadge} />
           </button>
         );
       })}
@@ -251,8 +373,10 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, 
     {mobileSection && (
       <div className="mobile-menu-backdrop" onClick={() => setMobileOpen(null)}>
         <div
+          ref={mobileMenuRef}
           className="mobile-menu"
-          role="menu"
+          role="dialog"
+          aria-modal="true"
           aria-label={mobileSection.label}
           onClick={(event) => event.stopPropagation()}
         >
@@ -268,25 +392,28 @@ export default function TopNav({ tab, onTab, coins, dust, onRules, badges = {}, 
             </button>
           </div>
           <div className="mobile-menu__items">
-            {mobileSection.items.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="menuitem"
-                className={`nav__menu-item ${tab === item.id ? 'is-active' : ''}`}
-                aria-current={tab === item.id ? 'page' : undefined}
-                onClick={() => go(item.id)}
-              >
-                <span className="nav__menu-icon" aria-hidden="true">
-                  {item.icon}
-                </span>
-                <span className="nav__menu-text">
-                  <b>{item.label}</b>
-                  <small>{item.blurb}</small>
-                </span>
-                {badges[item.id] && <span className="nav__badge" aria-hidden="true" />}
-              </button>
-            ))}
+            {mobileSection.items.map((item) => {
+              const itemBadge = badgeCountFor(badges, item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitem"
+                  className={`nav__menu-item ${tab === item.id ? 'is-active' : ''}`}
+                  aria-current={tab === item.id ? 'page' : undefined}
+                  onClick={() => go(item.id)}
+                >
+                  <span className="nav__menu-icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span className="nav__menu-text">
+                    <b>{item.label}</b>
+                    <small>{item.blurb}</small>
+                  </span>
+                  <Badge count={itemBadge} />
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

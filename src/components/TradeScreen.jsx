@@ -56,8 +56,14 @@ function TradeCardChip({ cardId, count = 0, selected = false, onClick, disabled 
         <Emblem name={card.emblem} />
         <Portrait id={cardId} />
       </span>
-      <span className="trade-card-chip__name">{card.name}</span>
-      {count > 0 && <span className="trade-card-chip__count">{selected ? `In offer ×${count}` : `Owned ×${count}`}</span>}
+      <span className="trade-card-chip__text">
+        <span className="trade-card-chip__name">{card.name}</span>
+        {count > 0 && (
+          <span className="trade-card-chip__count">
+            {selected ? `In offer ×${count}` : `Owned ×${count}`}
+          </span>
+        )}
+      </span>
       {selected && count === 0 && <span className="trade-card-chip__check">✓</span>}
     </button>
   );
@@ -80,7 +86,7 @@ function CardLine({ cardId, label }) {
   );
 }
 
-export default function TradeScreen({ profile, setProfile, initialCode = null }) {
+export default function TradeScreen({ profile, setProfile, initialCode = null, onGoCollection }) {
   const [give, setGive] = useState([]);
   const [want, setWant] = useState([]);
   const [toast, setToast] = useState(null);
@@ -95,6 +101,8 @@ export default function TradeScreen({ profile, setProfile, initialCode = null })
   const [myLoading, setMyLoading] = useState(false);
   const [myStatusFilter, setMyStatusFilter] = useState('all');
   const [myQuery, setMyQuery] = useState('');
+  const [giveQuery, setGiveQuery] = useState('');
+  const [showAllGive, setShowAllGive] = useState(false);
   const refreshedRef = useRef(false);
   const handledInitialCodeRef = useRef('');
 
@@ -113,6 +121,13 @@ export default function TradeScreen({ profile, setProfile, initialCode = null })
         }),
     [collection],
   );
+  const gq = giveQuery.trim().toLowerCase();
+  const filteredDuplicates = gq
+    ? duplicates.filter((id) => getCard(id).name.toLowerCase().includes(gq))
+    : duplicates;
+  const visibleDuplicates = showAllGive
+    ? filteredDuplicates
+    : filteredDuplicates.slice(0, 8);
 
   const today = new Date();
   const todayKey = caravanDateKey(today);
@@ -414,34 +429,68 @@ export default function TradeScreen({ profile, setProfile, initialCode = null })
               duplicates!
             </p>
           ) : (
-            <div className="trade-card-grid">
-              {duplicates.map((id) => {
-                const count = giveCounts[id] || 0;
-                const owned = collection[id] || 0;
-                const maxed = owned - (count + 1) < 1 || give.length >= MAX_TRADE_CARDS && count === 0;
-                return (
-                  <TradeCardChip
-                    key={id}
-                    cardId={id}
-                    count={count || owned}
-                    selected={count > 0}
-                    onClick={() => toggleGive(id)}
-                    disabled={maxed && count === 0}
-                    subtitle={`Owned ${owned}`}
-                  />
-                );
-              })}
-            </div>
+            <>
+              {duplicates.length > 6 && (
+                <input
+                  type="search"
+                  className="collection-search trade-give-search"
+                  placeholder="Search your duplicate cards…"
+                  value={giveQuery}
+                  onChange={(event) => setGiveQuery(event.target.value)}
+                  aria-label="Search duplicate cards"
+                />
+              )}
+              {visibleDuplicates.length === 0 ? (
+                <p className="pack-note">No duplicate cards match that search.</p>
+              ) : (
+                <div className="trade-card-grid">
+                  {visibleDuplicates.map((id) => {
+                    const count = giveCounts[id] || 0;
+                    const owned = collection[id] || 0;
+                    const maxed = owned - (count + 1) < 1 || (give.length >= MAX_TRADE_CARDS && count === 0);
+                    return (
+                      <TradeCardChip
+                        key={id}
+                        cardId={id}
+                        count={count || owned}
+                        selected={count > 0}
+                        onClick={() => toggleGive(id)}
+                        disabled={maxed && count === 0}
+                        subtitle={`Owned ${owned}`}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+              {filteredDuplicates.length > 8 && (
+                <button
+                  type="button"
+                  className="btn btn--ghost trade-show-all"
+                  onClick={() => setShowAllGive((value) => !value)}
+                >
+                  {showAllGive
+                    ? 'Show fewer duplicates'
+                    : `Show all ${filteredDuplicates.length} duplicates`}
+                </button>
+              )}
+            </>
           )}
 
           <h3 className="trade-subhead">
             Requested cards (from wishlist) <span>{want.length} / {MAX_TRADE_CARDS}</span>
           </h3>
           {wishlist.length === 0 ? (
-            <p className="pack-note">
-              Leave this empty to make a gift, or star cards in the Collection tab to request them
-              here.
-            </p>
+            <>
+              <p className="pack-note">
+                Leave this empty to make a gift, or star cards in the Collection tab to request them
+                here.
+              </p>
+              {onGoCollection && (
+                <button type="button" className="link-btn" onClick={onGoCollection}>
+                  Open Collection →
+                </button>
+              )}
+            </>
           ) : (
             <div className="trade-card-grid">
               {wishlist.map((id) => {

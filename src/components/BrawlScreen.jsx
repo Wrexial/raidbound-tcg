@@ -70,7 +70,7 @@ export default function BrawlScreen({ profile, onStartBattle, onGoDecks }) {
         <div className="reward-strip">
           <span className="reward-chip">Modifier · {brawl.modifierName}</span>
           <span className="reward-chip">Week · {brawl.weekKey}</span>
-          <span className={`reward-chip ${cleared ? 'reward-chip--title' : ''}`}>
+          <span className={`reward-chip ${cleared ? 'reward-chip--cleared' : ''}`}>
             {cleared ? 'Cleared this week ✓' : 'Not cleared yet'}
           </span>
         </div>
@@ -79,10 +79,13 @@ export default function BrawlScreen({ profile, onStartBattle, onGoDecks }) {
       <div className="daily-challenge-grid">
         <section className="rush-panel">
           <div className="rush-panel__label">This Week's Brawl</div>
-          <h2 className="rush-panel__title">{brawl.modifierName}</h2>
+          <h2 className="rush-panel__title">Rules &amp; Enemy Deck</h2>
           <div className="mission-card__mods">
             {chips.map((chip) => (
-              <span className="rule-chip rule-chip--danger" key={chip}>
+              <span
+                className={`rule-chip ${chip.includes(' your ') ? 'rule-chip--good' : 'rule-chip--danger'}`}
+                key={chip}
+              >
                 {chip}
               </span>
             ))}
