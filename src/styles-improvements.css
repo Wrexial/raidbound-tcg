@@ -243,6 +243,8 @@
   gap: 8px;
   align-items: flex-end;
   justify-content: center;
+  /* `safe` keeps overflowing hands start-aligned so every card stays scrollable. */
+  justify-content: safe center;
 }
 
 .game--v2 .command-dock__end {

@@ -1347,6 +1347,8 @@ button {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  /* `safe` prevents centered overflow from clipping unreachable cards on the left. */
+  justify-content: safe center;
   gap: 10px;
   min-height: 248px;
   padding: 12px 6px 10px;
