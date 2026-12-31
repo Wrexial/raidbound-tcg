@@ -352,10 +352,10 @@ assigned deterministically so every expansion and type has variety.
 | --- | --- |
 | **Taunt** | While active, the opposing boss cannot retreat or switch out with Shadowstep. |
 | **Spell Shield** | Negates the first enemy spell that targets this boss (Shadow Bolt, Drain Life, Disarm), then breaks. |
-| **Battlecry** | Triggered when played: gain 1 Might, deal 15 damage to the enemy active boss, heal your active boss 15 HP, or draw 1 card. |
+| **Battlecry** | Triggered when played (including starting bosses): gain 1 Might, deal 15 damage to the enemy active boss, heal your active boss 15 HP, or draw 1 card. |
 | **Enrage** | While damaged, this boss's attacks deal +10 damage (added before weakness doubling). |
 | **Regenerate** | At the start of its owner's turn, heal 10 HP. |
-| **Summon** | When played, summons a 50 HP type-aligned token minion onto your bench if there is room. |
+| **Summon** | When played (including starting bosses), summons a 50 HP type-aligned token minion onto your bench if there is room. |
 | **Lifesteal** | When this boss attacks and damages an enemy boss, it heals its owner 10 HP. |
 | **Momentum** | At the start of its owner's turn, this boss gains +1 Might (disabled while silenced). |
 

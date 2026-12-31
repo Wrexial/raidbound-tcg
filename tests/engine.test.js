@@ -171,6 +171,57 @@ test('setup: choosing starters starts the battle and lets the first player draw'
   assert.equal(game.players.ai.hand.length, 4);
 });
 
+test('setup: starting bosses trigger their enter effects once both are placed', () => {
+  // Player leads with Denathrius (Battlecry: 15 damage to enemy active) and
+  // Onyxia's counterpart AI leads with Deathwing (Battlecry: 15 damage back).
+  let game = createGame({
+    playerDeck: ['denathrius', 'potion', 'potion', 'potion', 'onyxia'],
+    aiDeck: ['deathwing', 'potion', 'potion', 'potion', 'illidan'],
+    rng: seededRng(1),
+  });
+  const pBoss = game.players.player.hand.find((c) => c.cardId === 'denathrius');
+  const aBoss = game.players.ai.hand.find((c) => c.cardId === 'deathwing');
+
+  game = chooseStarter(game, PLAYER, pBoss.uid);
+  // The first starter waits for both bosses to be on the field.
+  assert.equal(game.players.ai.active, null);
+  assert.equal(game.players.player.active.might, 0);
+  assert.equal(game.players.player.active.damage, 0);
+
+  game = chooseStarter(game, AI, aBoss.uid);
+  assert.equal(game.phase, 'battle');
+  assert.equal(game.players.ai.active.damage, 15); // Denathrius tried to hit on entry
+  assert.equal(game.players.player.active.damage, 15); // Deathwing hits back
+  assert.ok(game.log.filter((l) => /Battlecry/i.test(l.text)).length >= 2);
+
+  // Summon also triggers for a starting boss (Onyxia summons a fire token).
+  let summonGame = createGame({
+    playerDeck: ['onyxia', 'potion', 'potion', 'potion', 'potion'],
+    aiDeck: ['ragnaros', 'potion', 'potion', 'potion', 'potion'],
+    rng: seededRng(1),
+  });
+  const oBoss = summonGame.players.player.hand.find((c) => c.cardId === 'onyxia');
+  const rBoss = summonGame.players.ai.hand.find((c) => c.cardId === 'ragnaros');
+  summonGame = chooseStarter(summonGame, PLAYER, oBoss.uid);
+  assert.equal(summonGame.players.player.bench.length, 0);
+  summonGame = chooseStarter(summonGame, AI, rBoss.uid);
+  assert.equal(summonGame.players.player.bench.length, 1);
+  assert.equal(summonGame.players.player.bench[0].cardId, 'token-fire');
+  assert.ok(summonGame.log.some((l) => /summons Cinder Elemental/i.test(l.text)));
+
+  // Illidan's Might battlecry on the starting boss applies too.
+  let mightGame = createGame({
+    playerDeck: ['illidan', 'potion', 'potion', 'potion', 'potion'],
+    aiDeck: ['ragnaros', 'potion', 'potion', 'potion', 'potion'],
+    rng: seededRng(1),
+  });
+  const iBoss = mightGame.players.player.hand.find((c) => c.cardId === 'illidan');
+  const r2 = mightGame.players.ai.hand.find((c) => c.cardId === 'ragnaros');
+  mightGame = chooseStarter(mightGame, PLAYER, iBoss.uid);
+  mightGame = chooseStarter(mightGame, AI, r2.uid);
+  assert.equal(mightGame.players.player.active.might, 1);
+});
+
 test('setup rejects spells as starting boss and cards not in hand', () => {
   let game = createGame({
     playerDeck: deckList(DECKS[0]),

@@ -465,6 +465,14 @@ export function chooseStarter(state, side, uid) {
   applyArenaEnter(s, p.active);
 
   if (s.players[PLAYER].active && s.players[AI].active) {
+    // Both starters are now on the field: resolve their enter effects in
+    // placement order (the side that just chose is second), then start battle.
+    const firstSide = otherSide(side);
+    for (const sSide of [firstSide, side]) {
+      const starter = s.players[sSide].active;
+      triggerBattlecry(s, sSide, starter);
+      triggerSummon(s, sSide, starter);
+    }
     s.phase = 'battle';
     beginTurn(s, s.firstPlayer, { first: true });
   }
