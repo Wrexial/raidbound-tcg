@@ -159,10 +159,35 @@ async function main() {
         'Raidbound app shell',
       );
     };
-    await waitForApp();
-    // Skip the first-run tutorial and reload cleanly.
-    await cdp.evaluate(`localStorage.setItem('raidbound-tutorial-v1', '1'); location.reload(); true`);
-    await sleep(300);
+    // First run: the guided tutorial battle opens immediately (before the app shell).
+    await waitFor(
+      async () => cdp.evaluate(`!!document.querySelector('.guided-battle')`),
+      15000,
+      'first-run guided tutorial battle',
+    );
+    const firstRunGuided = await cdp.evaluate(
+      `!!document.querySelector('.guided-battle') && !document.querySelector('.nav__brand')`,
+    );
+    const exitedGuided = await cdp.evaluate(`(() => {
+      const btn = [...document.querySelectorAll('.guided-battle .topbar__actions .btn')].find((b) => b.textContent.includes('Enter the Raid'));
+      if (!btn) return false;
+      btn.click();
+      return true;
+    })()`);
+    await waitFor(
+      async () => cdp.evaluate(`!!document.querySelector('.tutorial-modal')`),
+      8000,
+      'post-tutorial recap modal',
+    );
+    const recap = await cdp.evaluate(`(() => {
+      const modal = document.querySelector('.tutorial-modal');
+      const title = modal?.querySelector('.modal__title')?.textContent || '';
+      return { titleOk: /Ready to Raid/i.test(title), hasStart: !!modal?.querySelector('.btn--primary') };
+    })()`);
+    await cdp.evaluate(
+      `(() => { const btn = document.querySelector('.tutorial-modal .btn--primary'); if (btn) btn.click(); return true; })()`,
+    );
+    await sleep(200);
     await waitForApp();
 
     const checks = [];
@@ -198,6 +223,16 @@ async function main() {
       if (!clicked) throw new Error(`Nav item not found: ${itemLabel}`);
     };
 
+    check(
+      'First run opens the guided tutorial battle immediately',
+      firstRunGuided && exitedGuided,
+    );
+    check(
+      'Short recap modal appears after the tutorial and dismisses',
+      recap.titleOk &&
+        recap.hasStart &&
+        (await cdp.evaluate(`!document.querySelector('.tutorial-modal')`)),
+    );
     check(
       'Battle hub renders',
       await cdp.evaluate(`document.querySelector('.menu__title')?.textContent.includes('Raidbound')`),

@@ -114,8 +114,8 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
   red-herring cards, losing lines, hints, first-solve rewards and a weekly **Puzzle Rush**
   featured puzzle with bonus coins/dust.
 - **Guided Tutorial Battle** — a scripted interactive first fight (channel Might, play a
-  boss, use your leader power, land a 2-Might weakness attack) accessible from the Battle
-  screen and the tutorial modal.
+  boss, use your leader power, land a 2-Might weakness attack). It auto-starts for first-time
+  players, followed by a short Quick Start recap, and can be replayed from the Battle screen.
 - **Pass & Play** — local two-player hotseat on one device. Both players pick from the same
   collected deck list (same deck allowed); each deck brings its own Raid Leader, the screen
   hides hands and prompts when to pass, and both sides use the full battle engine (matchup
@@ -203,8 +203,9 @@ raid bosses from Azeroth. Built as a static React + Vite site, ready to host on
 - **Audio controls** — synthesized Web Audio SFX for packs, battles, crafting and rewards
   (no audio files needed), plus an **optional ambient music loop**. Mute toggle on the nav and
   battle topbar; the audio panel has separate SFX and music volume sliders saved per device.
-- **Tutorial & onboarding** — a 7-step interactive Quick Tutorial appears on first visit and
-  can be replayed from the Battle screen.
+- **Tutorial & onboarding** — first-time players go straight into the guided tutorial battle,
+  then get a compact Quick Start recap (turn flow, Might, type wheel, keywords) with a Full
+  Rules shortcut. Replay the battle or open the Quick Guide from the Battle screen.
 - **Stats, history & save backup** — level/XP progress, win rate, best single hit, campaign
   completion bars, recent match history, cosmetic selection, and **Export / Import Save** JSON
   backups in Awards → Stats, Cosmetics & Save.
@@ -785,8 +786,9 @@ short. Use **Reset** freely to try another order.
 
 A scripted one-turn fight against Sindragosa walks new players through Channel Might →
 playing Cenarius to the bench → using Anduin's leader power → landing Wrath of Ragnaros as
-a 2-Might super-effective turn-1 attack. Launch it from the Battle screen or the tutorial
-modal.
+a 2-Might super-effective turn-1 attack. It launches automatically the first time a new
+player opens the game; after the battle a short Quick Start recap summarises the essentials
+and links to the full rules. Returning players can replay it from the Battle screen.
 
 ### Raid Crawl
 
@@ -1025,7 +1027,7 @@ battles.
 │     ├─ AchievementsScreen.jsx # Awards hub: achievements + Stats/Cosmetics/Save tabs
 │     ├─ StatsProfilePanel.jsx # Level, stats, campaign bars, history, cosmetics, save I/O
 │     ├─ AudioSettings.jsx    # Mute, SFX/music sliders, ambient music toggle
-│     ├─ TutorialModal.jsx    # 7-step interactive onboarding tutorial
+│     ├─ TutorialModal.jsx    # Compact Quick Start / post-tutorial recap modal
 │     ├─ ModeDeckPicker.jsx   # Shared battle-ready deck picker for special modes
 │     ├─ ArenaScreen.jsx      # Arena Draft screen: draft 6 bosses + 5 spells + 1 terrain, run battles
 │     ├─ ArenaBanner.jsx      # Terrain banner shown at the top of the battlefield

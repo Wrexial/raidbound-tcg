@@ -251,7 +251,7 @@ export default function PlayScreen({
           <div className="play-config__tutorials">
             {onTutorial && (
               <button type="button" className="btn play-tutorial-btn" onClick={onTutorial}>
-                🎓 Quick Tutorial
+                🎓 Quick Guide
               </button>
             )}
             {onTutorialBattle && (

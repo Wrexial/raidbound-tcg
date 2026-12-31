@@ -117,6 +117,14 @@ function hasSeenTutorial() {
   }
 }
 
+function markTutorialSeen() {
+  try {
+    localStorage.setItem(TUTORIAL_KEY, '1');
+  } catch {
+    // ignore
+  }
+}
+
 function pickAiLeader(excludeId, aiDeck = null) {
   if (aiDeck?.leaderId && LEADERS.some((l) => l.id === aiDeck.leaderId)) {
     return aiDeck.leaderId;
@@ -182,7 +190,9 @@ export default function App() {
   const [builderDeckId, setBuilderDeckId] = useState(null);
   const [match, setMatch] = useState(null);
   const [passPlay, setPassPlay] = useState(null);
-  const [guidedBattle, setGuidedBattle] = useState(null);
+  const [guidedBattle, setGuidedBattle] = useState(() =>
+    hasSeenTutorial() ? null : { type: 'tutorial' },
+  );
   const [initialImportCode, setInitialImportCode] = useState(() => {
     try {
       return new URLSearchParams(window.location.search).get('deck') || null;
@@ -191,7 +201,8 @@ export default function App() {
     }
   });
   const [showRules, setShowRules] = useState(false);
-  const [showTutorial, setShowTutorial] = useState(() => !hasSeenTutorial());
+  const [showTutorial, setShowTutorial] = useState(false);
+  const [tutorialCompleted, setTutorialCompleted] = useState(false);
   const [arena, setArena] = useState(() => readStored(ARENA_KEY));
   const [rush, setRush] = useState(() => readStored(RUSH_KEY));
   const [crawl, setCrawl] = useState(() => readStored(CRAWL_KEY));
@@ -288,11 +299,24 @@ export default function App() {
 
   function closeTutorial() {
     setShowTutorial(false);
-    try {
-      localStorage.setItem(TUTORIAL_KEY, '1');
-    } catch {
-      // ignore
+    setTutorialCompleted(false);
+    markTutorialSeen();
+  }
+
+  // First-run flow: the guided battle comes first, then a short recap panel.
+  function exitTutorialBattle() {
+    const firstRun = !hasSeenTutorial();
+    setGuidedBattle(null);
+    if (firstRun) {
+      markTutorialSeen();
+      setTutorialCompleted(true);
+      setShowTutorial(true);
     }
+  }
+
+  function openQuickGuide() {
+    setTutorialCompleted(false);
+    setShowTutorial(true);
   }
 
   function startBattle({ playerDeck, aiDeck, rules = null, modifierName = null }) {
@@ -894,7 +918,7 @@ export default function App() {
     return (
       <Suspense fallback={<div className="menu"><p className="page-sub">Loading…</p></div>}>
         {guidedBattle.type === 'tutorial' ? (
-          <TutorialBattle onExit={() => setGuidedBattle(null)} />
+          <TutorialBattle onExit={exitTutorialBattle} />
         ) : (
           <PuzzleBattle
             puzzleId={guidedBattle.puzzleId}
@@ -1009,7 +1033,7 @@ export default function App() {
             onEditDeck={goToDecks}
             onGoDecks={() => goToDecks(null)}
             onGoCollection={() => setTab('collection')}
-            onTutorial={() => setShowTutorial(true)}
+            onTutorial={openQuickGuide}
             onTutorialBattle={() => setGuidedBattle({ type: 'tutorial' })}
           />
         )}
@@ -1161,7 +1185,12 @@ export default function App() {
       {showRules && <RulesModal onClose={() => setShowRules(false)} />}
       {showTutorial && (
         <TutorialModal
+          completed={tutorialCompleted}
           onClose={closeTutorial}
+          onOpenRules={() => {
+            closeTutorial();
+            setShowRules(true);
+          }}
           onStartBattle={() => {
             closeTutorial();
             setGuidedBattle({ type: 'tutorial' });
