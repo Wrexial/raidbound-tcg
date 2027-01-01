@@ -157,6 +157,16 @@ export default function PlayScreen({
               : `Weekly quests ${weekly.claimed.length}/${weekly.quests.length}`}
           </span>
         </div>
+        <p className="discord-cta">
+          <a
+            className="discord-cta__link"
+            href="https://discord.gg/as4nU8eVaw"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            💬 Playtesting new builds? Join the Discord →
+          </a>
+        </p>
       </header>
 
       <section className="play-config">
