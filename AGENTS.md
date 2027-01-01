@@ -28,7 +28,7 @@ CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test`, `npm run build` on No
 - `tests/*.test.js` — `node:test` + `node:assert/strict` suites grouped by feature (engine, arena, collection, decktools, expansions, pvp, raidboss, sync, trading, improvements, extra*).
 - `public/` — PWA assets (`sw.js`, `manifest.webmanifest`, `offline.html`), 1,100+ boss portraits in `portraits/`, spell icons in `spells/`.
 - `netlify/functions/` — `leaderboard.mjs` (Netlify Blobs leaderboard) and `trade.mjs` (async trading), exposed under `/api/*`.
-- `supabase/` — optional cloud save SQL + migrations. Env vars are `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (see `.env.example`); never commit `.env.local`.
+- `supabase/` — optional cloud save SQL + migrations for the shared **Wrexial Game Cloud** Supabase project (project ref `uyzycaxxpfjtcbebdrzs`; Raidbound uses the `user_saves` table, other games use their own tables). Env vars are `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (see `.env.example`); never commit `.env.local`.
 - `docs/` — README screenshots + boss catalog reference. `README.md` is the authoritative feature/design doc — read the relevant section before changing a mode.
 
 ## Conventions and invariants

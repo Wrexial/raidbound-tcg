@@ -813,8 +813,10 @@ and links to the full rules. Returning players can replay it from the Battle scr
 
 ### Optional Cloud Sync (Supabase)
 
-Cloud save sync is optional and uses **Supabase** free-tier Auth + Postgres (no custom auth
-server). Without config the feature stays hidden/disabled and the game remains local-only.
+Cloud save sync is optional and uses the shared **Wrexial Game Cloud** Supabase project
+(free-tier Auth + Postgres, no custom auth server). Raidbound stores its saves in
+`user_saves`, separate from other games in the same project. Without config the feature
+stays hidden/disabled and the game remains local-only.
 
 1. Create a free project at [supabase.com](https://supabase.com).
 2. In the Supabase SQL editor run **`supabase/schema.sql`** (creates the `user_saves` table
